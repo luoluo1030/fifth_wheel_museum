@@ -23,6 +23,13 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .fade.on{opacity:1}
 /* 隨機傳送門：骰子按鈕＋漩渦轉場 */
 .dice{position:absolute;right:10px;top:92px;z-index:3;width:46px;height:46px;padding:0;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.snd{position:absolute;right:62px;top:92px;z-index:3;display:flex;align-items:center;gap:6px;flex-direction:row-reverse}
+.snd button{width:46px;height:46px;padding:0;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.snd button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.snd button:focus-visible,.snd input:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
+.snd input{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:#8c4935;cursor:pointer}
+.snd:hover input,.snd:focus-within input{width:84px;opacity:1}
+@media (pointer:coarse){.snd input{display:none}}
 .dice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .dice:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
 .dice.roll span{animation:roll .42s cubic-bezier(.3,.7,.4,1)}
@@ -60,7 +67,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .ab{position:relative;width:96px;height:96px;border:0;background:transparent;padding:0;touch-action:none}
 .ab canvas{width:96px;height:96px;display:block;image-rendering:pixelated}
 @media (pointer:coarse),(max-width:760px){.pad{display:flex}}
-@media (max-width:600px){.dlg{min-height:100px;padding-left:82px;border-width:18px}.dlg .face{width:78px;height:78px;left:-8px;top:-6px}.dlg .tx{font-size:15px}.mini canvas{width:50px;height:56px}.toast{top:128px}.dice{top:74px}}
+@media (max-width:600px){.dlg{min-height:100px;padding-left:82px;border-width:18px}.dlg .face{width:78px;height:78px;left:-8px;top:-6px}.dlg .tx{font-size:15px}.mini canvas{width:50px;height:56px}.toast{top:128px}.dice{top:74px}.snd{top:74px}}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--soft)}
 .note{margin-top:22px;padding:14px 16px;border:2px dashed var(--ink);border-radius:12px;background:#fff3c4;font-size:14px}
 .note b{display:block;margin-bottom:4px}
@@ -140,6 +147,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="banner" id="banner"></div>
     <div class="toast" id="toast" role="status"></div>
     <button type="button" class="dice" id="dice" title="隨機傳送門（R）" aria-label="隨機傳送門：傳送到隨機一間展間"><span aria-hidden="true">🎲</span></button>
+    <div class="snd"><button type="button" id="sndbtn" aria-pressed="false" title="聲音（M）" aria-label="聲音開關">🔊</button><input type="range" id="sndvol" min="0" max="100" step="5" aria-label="音量"></div>
     <div class="warp" id="warp" aria-hidden="true"></div>
     <div class="fade" id="fade"></div>
 
@@ -161,7 +169,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="joy" id="joy" role="application" aria-label="搖桿：按住往任何方向拖"><i></i></div>
     <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
   </div>
-  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>R</kbd> 或右上角 🎲 隨機傳送。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
+  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
   <div class="note"><b>試玩版</b>1F 九間、2F 六間（最後面三間是預留空房）。展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
 </div>
 <script>
@@ -177,6 +185,7 @@ const SPR=%%SPR%%;
 const SCENE_OVERRIDES=%%OVERRIDES%%;
 %%NAVIGATION%%
 %%DEPTH%%
+%%AUDIO%%
 %%SCENE%%
 (async()=>{
 'use strict';
@@ -332,10 +341,10 @@ const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=n
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
 const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper'};
-function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
+function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>MuseumAudio.sfx('ach'),300);setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
   if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
 const stampImg=()=>SP.i_items&&SP.i_items[3]?{src:sprSrc('i_items',3)}:null;
-function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();
+function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();setTimeout(()=>MuseumAudio.sfx('stamp'),650);
   setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,stampImg()),700);
   if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
   if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
@@ -505,7 +514,7 @@ function elevator(){if(RID==='lobby')say('sys',['黃銅柵欄門叮的一聲拉�
 function chest(){
   if(SV.chest)return say('sys',['寶箱已經打開了，裡面空空的。','鑰匙在你身上。藏書閣有一個書櫃，好像特別在意這把鑰匙。']);
   if(SV.st.length<NEED)return say('sys',['一個很重的寶箱，上了鎖。',`鎖頭上有 ${NEED} 個小凹槽，像是要用護照上的印章來開。（目前 ${SV.st.length}/${NEED}）`]);
-  SV.chest=1;save();const h=R.hot.find(x=>x.id==='chest');if(h)burst('fx_sparkle',h.x,h.y-20,5);
+  SV.chest=1;save();MuseumAudio.sfx('chest');const h=R.hot.find(x=>x.id==='chest');if(h)burst('fx_sparkle',h.x,h.y-20,5);
   say('sys',['喀嚓一聲，寶箱打開了！','裡面放著一把舊舊的銅鑰匙，上面刻著「藏書閣」。'],{extra:itemImg(1)})}
 function secret(){
   if(!SV.chest)return say('sys',['這個書櫃開了一條縫，可是怎麼推都推不動。','縫裡有一個鑰匙孔。大廳的寶箱裡，說不定有鑰匙？']);
@@ -623,7 +632,7 @@ function talkNpc(a){const n=a.kind;a.react=performance.now()+5000;a.path=[];a.di
   say(n,pickRnd(PL))}
 async function checkLive(){for(const n of Object.keys(LOGIN)){try{const r=await fetch('https://decapi.me/twitch/uptime/'+LOGIN[n],{cache:'no-store'});const t=(await r.text()).trim();LIVE[n]=r.ok&&!/offline|not found|error/i.test(t)&&/\d/.test(t)}catch(e){LIVE[n]=false}}}
 checkLive();setInterval(checkLive,120000);
-setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;
+setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;MuseumAudio.room(RID,PERIOD);
   for(const r of Object.values(ROOMS))r.img=p?r.img0.replace('.webp',`_${p}.webp`):r.img0;
   for(const k in IM)delete IM[k];const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i})},60000);
 const PETLINE=['牠瞇起眼睛，發出呼嚕聲。','牠把頭往你手上蹭了蹭。','牠翻了個身，露出肚子……但你知道那是陷阱。','牠看了你一眼，又繼續睡。'];
@@ -650,7 +659,7 @@ async function warp(){
   if(fading||TR||!guide.hidden)return;if(busy())closeDlg();const pk=warpPick();if(!pk)return;const [rid,h]=pk;
   fading=true;held.clear();JOY=null;P.path=[];pendingAct=null;
   const dice=$('dice'),cover=$(RM?'fade':'warp');
-  dice.classList.remove('roll');void dice.offsetWidth;dice.classList.add('roll');
+  dice.classList.remove('roll');void dice.offsetWidth;dice.classList.add('roll');MuseumAudio.sfx('warp');
   await wait(RM?0:420);cover.classList.add('on');await wait(RM?0:400);
   roomNav(ROOMS[rid]);// 先把展品站位吸附到可走範圍
   await enter(rid,h.ax,h.ay,'up');[P.x,P.y]=[h.ax,h.ay];warpFocus=h;P.dir=dirOf(h.x-P.x,(h.fy??h.y)-P.y);
@@ -678,7 +687,7 @@ function spawnNpc(){
   NPC=[];for(const n of R.npc){const p=nearestPt(n.x,n.y);if(p)NPC.push(mkActor(n.id,...p,n.dir,{home:p,speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}))}
   for(const pt of R.pets){const p=nearestPt(pt.x,pt.y);if(!p)continue;const a=mkActor('pet',...p,'down',{pet:1,pname:pt.name,spr:pt.spr,home:p,speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}
 }
-function visit(rid){if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini();updateGuideRoute()}
+function visit(rid){MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
 async function travel(rid,place){if(fading||TR)return;fading=true;closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
@@ -705,7 +714,7 @@ function useDoor(d){
   TR={A,t0:performance.now(),dur:duration,start,route,length};spawnNpc();entryDoor=OPP[d];visit(RID);
   banner(R.name,`${R.floor}F`);
 }
-function ride(rid,hid){travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
+function ride(rid,hid){MuseumAudio.sfx('ding');travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
 function stepTR(dt){if(!TR)return;const k=Math.min(1,(performance.now()-TR.t0)/TR.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const [x,y]=MuseumNav.atDistance(TR.start,TR.route,TR.length*e),dx=x-P.x,dy=y-P.y;
   if(dx||dy)P.dir=dirOf(dx,dy);
@@ -839,9 +848,11 @@ function drawNeighbors(){const fl=R.floor;const list=Object.values(ROOMS).filter
   const vd=fl===2&&ROOMS.atrium?{...ROOMS.atrium,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
   for(const r of list){const im=IM[r.img]||getIm(r);if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im),r.ox,r.oy,W,H)}cx.globalAlpha=1}
 let tapMark=null,last=performance.now();
+let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
-  if(TR)stepTR(dt);else stepActor(P,dt);for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
+  if(TR)stepTR(dt);else stepActor(P,dt);
+  if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
   updCam(dt);
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#2b2826';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
@@ -889,8 +900,10 @@ addEventListener('keydown',e=>{if(!guide.hidden){guideKey(e);return}if(e.target.
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape')closeDlg();
+  if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){MuseumAudio.toggleMute();return}
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!busy()){e.preventDefault();warp()}});
 addEventListener('keyup',e=>{if(KM[e.code])held.delete(KM[e.code])});
+MuseumAudio.init({button:$('sndbtn'),slider:$('sndvol')});
 addEventListener('blur',()=>{held.clear();JOY=null});
 const toWorld=e=>{const r=cv.getBoundingClientRect();return [camX+(e.clientX-r.left)/r.width*VW,camY+(e.clientY-r.top)/r.height*VH]};
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
