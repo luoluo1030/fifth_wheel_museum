@@ -22,6 +22,7 @@ python3 build.py                                           # 產生 index.html
 - `rooms_cfg.py`：每間房的門、熱點、NPC、可走或擋路的範圍、特效。
 - `compose/anim2.py`：把 GIF 做成房間裡的循環動畫。
 - `compose/foot.py`：碰撞只擋家具踩在地上的底座。
+- `audio.js`：每間房的 BGM 與音效，全部用 Web Audio 即時合成（沒有外部音檔）。改曲子就改裡面的 `SONGS`（速度、和弦進行、音色、伴奏型、鼓組、環境音），旋律由每首的固定種子產生。
 
 ## 碰撞、深度與回歸測試
 
