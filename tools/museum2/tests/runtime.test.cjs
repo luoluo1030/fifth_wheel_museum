@@ -154,9 +154,12 @@ async function main(){
   assert.ok(/^FW-\d{8}-[0-9A-F]{6}$/.test(fw.ticketDraft.serial));
   who.value='珞珞的博物館旅行';who.handlers.input();
   const avatar=document.getElementById('ticket-avatars').children.find(e=>e.attributes['aria-label']==='頭像：豆包');avatar.onclick();
-  const theme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：諾琳紫');theme.onclick();
+  const luoluoTheme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：珞珞深靛藍');luoluoTheme.onclick();
+  assert.equal(fw.ticketDraft.color,'luoluo');assert.equal(luoluoTheme.children[0].style.background,'#30325f');
+  const theme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：諾琳酒紅');theme.onclick();
+  assert.equal(theme.children[0].style.background,'#681d35');
   for(let i=0;i<16;i++)await Promise.resolve();
-  assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');assert.equal(fw.ticketDraft.avatar,'p_tofu');assert.equal(fw.ticketDraft.color,'violet');
+  assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');assert.equal(fw.ticketDraft.avatar,'p_tofu');assert.equal(fw.ticketDraft.color,'noreen');
   assert.equal(avatar.attributes['aria-pressed'],'true');assert.equal(theme.attributes['aria-pressed'],'true');
   assert.equal(document.getElementById('ticket-download').disabled,false);
   const serial=fw.ticketDraft.serial;
@@ -166,7 +169,7 @@ async function main(){
   const saved=JSON.parse(savedStorage.get('fw-museum-ticket-v1'));
   assert.equal(saved.serial,serial);assert.equal(saved.name,fw.ticketDraft.name);assert.equal(saved.avatar,'p_tofu');
   document.getElementById('ticket-new').onclick();assert.notEqual(fw.ticketDraft.serial,serial);
-  assert.equal(fw.ticketDraft.color,'violet');assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');
+  assert.equal(fw.ticketDraft.color,'noreen');assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');
   events.keydown({target:who,code:'Escape',preventDefault(){}});
   assert.equal(fw.ticketOpen,false);assert.equal(fw.SV.st.length,ticketStamps);
   deskChoice('查看參觀護照');assert.equal(dlg.hidden,false,'passport remains available');
