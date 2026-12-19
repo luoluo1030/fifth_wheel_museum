@@ -22,3 +22,45 @@ python3 build.py                                           # 產生 index.html
 - `rooms_cfg.py`：每間房的門、熱點、NPC、可走或擋路的範圍、特效。
 - `compose/anim2.py`：把 GIF 做成房間裡的循環動畫。
 - `compose/foot.py`：碰撞只擋家具踩在地上的底座。
+
+## 碰撞、深度與回歸測試
+
+新版碰撞核心採用統一的 8×4px 角色腳底橢圓、8px 網格，以及掃過的每個遮罩格子驗證；同一套規則負責手動移動、A*、出生點與門口轉場。NPC／寵物仍不會形成額外的實體阻擋。
+
+- `navigation.js`：碰撞與導航核心，主連通區限制、合法網格邊、轉場路點。
+- `depth.js`：角色腳底深度、家具局部深度線、單一人物透明畫布遮擋。
+- `scene_overrides.json`：以 1500×1000 原圖座標手工校正的物件輪廓及硬性底座。包含大廳、遊戲館、中庭、珍品館、影音館、小夥伴起居室；更換房間美術時請重新核對。舊輪廓排除使用 Y 與框選範圍比對，以免誤刪其他家具。
+- 房間圖片目前仍是合成圖，原始獨立家具透明圖不在本 repo。舊輪廓採相對深度線推估；重新匯出素材時 `export.py` 可保留真實接地深度線。正式逐件透明圖層拆分仍須原始素材。
+- 開啟遊戲時網址加上 `?debug=1`，可顯示主連通區（綠）、非主區（紫）、遮擋輪廓／深度線（金）、角色路線（青）、腳底橢圓（白）。
+
+不需要安裝 npm 套件即可驗證：
+
+```sh
+node tools/museum2/tests/navigation.test.cjs
+node tools/museum2/tests/runtime.test.cjs
+REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs
+```
+
+第一項檢查所有房間、網格邊、門口、互動點及移動；後兩項使用 Node 中的 DOM/Canvas stub 啟動生成後的 `index.html`，驗證正常與降低動態效果模式的遊戲控制器。它們不代替桌機與手機瀏覽器的視覺實機測試。
+
+## 場景編輯器
+
+打開專案中的 **`editor/index.html`**（可使用 GitHub Pages 的 `/editor/` 路徑，或下載整份專案 ZIP 後離線開啟），直接在各房間的白天原圖上進行校正。它使用和遊戲本體完全相同的 `navigation.js`、`depth.js` 與位置設定模型：
+
+- 四種工作模式：「碰撞區」、「前後圖層」、「門與位置」、「試走」，自動切換相關顯示及物件清單。
+- 預設使用矩形框：按住滑鼠／手指拖曳新增阻擋區、通行區、家具遮擋或固定前景；亦可改為多邊形逐點繪製，點回起始點或按完成。繪圖時可取消或撤回上一點。
+- 點選物件後可拖曳輪廓整體或白色頂點；雙擊邊線新增頂點。家具可設定依人物腳底排序或始終置於人物前方，並直接畫接地線；精確座標與基準 Y 收在進階設定。
+- 頂部切換房間、復原／重做、匯入／匯出。畫面自動適合可用空間，提供縮放、物件搜尋及顯示選單。
+- 調整門口、進房落點、互動位置及 NPC／寵物出生點；「試走」預設隱藏輔助輪廓，點擊目的地或 WASD／方向鍵模擬移動。
+- 房間驗證檢查主連通區、站位吸附與門口路線。舊版本本地草稿和 JSON 格式保持相容。
+編輯器不會自行寫入 GitHub。完成後匯出 `scene_overrides.json`，替換 `tools/museum2/scene_overrides.json`，執行 `python3 tools/museum2/build.py` 重建遊戲和編輯器，再執行回歸測試。位置覆寫使用 `points.center`、`points.doors`、`points.hot`、`points.npc` 與 `points.pets`；只可調整原有位置，不能直接修改房間拓撲。
+
+要產生包含圖片的單一 HTML（完整 repo 內執行）：
+
+```sh
+python3 tools/museum2/build_editor.py --standalone museum-editor-offline.html
+node tools/museum2/tests/editor.test.cjs
+TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
+```
+
+編輯器目前使用白天房間圖片校正共同幾何，尚不提供原始家具圖層切圖或其他時段美術編輯。
