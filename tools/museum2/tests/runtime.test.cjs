@@ -20,6 +20,7 @@ class Element{
   constructor(){this.hidden=true;this.width=150;this.height=100;this.style={setProperty(){}};this.dataset={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.handlers={};this.attributes={}}
   get firstChild(){return this.children[0]||(this._first??=new Element)}
   setAttribute(k,v){this.attributes[k]=v}
+  toDataURL(type){assert.equal(type,'image/png');return 'data:image/png;base64,stub'}
   appendChild(e){this.children.push(e);return e}append(...e){this.children.push(...e)}remove(){}focus(){}click(){}
   addEventListener(k,f){this.handlers[k]=f}querySelector(){return new Element}getContext(){return canvas}
   getBoundingClientRect(){return {left:0,top:0,width:1440,height:900}}
@@ -27,9 +28,9 @@ class Element{
 }
 class ImageStub{constructor(){this.width=1500;this.height=1000}set src(v){this._src=v;if(v?.includes('/spr/')){this.width=144;this.height=300}queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
 const els=new Map(),document={body:new Element,documentElement:new Element,createElement:()=>new Element,getElementById:k=>{if(!els.has(k))els.set(k,new Element);return els.get(k)}};
-let tId=0;const events={},timers=new Map();
+let tId=0;const events={},timers=new Map(),savedStorage=new Map();
 const reduced=process.env.REDUCED_MOTION==='1';
-const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:()=>JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}),setItem(){}},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:(fn)=>{timers.set(++tId,fn);return tId},clearTimeout:id=>timers.delete(id),setInterval:()=>++tId,clearInterval(){},addEventListener:(k,f)=>{events[k]=f},requestAnimationFrame:f=>(raf=f),queueMicrotask};
+const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:key=>savedStorage.get(key)??(key==='fw-museum-v2'?JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}):null),setItem:(key,val)=>savedStorage.set(key,val)},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:(fn)=>{timers.set(++tId,fn);return tId},clearTimeout:id=>timers.delete(id),setInterval:()=>++tId,clearInterval(){},addEventListener:(k,f)=>{events[k]=f},requestAnimationFrame:f=>(raf=f),queueMicrotask};
 sandbox.window=sandbox;sandbox.parent=sandbox;
 
 async function main(){
@@ -126,6 +127,55 @@ async function main(){
   assert.equal(fw.guideDestination,null);
   console.log('PASS: map-table guide and random portal coexist');
 
+
+
+  // Lobby service desk: ticket creation is a separate service from the
+  // passport and does not affect the player's position or stamps.
+  const desk=rooms.lobby.hot.find(h=>h.id==='desk');
+  await fw.enter('lobby',desk.ax,desk.ay,'down');
+  const lobbyDesk=fw.R.hot.find(h=>h.id==='desk');
+  await fw.enter('lobby',lobbyDesk.ax,lobbyDesk.ay,'down');
+  const ticketStamps=fw.SV.st.length,dlg=document.getElementById('dlg'),choices=document.getElementById('dch');
+  function deskChoice(label){
+    fw.interact();assert.equal(dlg.hidden,false,'service desk shows options');
+    dlg.handlers.click();
+    const b=choices.children.findLast(e=>e.textContent===label);
+    assert.ok(b,'service desk option '+label);b.onclick({stopPropagation(){}});
+  }
+  deskChoice('製作數位門票');
+  assert.equal(fw.ticketOpen,true);assert.equal(fw.RID,'lobby');
+  const ticketX=fw.P.x,ticketY=fw.P.y;
+  fw.setJoy([1,0]);frame(50);fw.setJoy(null);
+  assert.equal(fw.P.x,ticketX);assert.equal(fw.P.y,ticketY);assert.equal(fw.walkTo(ticketX+10,ticketY),false);
+  const who=document.getElementById('ticket-name');
+  events.keydown({target:who,code:'KeyR',preventDefault(){throw Error('ticket input should accept typing')}});
+  assert.equal(fw.fading,false);
+  assert.equal(fw.ticketDraft.name,'');assert.equal(fw.ticketDraft.avatar,'c_visitor');
+  assert.ok(/^FW-\d{8}-[0-9A-F]{6}$/.test(fw.ticketDraft.serial));
+  who.value='珞珞的博物館旅行';who.handlers.input();
+  const avatar=document.getElementById('ticket-avatars').children.find(e=>e.attributes['aria-label']==='頭像：豆包');avatar.onclick();
+  const luoluoTheme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：珞珞深靛藍');luoluoTheme.onclick();
+  assert.equal(fw.ticketDraft.color,'luoluo');assert.equal(luoluoTheme.children[0].style.background,'#30325f');
+  const theme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：諾琳酒紅');theme.onclick();
+  assert.equal(theme.children[0].style.background,'#681d35');
+  for(let i=0;i<16;i++)await Promise.resolve();
+  assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');assert.equal(fw.ticketDraft.avatar,'p_tofu');assert.equal(fw.ticketDraft.color,'noreen');
+  assert.equal(avatar.attributes['aria-pressed'],'true');assert.equal(theme.attributes['aria-pressed'],'true');
+  assert.equal(document.getElementById('ticket-download').disabled,false);
+  const serial=fw.ticketDraft.serial;
+  document.getElementById('ticket-download').onclick();
+  const link=document.body.children.findLast(e=>e.download?.endsWith('.png'));
+  assert.ok(link,'PNG download link created');assert.equal(link.download,'FIFTH-WHEEL-'+serial+'.png');
+  const saved=JSON.parse(savedStorage.get('fw-museum-ticket-v1'));
+  assert.equal(saved.serial,serial);assert.equal(saved.name,fw.ticketDraft.name);assert.equal(saved.avatar,'p_tofu');
+  document.getElementById('ticket-new').onclick();assert.notEqual(fw.ticketDraft.serial,serial);
+  assert.equal(fw.ticketDraft.color,'noreen');assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');
+  events.keydown({target:who,code:'Escape',preventDefault(){}});
+  assert.equal(fw.ticketOpen,false);assert.equal(fw.SV.st.length,ticketStamps);
+  deskChoice('查看參觀護照');assert.equal(dlg.hidden,false,'passport remains available');
+  events.keydown({target:{},code:'Escape',preventDefault(){}});
+  assert.equal(dlg.hidden,true);assert.equal(fw.SV.st.length,ticketStamps);
+  console.log('PASS: ticket desk menu, modal, avatar and color, nickname, unique number, PNG download, local save and passport');
 
   // Continuous input and a very close target at both short and long frame intervals.
   await fw.enter('lobby',...rooms.lobby.center,'down');

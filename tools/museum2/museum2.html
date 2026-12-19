@@ -131,12 +131,53 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 @media(max-width:760px){.guide{padding:6px;place-items:start center}.guide-head{padding:7px 10px}.guide-close{width:34px;height:34px}.guide-tabs{padding:8px 10px 4px}.guide-body{padding:5px 10px 12px;gap:10px}.guide-map{grid-template-rows:repeat(3,minmax(48px,auto));gap:10px;padding:6px}.guide-room.east:after{width:12px;right:-12px}.guide-room.south:before{height:12px;bottom:-12px}.guide-map-title{margin-bottom:4px}.guide-detail img{height:110px}.guide-route{gap:5px;padding:6px;font-size:11px}.guide-route button{padding:3px 5px}}
 
 @media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}}
+
+/* 大廳數位入場券 */
+.ticket[hidden]{display:none}
+.ticket{position:absolute;inset:0;z-index:13;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.78);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.ticket-sheet{width:min(920px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
+.ticket-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#3c594e;color:#fff4dc;border-bottom:3px solid #c5a268}
+.ticket-head h2{margin:0;font-size:clamp(18px,3vw,24px);line-height:1.2}
+.ticket-head p{margin:3px 0 0;color:#e5d5b3;font-size:12px;line-height:1.35}
+.ticket-close{width:38px;height:38px;flex:none;background:#fff8e9;border:2px solid #654c38;border-radius:6px;box-shadow:0 2px 0 #654c38;font:800 22px/1 system-ui;color:#422f26;cursor:pointer}
+.ticket-layout{display:grid;grid-template-columns:minmax(0,1.56fr) minmax(235px,1fr);gap:16px;align-items:start;padding:14px 16px}
+.ticket-preview{min-width:0;position:sticky;top:70px;display:flex;flex-direction:column;gap:8px;align-self:start}
+.ticket-preview-label{display:flex;justify-content:space-between;gap:6px;align-items:center;color:#765f4a;font-size:12px}
+.ticket-preview-label strong{color:#422f26;font-size:14px}
+#ticket-canvas{width:100%;height:auto;display:block;border:1px solid #ac9672;border-radius:4px;box-shadow:0 5px 12px #4933212b;background:#f4ead3}
+.ticket-note{color:#765f4a;font-size:11px;line-height:1.45;margin:0}
+.ticket-form{min-width:0;display:flex;flex-direction:column;gap:12px}
+.ticket-form label,.ticket-form legend{display:block;font-size:13px;font-weight:900;color:#513c2c}
+.ticket-form input{width:100%;min-height:42px;padding:8px 10px;border:2px solid #a98a62;border-radius:6px;background:#fff9eb;color:#422f26;font:600 15px/1.3 "Noto Sans TC",system-ui,sans-serif}
+.ticket-form input:focus{outline:2px solid #3c594e;outline-offset:2px}
+.ticket-field{display:grid;gap:5px;min-width:0}
+.ticket-field small{font-size:11px;color:#765f4a}
+.ticket-form fieldset{border:0;padding:0;margin:0;min-width:0}
+.ticket-form legend{margin-bottom:6px}
+.ticket-avatars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ticket-avatar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:65px;padding:4px 2px;border:2px solid #b69a70;border-radius:5px;background:#fff8e9;color:#513c2c;font:700 10px/1.1 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
+.ticket-avatar img{display:block;width:100%;height:36px;object-fit:contain;image-rendering:pixelated}
+.ticket-avatar[aria-pressed=true],.ticket-color[aria-pressed=true]{outline:2px solid #3c594e;outline-offset:1px;background:#dce8d8;border-color:#3c594e}
+.ticket-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.ticket-color{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:3px;color:#422f26;border:2px solid #b69a70;border-radius:5px;background:#fff8e9;font:700 11px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
+.ticket-color i{width:13px;height:13px;flex:none;border:1px solid #422f2655;border-radius:2px}
+.ticket-avatar:focus-visible,.ticket-color:focus-visible,.ticket-close:focus-visible,.ticket-actions button:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
+.ticket-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid #b69a70;background:#f8efdc;z-index:2}
+.ticket-status{flex:1;min-width:0;font-size:11px;line-height:1.4;color:#765f4a}
+.ticket-actions{display:flex;gap:6px;flex:none}
+.ticket-actions button{min-height:36px;padding:5px 10px;border:2px solid #654c38;border-radius:6px;background:#fff8e9;color:#422f26;box-shadow:0 2px 0 #654c38;font:800 13px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
+.ticket-actions .ticket-download{background:#3c594e;color:#fff4dc;border-color:#294438;box-shadow:0 2px 0 #294438}
+.ticket-actions button:disabled{opacity:.55;cursor:default;box-shadow:none}
+.stage:has(.ticket:not([hidden])) .guide-route{visibility:hidden}
+@media(max-width:760px){.ticket{padding:6px;place-items:start center}.ticket-head{padding:8px 10px}.ticket-close{width:34px;height:34px}.ticket-layout{padding:10px;gap:10px;grid-template-columns:minmax(0,1.25fr) minmax(180px,1fr)}.ticket-footer{padding:8px 10px}.ticket-form{gap:9px}.ticket-avatar{min-height:54px}.ticket-avatar img{height:29px}.ticket-colors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.ticket-layout{grid-template-columns:1fr}.ticket-preview{position:static}.ticket-form{gap:10px}.ticket-footer{flex-wrap:wrap}.ticket-actions{margin-left:auto}.ticket-status{flex-basis:100%}.ticket-avatars{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket-colors{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>伍輪奇物博物館</h1>
-  <p class="sub">兩層樓、十四個展間。走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳的復古電梯通往 2F。</p>
+  <p class="sub">兩層樓、十四個展間。走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳服務台可製作數位紀念門票，復古電梯通往 2F。</p>
   <nav class="quick" aria-label="快速入口（不用走路）" id="quick"></nav>
   <div class="stage" id="stage">
     <canvas id="cv" tabindex="0" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
@@ -161,6 +202,25 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
           <div class="guide-map" id="guide-map" aria-label="樓層平面圖"></div>
           <div class="guide-legend"><span class="here"><i></i>目前位置</span><span class="stamp"><i></i>已蓋章</span><span><i></i>未蓋章</span><span class="closed"><i></i>施工中</span></div>
         </div><div class="guide-detail" id="guide-detail" aria-live="polite"></div></div>
+      </section>
+    </div>
+
+    <div class="ticket" id="ticket" role="dialog" aria-modal="true" aria-labelledby="ticket-header" hidden>
+      <section class="ticket-sheet">
+        <header class="ticket-head"><div><h2 id="ticket-header">製作你的博物館入場券</h2><p>在伍輪的收藏旅程，留下今天的紀念。</p></div><button class="ticket-close" type="button" id="ticket-close" aria-label="關閉數位門票">×</button></header>
+        <div class="ticket-layout">
+          <div class="ticket-preview">
+            <div class="ticket-preview-label"><strong>門票預覽</strong><span>1200 × 620 px</span></div>
+            <canvas id="ticket-canvas" width="1200" height="620" role="img" aria-label="個人化數位入場券預覽"></canvas>
+            <p class="ticket-note">紀念門票僅在你的瀏覽器製作，暱稱不會傳送至伺服器，也不影響參觀護照與集章進度。</p>
+          </div>
+          <div class="ticket-form">
+            <div class="ticket-field"><label for="ticket-name">訪客暱稱</label><input id="ticket-name" type="text" maxlength="18" autocomplete="off" placeholder="參觀者"><small>最多 18 個字元，留空時使用「參觀者」。</small></div>
+            <fieldset><legend>選擇紀念頭像</legend><div class="ticket-avatars" id="ticket-avatars"></div></fieldset>
+            <fieldset><legend>選擇門票配色</legend><div class="ticket-colors" id="ticket-colors"></div></fieldset>
+          </div>
+        </div>
+        <footer class="ticket-footer"><div class="ticket-status" id="ticket-status" role="status">選擇喜歡的頭像與顏色，再下載 PNG 門票。</div><div class="ticket-actions"><button type="button" id="ticket-new">換新票號</button><button class="ticket-download" type="button" id="ticket-download">下載 PNG</button></div></footer>
       </section>
     </div>
     <div class="dlg" id="dlg" hidden role="dialog" aria-live="polite"><canvas class="face" id="face" width="208" height="208"></canvas><span class="nm" id="dnm"><span></span></span><div class="tx" id="dtx"></div><div class="ch" id="dch"></div><i class="nx" id="dnx"></i></div>
@@ -335,7 +395,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden;
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden;
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -505,7 +565,179 @@ function drawGuideMarker(){
   cx.restore();
 }
 
+
+/* ---------- 大廳紀念入場券 ---------- */
+const ticket=$('ticket'),ticketCanvas=$('ticket-canvas'),ticketName=$('ticket-name');
+const TICKET_KEY='fw-museum-ticket-v1';
+const TICKET_AVATARS={
+  c_visitor:'旅人',c_guest1:'訪客 A',c_guest2:'訪客 B',c_guest3:'訪客 C',
+  c_luoluo:'珞珞',c_noreen:'諾琳',p_beast:'小野獸',p_orange:'小橘',p_tofu:'豆包'
+};
+const TICKET_COLORS={
+  forest:{name:'藏書綠',dark:'#35584a',light:'#dbe6d8'},
+  luoluo:{name:'珞珞深靛藍',dark:'#30325f',light:'#e3e3f2'},
+  noreen:{name:'諾琳酒紅',dark:'#681d35',light:'#ead3da'},
+  ocean:{name:'海洋藍',dark:'#365b77',light:'#d9e6ec'},
+  amber:{name:'琥珀金',dark:'#805e28',light:'#f2e0b7'},
+  rose:{name:'玫瑰棕',dark:'#875264',light:'#f0d9df'}
+};
+const ticketAvButtons=new Map(),ticketColorButtons=new Map(),ticketImages=new Map();
+let ticketDraft=null;
+function ticketDate(){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+function ticketNick(s){return Array.from(String(s??'').replace(/[\u0000-\u001f\u007f]/g,'').trim()).slice(0,18).join('')}
+function ticketSerial(date,previous=''){
+  let n;
+  if(window.crypto?.getRandomValues){const a=new Uint8Array(3);window.crypto.getRandomValues(a);n=a[0]*65536+a[1]*256+a[2]}
+  else n=Math.floor(Math.random()*0x1000000);
+  const prefix='FW-'+date.replaceAll('-','')+'-';
+  const code=()=>prefix+n.toString(16).toUpperCase().padStart(6,'0');
+  if(code()===previous)n=(n+1)%0x1000000;
+  return code();
+}
+function ticketPreferences(){
+  if(ticketDraft)return ticketDraft;
+  try{const d=JSON.parse(localStorage.getItem(TICKET_KEY)||'null');if(d&&d.v===1)return d}catch(e){}
+  return {};
+}
+function makeTicket(freshSerial=false){
+  const prev=ticketPreferences(),date=ticketDate();
+  const avatar=Object.hasOwn(TICKET_AVATARS,prev.avatar)?prev.avatar:'c_visitor';
+  const color=Object.hasOwn(TICKET_COLORS,prev.color)?prev.color:'forest';
+  const serial=(!freshSerial&&prev.date===date&&typeof prev.serial==='string'&&new RegExp('^FW-'+date.replaceAll('-','')+'-[0-9A-F]{6}$').test(prev.serial))?prev.serial:ticketSerial(date,prev.serial);
+  return {v:1,date,serial,name:ticketNick(prev.name),avatar,color};
+}
+function setupTicketChoices(){
+  if(ticketAvButtons.size)return;
+  for(const [id,label] of Object.entries(TICKET_AVATARS)){
+    const b=document.createElement('button');b.type='button';b.className='ticket-avatar';b.setAttribute('aria-label','頭像：'+label);
+    const img=document.createElement('img');img.src=sprSrc(id,0);img.alt='';
+    const name=document.createElement('span');name.textContent=label;b.append(img,name);
+    b.onclick=()=>{if(ticket.hidden)return;ticketDraft.avatar=id;renderTicket()};
+    ticketAvButtons.set(id,b);$('ticket-avatars').appendChild(b);
+  }
+  for(const [id,c] of Object.entries(TICKET_COLORS)){
+    const b=document.createElement('button');b.type='button';b.className='ticket-color';b.setAttribute('aria-label','配色：'+c.name);
+    const swatch=document.createElement('i');swatch.style.background=c.dark;swatch.setAttribute('aria-hidden','true');
+    const name=document.createElement('span');name.textContent=c.name;b.append(swatch,name);
+    b.onclick=()=>{if(ticket.hidden)return;ticketDraft.color=id;renderTicket()};
+    ticketColorButtons.set(id,b);$('ticket-colors').appendChild(b);
+  }
+}
+function ticketAvatar(id){
+  if(!ticketImages.has(id)){
+    ticketImages.set(id,undefined);
+    pic(sprSrc(id,0)).then(im=>{
+      ticketImages.set(id,im||null);
+      if(!ticket.hidden&&ticketDraft?.avatar===id)renderTicket()
+    });
+  }
+  return ticketImages.get(id);
+}
+// All text, the avatar, perforation and the printed stub are drawn into the
+// same native 1200×620 canvas used for both the preview and PNG download.
+function drawTicket(d,im){
+  const g=ticketCanvas.getContext('2d'),c=TICKET_COLORS[d.color],paper='#f7efd9',ink='#382b22',muted='#806b55',name=d.name||'參觀者';
+  const box=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)};
+  const line=(x,y,w,h,color)=>box(x,y,w,h,color);
+  const text=(str,x,y,size,color=ink,weight=700,max)=>{g.fillStyle=color;g.font=weight+' '+size+'px "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';g.textAlign='left';g.textBaseline='alphabetic';if(max)g.fillText(str,x,y,max);else g.fillText(str,x,y)};
+  g.clearRect(0,0,1200,620);box(0,0,1200,620,'#d9c7a5');box(8,8,1184,604,paper);
+  box(8,8,16,604,c.dark);box(898,8,294,604,c.dark);
+  g.strokeStyle='#a78b62';g.lineWidth=2;g.strokeRect(37,30,837,559);
+  g.strokeStyle=c.light;g.strokeRect(917,30,253,559);
+  // Discreet printing register corners and an authentic-looking tear line.
+  line(46,39,18,3,c.dark);line(46,39,3,18,c.dark);
+  line(847,39,18,3,c.dark);line(862,39,3,18,c.dark);
+  for(let y=20;y<608;y+=20)box(886,y,4,10,'#a78b62');
+  g.fillStyle='#d9c7a5';for(const y of [8,612]){g.beginPath();g.arc(891,y,15,0,Math.PI*2);g.fill()}
+  text('FIFTH WHEEL',62,79,42,c.dark,900);
+  text('CURIOSITY MUSEUM',64,111,19,c.dark,800);
+  text('伍輪奇物博物館',62,153,34,ink,900);
+  line(62,173,787,2,'#c9b38e');
+  box(62,194,236,330,c.light);
+  g.strokeStyle=c.dark;g.lineWidth=2;g.strokeRect(62,194,236,330);
+  g.strokeStyle='#a78b62';g.lineWidth=1;g.strokeRect(69,201,222,316);
+  // Pixel avatar is the actual game sprite; its aspect ratio never changes.
+  if(im?.width&&im?.height){
+    const k=Math.min(198/im.width,262/im.height),w=im.width*k,h=im.height*k;
+    g.imageSmoothingEnabled=false;g.drawImage(im,180-w/2,209+(262-h)/2,w,h);g.imageSmoothingEnabled=true;
+  }else{
+    text('FW',127,361,46,c.dark,900);
+  }
+  box(69,478,222,39,c.dark);
+  g.fillStyle=paper;g.font='800 21px "Noto Sans TC",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(TICKET_AVATARS[d.avatar],180,497,207);
+  text('數位紀念入場券',324,225,36,c.dark,900);
+  text('VISITOR / 訪客',325,270,20,muted,700);
+  text(name,323,322,43,ink,900,520);
+  line(325,338,524,1,'#c9b38e');
+  text('參觀日期',325,374,19,muted,700);
+  text(d.date.replaceAll('-',' / '),324,413,32,ink,800,520);
+  text('票號 TICKET NO.',325,454,18,muted,700);
+  text(d.serial,324,493,28,ink,800,520);
+  line(62,544,787,2,'#c9b38e');
+  text('願你在伍輪，找到一點屬於自己的奇物。',63,575,20,c.dark,700,785);
+  // Matching detachable stub. The small seal uses the selected theme.
+  text('紀 念 票 根',938,80,29,paper,900,222);
+  text('VISITOR STUB',938,111,18,c.light,800);
+  line(938,131,212,2,c.light);
+  text('ADMIT',937,188,42,paper,900);
+  text('ONE',937,239,52,paper,900);
+  text('免費參觀',938,270,22,c.light,700);
+  g.strokeStyle=c.light;g.lineWidth=2;g.beginPath();g.arc(1044,349,54,0,Math.PI*2);g.stroke();
+  g.setLineDash([4,5]);g.beginPath();g.arc(1044,349,46,0,Math.PI*2);g.stroke();g.setLineDash([]);
+  g.fillStyle=paper;g.font='900 36px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('FW',1044,349);
+  text(d.date,938,443,24,paper,800,212);
+  text(d.serial.slice(-6),938,481,32,paper,900,212);
+  text('遊戲紀念票券',938,535,21,c.light,800);
+  text('FIFTH WHEEL',938,561,17,c.light,800);
+  g.textAlign='left';g.textBaseline='alphabetic';
+  ticketCanvas.setAttribute('aria-label','伍輪奇物博物館紀念門票，訪客 '+name+'，日期 '+d.date+'，票號 '+d.serial);
+}
+function renderTicket(){
+  const d=ticketDraft;if(!d)return;
+  for(const [id,b] of ticketAvButtons)b.setAttribute('aria-pressed',String(id===d.avatar));
+  for(const [id,b] of ticketColorButtons)b.setAttribute('aria-pressed',String(id===d.color));
+  const im=ticketAvatar(d.avatar);drawTicket(d,im);
+  $('ticket-download').disabled=im===undefined;
+  $('ticket-status').textContent=im===undefined?'載入遊戲頭像中…':im===null?'頭像無法載入，仍可下載文字版紀念門票。':'票號 '+d.serial+' ・PNG 可下載';
+}
+function openTicket(){
+  if(RID!=='lobby'||fading||TR||!guide.hidden||!ticket.hidden)return;
+  closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);
+  ticketDraft=makeTicket();setupTicketChoices();ticketName.value=ticketDraft.name;
+  ticket.hidden=false;renderTicket();$('ticket-close').focus();
+}
+function closeTicket(){if(ticket.hidden)return;ticket.hidden=true;cv.focus()}
+function ticketKey(e){
+  if(e.code==='Escape'){e.preventDefault();closeTicket();return}
+  if(e.code==='Tab'){
+    const items=[...ticket.querySelectorAll('button:not([disabled]),input:not([disabled])')],n=items.length;
+    if(!n)return;
+    if(e.shiftKey&&(document.activeElement===items[0]||!ticket.contains(document.activeElement))){e.preventDefault();items[n-1].focus()}
+    else if(!e.shiftKey&&(document.activeElement===items[n-1]||!ticket.contains(document.activeElement))){e.preventDefault();items[0].focus()}
+  }
+}
+function downloadTicket(){
+  if(ticket.hidden||!ticketDraft||$('ticket-download').disabled)return;
+  try{
+    const png=ticketCanvas.toDataURL('image/png');
+    if(!png.startsWith('data:image/png'))throw Error('PNG unavailable');
+    const link=document.createElement('a');link.href=png;link.download='FIFTH-WHEEL-'+ticketDraft.serial+'.png';
+    document.body.appendChild(link);link.click();link.remove();
+    try{localStorage.setItem(TICKET_KEY,JSON.stringify(ticketDraft))}catch(e){}
+    $('ticket-status').textContent='PNG 已送出下載。若手機開啟圖片，可長按儲存。';
+  }catch(e){$('ticket-status').textContent='無法匯出 PNG，請重新選擇頭像或稍後再試。'}
+}
+$('ticket-close').onclick=closeTicket;
+ticket.addEventListener('click',e=>{if(e.target===ticket)closeTicket()});
+ticketName.addEventListener('input',()=>{if(ticketDraft){ticketDraft.name=ticketNick(ticketName.value);renderTicket()}});
+$('ticket-new').onclick=()=>{if(!ticket.hidden){ticketDraft=makeTicket(true);renderTicket()}};
+$('ticket-download').onclick=downloadTicket;
+
 /* ---------- 展品 ---------- */
+function showPassport(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})}
 function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
 const gameLine=g=>g?`《${g.n}》${hrs(g)?`，館長已遊玩 ${hrs(g)} 小時`:'，典藏等級「買了還沒玩」'}`:'……標籤掉了，看不出是哪一片。';
@@ -527,7 +759,7 @@ const ACT={
   /* 大廳 */
   elev:elevator,elev2:elevator,
   exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
-  desk(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})},
+  desk(){say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
   chest,
   notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
   cal(){link(['牆上的月曆圈了好幾個日子。','旁邊寫著：「直播日！」「歌回！」「不要再買遊戲！」（最後一個被劃掉了）'],'看這週的直播表','#schedule')},
@@ -589,7 +821,7 @@ const ACT={
   easel(){say('sys',['畫架上是一幅還沒畫完的風景畫。','署名的地方只寫了一個「C」。'])},
   gallery(){link(['像素畫廊裡掛著粉絲畫的伍輪。'],'看粉絲專區','#fans')},
   trophy2(){link(['年度作品展，每一幅都是觀眾投票選出來的。'],'看年度回顧','#wrapped')},
-  palette(){say('sys',['色票牆上排著好多顏色，每一格都寫了名字。','最上面兩格是「珞珞橘」和「諾琳紫」。'])},
+  palette(){say('sys',['色票牆上排著好多顏色，每一格都寫了名字。','最上面兩格是「珞珞深靛藍」和「諾琳酒紅」。'])},
   drawdesk(){say('sys',['繪圖桌上散著好幾張草稿。','其中一張畫的是這間博物館。'])},
   mailbox(){link(['投稿寶箱，投進去的信館長都會看。'],'寫信給伍輪','#ask')},
   /* 實驗室 */
@@ -618,7 +850,7 @@ const ACT={
   /* 空房 */
   empty(){say('sys',['這間還在施工中。','地上貼著膠帶，寫著「未來的展間」。'])},
 };
-const GL=[['歡迎來到伍輪奇物博物館！這裡有兩層樓、十四個展間。','走到發光的門口就能去隔壁展間，每間第一次進去都會蓋章。',`蓋滿 ${NEED} 個章，大廳的寶箱就打得開了。左後方的電梯可以上 2F。`],['我們買遊戲的速度，永遠比破關的速度快。'],['中庭那棵樹是我們最得意的展品。……不是遊戲喔。'],['聽說凌晨的博物館會有奇怪的聲音……應該是諾琳在練歌。'],['2F 後面那三間還在想要放什麼。你有想法嗎？']];
+const GL=[['歡迎來到伍輪奇物博物館！這裡有兩層樓、十四個展間。','走到發光的門口就能去隔壁展間，每間第一次進去都會蓋章。',`蓋滿 ${NEED} 個章，大廳的寶箱就打得開了。左後方的電梯可以上 2F，服務台還可以製作數位紀念門票。`],['我們買遊戲的速度，永遠比破關的速度快。'],['中庭那棵樹是我們最得意的展品。……不是遊戲喔。'],['聽說凌晨的博物館會有奇怪的聲音……應該是諾琳在練歌。'],['2F 後面那三間還在想要放什麼。你有想法嗎？']];
 function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;say('luoluo',first?GL[0]:pickRnd(GL.slice(1)))}
 const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
@@ -656,7 +888,7 @@ function warpPick(){
   return pickRnd(unseen.length&&Math.random()<.7?unseen:all)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function warp(){
-  if(fading||TR||!guide.hidden)return;if(busy())closeDlg();const pk=warpPick();if(!pk)return;const [rid,h]=pk;
+  if(fading||TR||!guide.hidden||!ticket.hidden)return;if(busy())closeDlg();const pk=warpPick();if(!pk)return;const [rid,h]=pk;
   fading=true;held.clear();JOY=null;P.path=[];pendingAct=null;
   const dice=$('dice'),cover=$(RM?'fade':'warp');
   dice.classList.remove('roll');void dice.offsetWidth;dice.classList.add('roll');MuseumAudio.sfx('warp');
@@ -668,7 +900,7 @@ async function warp(){
   setTimeout(()=>{fading=false},RM?0:360)}
 function doorTargets(){return Object.entries(R.doors).map(([d,o])=>({door:d,x:o.x,y:o.y,ax:o.x,ay:o.y,r:40,lab:`往 ${ROOMS[o.to].name}`}))}
 function nearestTarget(){if(warpFocus&&R.hot.includes(warpFocus)&&Math.hypot(P.x-warpFocus.ax,P.y-warpFocus.ay)<6)return warpFocus;warpFocus=null;let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
-function interact(){if(!guide.hidden)return;if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
+function interact(){if(!guide.hidden||!ticket.hidden)return;if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
 /* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
 let fading=false,entryDoor=null,TR=null;
 const OPP={N:'S',S:'N',W:'E',E:'W'};
@@ -689,7 +921,7 @@ function spawnNpc(){
 }
 function visit(rid){MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
-async function travel(rid,place){if(fading||TR)return;fading=true;closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
+async function travel(rid,place){if(fading||TR)return;fading=true;closeTicket();closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
   $('fade').classList.remove('on');banner(R.name,`${R.floor}F`+(R.reserved?'・施工中':''));
   setTimeout(()=>{fading=false},RM?0:220)}
@@ -896,7 +1128,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape')closeDlg();
@@ -914,7 +1146,7 @@ function hitTarget(x,y){
   // 點到隔壁房間：走到那邊的門
   if(!inPoly(R.quad,x,y))for(const t of doorTargets()){const B=ROOMS[R.doors[t.door].to];if(inPoly(B.quad,x+R.ox-B.ox,y+R.oy-B.oy))return t}
   return null}
-function tap(e){if(busy()){advance();return}if(fading||TR)return;const [wx,wy]=toWorld(e);const x=wx-R.ox,y=wy-R.oy;tapMark={x:wx,y:wy,t:performance.now()};
+function tap(e){if(!ticket.hidden)return;if(busy()){advance();return}if(fading||TR)return;const [wx,wy]=toWorld(e);const x=wx-R.ox,y=wy-R.oy;tapMark={x:wx,y:wy,t:performance.now()};
   const tg=hitTarget(x,y);if(tg){if(tg.door){walkTo(tg.ax,tg.ay,()=>useDoor(tg.door));return}approach(tg.a?{...tg,x:tg.a.x,y:tg.a.y,fy:tg.a.y}:tg,()=>doTarget(tg));return}
   walkTo(x,y)}
 // 在畫面上按住拖曳＝浮動搖桿；沒拖就當點一下
@@ -934,7 +1166,7 @@ const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;JOY=null;knob.style.transf
 if(IMG.ui_btn_a){const abc=$('abc');paintTo(abc,'ui_btn_a',0);const ab=$('abtn');ab.addEventListener('pointerdown',()=>paintTo(abc,'ui_btn_a',1));ab.addEventListener('pointerup',()=>paintTo(abc,'ui_btn_a',0));ab.addEventListener('pointerleave',()=>paintTo(abc,'ui_btn_a',0))}
 $('abtn').addEventListener('click',interact);
 $('dice').addEventListener('click',e=>{e.currentTarget.blur();warp()});
-$('reset').addEventListener('click',()=>{closeGuide();cancelGuideRoute();SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
+$('reset').addEventListener('click',()=>{closeTicket();closeGuide();cancelGuideRoute();SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
   $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
@@ -949,6 +1181,7 @@ window.__fw={
       if(!p||Math.hypot(end[0]-o.x,end[1]-o.y)>1||p.some(q=>{const ok=n.clear(...prev,...q);prev=q;return !ok}))out.push([id,sn,d,'invalid route']);
     }
   }return out},
+  get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
   okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}
