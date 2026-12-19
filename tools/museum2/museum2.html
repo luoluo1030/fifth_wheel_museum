@@ -60,6 +60,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .it{display:block;height:72px;margin:4px 0}
 .ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
 @media (max-width:600px){.ofp{height:92px}}
+.fmp{aspect-ratio:2/3}
 .toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
 .toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
 .toast.on{opacity:1}
@@ -752,6 +753,25 @@ async function closetDaily(){const L=await loadOF();
   const its=(o.items||[]).filter(i=>i&&i.n).slice(0,6).map(i=>(OFI[i.c]||'✨')+' '+i.n).join('\n');
   const head=o.d===today?`衣櫃門上夾著今天（${md}）的穿搭卡`:`今天的還沒掛上來，門上夾著最新一張（${md}）`;
   say('sys',[head+(o.no?`（LOOK ${o.no}）`:'')+(o.t?`：「${o.t}」`:'。')+(o.sub?`\n${o.sub}`:'')+(o.occ?`\n場合：${o.occ}`:'')+((o.colors||[]).length?`\n配色：${o.colors.filter(c=>c&&c.n).map(c=>c.n).join('、')}`:''),its?'今天的單品：\n'+its:'這套還沒列單品。'],{extra:ofPic(o),choices:[go('看穿搭和單品連結','#closet'),['先不用',null]]})}
+/* 影音館老電視＝網站「🎬 時光映畫館」最近看完的片（2026-12-19）。
+   資料由 fifth_wheel_data 匯出到網站的 films/fm.json：[{id,n,on,k,yr,sea,st,ed,who,rate,plat,one,tags,img,...}]（note 心得太長，電視不播） */
+let FML=null;
+async function loadFM(){if(FML)return FML;try{const r=await fetch(SITE+'films/fm.json',{cache:'no-cache'});const j=r.ok?await r.json():[];FML=Array.isArray(j)?j.filter(f=>f&&f.n&&f.id):[]}catch(e){FML=[]}return FML}
+const FMK={anime:'🌸 動畫',movie:'🎬 電影',drama:'📺 影集',variety:'🎤 綜藝'},FMW={l:'珞珞',n:'諾琳',b:'珞珞和諾琳一起'};
+function fmPic(f){if(!f.img)return null;const im=new Image();im.className='ofp fmp';im.alt=f.n+' 海報';im.decoding='async';
+  const u=SITE+f.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
+function openFilm(id){if(EMB){parent.postMessage({fw:'museum-go',hash:'#films',film:id},'*');return}
+  const a=document.createElement('a');a.href=SITE+'?film='+encodeURIComponent(id)+'#films';a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+async function filmTV(){const L=await loadFM();
+  if(!L.length){link(['老電視閃了幾下，只有沙沙的雪花。','旁邊的節目表寫著：「時光映畫館片單整理中」。'],'去時光映畫館','#films');return}
+  const done=L.filter(f=>f.st!=='watching').sort((a,b)=>String(b.ed||'').localeCompare(String(a.ed||''))),W=L.filter(f=>f.st==='watching');
+  const f=done[0]||W[0],md=/^\d{4}-\d{2}-\d{2}$/.test(f.ed||'')?f.ed.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'):'';
+  const st=f.rate>0?'★'.repeat(Math.floor(f.rate))+(f.rate%1?'½':''):'';
+  const head=f.st==='watching'?'老電視「喀」一聲轉到伍輪頻道，正在播追劇中的：':`老電視「喀」一聲轉到伍輪頻道，正在重播${md?` ${md} `:''}最近看完的：`;
+  const info=[`《${f.n}》`+(f.on?`\n${f.on}`:''),[FMK[f.k]||'',f.sea,st].filter(Boolean).join('・'),f.one?`「${f.one}」`:'',f.who&&FMW[f.who]?`—— ${FMW[f.who]}`:''].filter(Boolean).join('\n');
+  const more=W.filter(x=>x!==f).slice(0,3).map(x=>`《${x.n}》`).join('、');
+  say('sys',[head+'\n'+info,more?`節目表上還寫著「追劇中」：${more}。`:'節目表上寫著：「下一部看什麼，歡迎來許願」。'],
+    {extra:fmPic(f),choices:[['看這部的評分和心得'+(EMB?'':'（新分頁）'),()=>openFilm(f.id)],go('逛時光映畫館','#films'),['先不用',null]]})}
 function showPassport(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})}
 function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
@@ -809,7 +829,7 @@ const ACT={
   /* 影音館 */
   screen(){link(['放映幕上正在重播直播的精華片段。'],'看精華片段','#clips')},
   posters(){link(['電影海報牆，其實全是伍輪的年度回顧。'],'看年度回顧','#wrapped')},
-  projector(){link(['老電視閃了幾下，畫面角落亮著「LIVE」。'],'看直播頁','#live')},
+  projector(){filmTV()},
   vhs2(){link(['錄影帶櫃塞得滿滿的，標籤是手寫的：「爆笑」「翻車」「名場面」。'],'看精華片段','#clips')},
   popcorn(){say('sys',['爆米花車還熱熱的，香到不行。','牌子上寫：「館長專用，偷吃要繳一場直播」。'])},
   seats(){say('sys',['紅絨座椅坐起來很舒服。','扶手上有幾根貓毛。'])},
