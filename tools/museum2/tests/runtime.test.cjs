@@ -2,8 +2,15 @@
    Run after build.py: node tools/museum2/tests/runtime.test.cjs */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../../../index.html'),'utf8');
-const script=html.split('<script>').at(-1).split('</script>')[0];
+let script=html.split('<script>').at(-1).split('</script>')[0];
 const rooms=require('../rooms.json');
+const edited=process.env.TEST_EDITOR_POINTS==='1';
+if(edited){
+  const data=JSON.parse(JSON.stringify(require('../scene_overrides.json')));
+  const d=rooms.lobby.doors.N,h=rooms.lobby.hot.find(x=>x.id==='desk');
+  data.lobby.points={doors:{N:{x:d.x+4,y:d.y}},hot:{desk:{ax:h.ax+4,ay:h.ay}}};
+  script=script.replace(/^const SCENE_OVERRIDES=.*;$/m,'const SCENE_OVERRIDES='+JSON.stringify(data)+';');
+}
 let clock=1000,raf=null,draws=0;
 const gradient={addColorStop(){}};
 const canvas=new Proxy({drawImage(){draws++},createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
@@ -25,7 +32,7 @@ sandbox.window=sandbox;sandbox.parent=sandbox;
 
 async function main(){
   await new Function(...Object.keys(sandbox),script.replace('(async()=>{','return (async()=>{'))(...Object.values(sandbox));
-  const fw=sandbox.__fw;assert.ok(fw);
+  const fw=sandbox.__fw;assert.ok(fw);if(edited){assert.equal(fw.R.doors.N.x,rooms.lobby.doors.N.x+4);assert.equal(fw.R.hot.find(h=>h.id==='desk').ax,rooms.lobby.hot.find(h=>h.id==='desk').ax+4)}
   function frame(dt=16){clock+=dt;const f=raf;assert.ok(f);f(clock);assert.ok(fw.canStand(fw.P.x,fw.P.y),'runtime actor outside collision');}
   assert.deepEqual(Array.from(fw.doorCheck()),[],'runtime doorCheck');console.log('Boot and doorCheck passed');
   let doorTransitions=0,frames=0;
@@ -46,7 +53,7 @@ async function main(){
   assert.ok(Math.hypot(fw.P.x-x,fw.P.y-y)<1e-6,'zero distance waypoint');
   let badCallback=false;assert.equal(fw.walkTo(-100,-100,()=>badCallback=true),false);assert.equal(badCallback,false);
   assert.ok(draws>0);
-  console.log(JSON.stringify({reducedMotion:reduced,doorTransitions,frames,drawCalls:draws}));
+  console.log(JSON.stringify({editedPositions:edited,reducedMotion:reduced,doorTransitions,frames,drawCalls:draws}));
   console.log('PASS: generated game boots, accepts joystick input, validates routes and completes all directed room transitions.');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

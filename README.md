@@ -42,3 +42,25 @@ REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs
 ```
 
 第一項檢查所有房間、網格邊、門口、互動點及移動；後兩項使用 Node 中的 DOM/Canvas stub 啟動生成後的 `index.html`，驗證正常與降低動態效果模式的遊戲控制器。它們不代替桌機與手機瀏覽器的視覺實機測試。
+
+## 場景編輯器
+
+打開專案中的 **`editor/index.html`**（可使用 GitHub Pages 的 `/editor/` 路徑，或下載整份專案 ZIP 後離線開啟），直接在各房間的白天原圖上進行校正。它使用和遊戲本體完全相同的 `navigation.js`、`depth.js` 與位置設定模型：
+
+- 建立碰撞區、恢復可走區、遮擋輪廓、固定前景及局部深度線。
+- 拖曳頂點、雙擊輪廓邊新增頂點；Shift＋拖曳移動整個可編輯多邊形。
+- 調整門口、進房落點、互動位置及 NPC／寵物出生點。
+- 點擊「試走」用 A* 預覽，或 WASD／方向鍵手動測試。開關遮罩、輪廓、位置標記，查看人物與家具的前後。
+- 房間驗證檢查主連通區、站位吸附與門口路線；本地草稿、復原／重做及 JSON 匯入／匯出。
+
+編輯器不會自行寫入 GitHub。完成後匯出 `scene_overrides.json`，替換 `tools/museum2/scene_overrides.json`，執行 `python3 tools/museum2/build.py` 重建遊戲和編輯器，再執行回歸測試。位置覆寫使用 `points.center`、`points.doors`、`points.hot`、`points.npc` 與 `points.pets`；只可調整原有位置，不能直接修改房間拓撲。
+
+要產生包含圖片的單一 HTML（完整 repo 內執行）：
+
+```sh
+python3 tools/museum2/build_editor.py --standalone museum-editor-offline.html
+node tools/museum2/tests/editor.test.cjs
+TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
+```
+
+編輯器目前使用白天房間圖片校正共同幾何，尚不提供原始家具圖層切圖或其他時段美術編輯。

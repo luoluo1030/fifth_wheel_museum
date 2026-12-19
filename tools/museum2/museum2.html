@@ -96,6 +96,7 @@ const SPR=%%SPR%%;
 const SCENE_OVERRIDES=%%OVERRIDES%%;
 %%NAVIGATION%%
 %%DEPTH%%
+%%SCENE%%
 (async()=>{
 'use strict';
 const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
@@ -104,6 +105,7 @@ const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r},'*');return 
 const SITE='https://luoluo1030.github.io/fifth_wheel_v2/';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.__dbg=window.__dbg||new URLSearchParams(location.search).has('debug');
+if(window.__dbg){const a=document.createElement('a');a.href='editor/';a.textContent='場景編輯器';a.style.marginLeft='12px';document.querySelector?.('.note')?.appendChild(a)}
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
@@ -150,6 +152,7 @@ const {CS,GW,GH}=MuseumNav;let NAV=null,GRID=null,COMP=null;
 function roomNav(r){
   let n=navCache.get(r);if(n)return n;
   const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);
+  MuseumScene.applyPoints(r,SCENE_OVERRIDES[id]);
   n=new MuseumNav.Room(r.mask,SCENE_OVERRIDES[id]?.collision);navCache.set(r,n);
   // Every authored entry/interaction point is attached to the main connected area.
   const snap=(x,y)=>n.safePoint(x,y);
