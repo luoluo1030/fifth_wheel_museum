@@ -64,13 +64,19 @@ def largest(m):
 
 
 def stand_map(m):
-    """跟遊戲裡 canStand 一樣：角色腳底左右 ±5.4px、上下 ±2.7px 都要在地板上（以 1px 取樣）"""
+    """與 navigation.js 同一個 8×4px 腳底橢圓與 16 個周界取樣點。"""
     ys, xs = np.mgrid[0:H * K:2, 0:W * K:2].astype(float)
     def free(x, y):
         ok = (x >= 0) & (y >= 0) & (x < W * K) & (y < H * K)
         return ok & m[np.clip((y // K).astype(int), 0, H - 1), np.clip((x // K).astype(int), 0, W - 1)]
-    r = 9 * .6
-    return free(xs, ys) & free(xs - r, ys) & free(xs + r, ys) & free(xs, ys - r * .5) & free(xs, ys + r * .5)
+    rx, ry = 8, 4
+    samples = [(0, 0)] + [(dx, dy) for dx in range(-rx, rx + 1, 2)
+                           for dy in range(-ry, ry + 1, 2) if (dx / rx) ** 2 + (dy / ry) ** 2 <= 1]
+    samples += [(rx * np.cos(a), ry * np.sin(a)) for a in np.arange(16) * np.pi / 8]
+    out = np.ones(xs.shape, bool)
+    for dx, dy in samples: out &= free(xs + dx, ys + dy)
+    return out
+
 
 
 def drop_islands(m):
@@ -140,7 +146,7 @@ def auto_occ(raw, tag, me):
     for o in json.load(open(path)):
         p = np.array(o['p']); x0, y0 = p.min(0); x1 = p.max(0)[0]
         ys, xs = np.nonzero(me[int(max(0, y0) // K):int(o['y'] // K), int(max(0, x0 - 30) // K):int((x1 + 30) // K) + 1])
-        if len(ys): out.append(dict(p=o['p'], y=o['y']))
+        if len(ys): out.append({k:o[k] for k in ('p','y','depth','f','name') if k in o})
     return out
 
 
