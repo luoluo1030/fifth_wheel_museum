@@ -5,6 +5,7 @@
 房間資料在 tools/museum2/rooms.json、sprites.json。
 用法：python3 tools/museum2/build.py"""
 import json, os, re
+from build_editor import build_editor, js_json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
 def const(name):
@@ -15,9 +16,16 @@ tpl = open(os.path.join(HERE, 'museum2.html'), encoding='utf-8').read()
 used = set(re.findall(r"'((?:ui|fx)_[A-Za-z0-9_]+)'", tpl)) | {'ui_dialog_9s', 'ui_nameplate_9s', 'ui_next_arrow', 'ui_face_frame', 'fx_notes'}
 used |= {k for k in ASSETS if k.startswith('ui_achv_')}
 A = {k: v for k, v in ASSETS.items() if k in used}
-dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+dump = js_json
 rooms = json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))
 spr = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
-out = tpl.replace('%%DATA%%', dump(DATA)).replace('%%ASSETS%%', dump(A)).replace('%%ROOMS%%', dump(rooms)).replace('%%SPR%%', dump(spr))
+overrides = json.load(open(os.path.join(HERE, 'scene_overrides.json'), encoding='utf-8'))
+nav = open(os.path.join(HERE, 'navigation.js'), encoding='utf-8').read()
+depth = open(os.path.join(HERE, 'depth.js'), encoding='utf-8').read()
+scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
+values={'SCENE':scene,'NAVIGATION':nav,'DEPTH':depth,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr)}
+out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
+
+build_editor()

@@ -93,6 +93,244 @@ const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=1
 let PERIOD=periodNow();
 for(const r of Object.values(ROOMS)){r.img0=r.img;r.img=PERIOD?r.img0.replace('.webp',`_${PERIOD}.webp`):r.img0}
 const SPR={"c_cc":[[167,300],[161,294],[161,294],[163,300]],"c_guest1":[[150,300],[142,300],[141,300],[150,300]],"c_guest2":[[127,300],[156,300],[156,300],[116,300]],"c_guest3":[[173,300],[159,300],[158,300],[164,300]],"c_luoluo":[[133,300],[115,300],[117,300],[129,300]],"c_noreen":[[129,300],[137,302],[137,302],[123,300]],"c_plum":[[131,300],[116,307],[116,307],[131,300]],"c_visitor":[[144,300],[150,300],[151,300],[143,300]],"i_items":[[196,200],[155,200],[164,200],[200,199]],"p_beast":[[172,180],[270,200],[198,157]],"p_orange":[[149,188],[220,200],[194,147]],"p_tofu":[[226,192],[252,200],[215,188]]};
+const SCENE_OVERRIDES={"lobby":{"exclude":[{"y":544,"b":[1171,391,1371,596]},{"y":540,"b":[408,395,851,674]},{"y":677,"b":[874,484,1167,767]}],"add":[{"name":"寶箱","p":[[1224,481],[1238,466],[1260,457],[1290,467],[1313,478],[1338,506],[1336,547],[1293,567],[1223,540]],"y":542,"depth":[[1224,530],[1293,556],[1338,540]]},{"name":"服務台椅背","p":[[605,413],[621,396],[643,398],[659,419],[661,474],[648,494],[609,475]],"y":461,"depth":[[605,460],[661,477]]},{"name":"服務台","p":[[478,444],[502,431],[502,420],[512,398],[526,403],[536,429],[541,443],[568,443],[615,460],[652,478],[674,468],[714,450],[717,424],[714,412],[726,402],[745,405],[753,416],[758,433],[745,448],[744,466],[784,482],[784,570],[678,630],[654,630],[478,548]],"y":575,"depth":[[478,535],[652,613],[678,624],[784,568]]},{"name":"導覽台","p":[[959,611],[967,589],[969,535],[988,521],[1008,512],[1007,498],[1019,489],[1030,497],[1032,515],[1058,527],[1072,544],[1071,608],[1085,624],[1082,690],[1014,736],[964,713]],"y":690,"depth":[[960,696],[1014,733],[1085,690]]},{"name":"導覽台圓凳","p":[[928,623],[940,613],[958,615],[973,623],[974,637],[961,644],[960,684],[951,696],[945,682],[934,690],[928,681],[934,643],[925,635]],"y":675,"depth":[[928,684],[951,692],[970,680]]},{"name":"雨傘架","p":[[1087,609],[1097,595],[1104,599],[1110,590],[1119,598],[1111,622],[1118,630],[1116,676],[1105,698],[1083,699],[1079,684]],"y":684,"depth":[[1080,681],[1098,698],[1118,681]]}],"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"},"game":{"exclude":[{"y":570,"b":[474,430,1021,707]}],"add":[{"name":"茶几","p":[[692,493],[722,475],[751,460],[753,441],[768,431],[780,445],[780,459],[791,468],[798,443],[810,444],[821,468],[854,478],[892,508],[891,554],[879,564],[870,545],[824,569],[703,515]],"y":541,"depth":[[692,514],[820,571],[892,548]]},{"name":"沙發","p":[[550,514],[568,500],[588,485],[623,473],[641,469],[660,482],[665,508],[704,524],[739,541],[774,557],[810,550],[835,556],[842,568],[840,631],[821,654],[765,679],[752,685],[564,596],[562,579],[554,578]],"y":622,"depth":[[550,580],[565,595],[752,680],[765,678],[841,640]]}],"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"},"curio":{"add":[{"name":"卡牌展示台","p":[[823,618],[868,506],[884,498],[1165,591],[1192,657],[1192,714],[1110,779],[825,693]],"y":695,"depth":[[823,683],[1110,776],[1192,717]]},{"name":"紅色扭蛋機","p":[[110,374],[118,354],[157,342],[191,355],[202,371],[202,443],[209,538],[207,554],[153,575],[114,560]],"y":548,"depth":[[110,548],[153,570],[209,549]]},{"name":"綠色扭蛋機","p":[[200,339],[245,318],[282,333],[293,355],[291,526],[242,549],[210,542]],"y":524,"depth":[[200,526],[242,545],[293,526]]},{"name":"窗邊花盆","p":[[482,364],[494,341],[518,334],[536,347],[562,343],[574,374],[556,403],[549,450],[524,465],[500,451],[491,409]],"y":445,"fixed":true},{"name":"後方花盆","p":[[665,281],[681,259],[714,257],[743,272],[753,316],[729,346],[728,376],[704,387],[680,374],[678,342]],"y":374,"fixed":true},{"name":"1號展示櫃","p":[[849,122],[902,101],[1003,141],[1003,159],[982,181],[981,431],[956,452],[853,416]],"y":420,"depth":[[849,410],[956,450],[982,430]]},{"name":"2號展示櫃","p":[[979,177],[1027,155],[1134,193],[1131,219],[1115,238],[1115,487],[1084,506],[979,467]],"y":465,"depth":[[979,465],[1084,504],[1115,487]]},{"name":"3號展示櫃","p":[[1104,232],[1151,210],[1267,251],[1265,275],[1246,291],[1249,540],[1218,561],[1111,519]],"y":520,"depth":[[1111,516],[1218,557],[1249,540]]},{"name":"許願櫃","p":[[1240,294],[1291,265],[1422,311],[1421,336],[1401,357],[1404,595],[1367,619],[1252,582]],"y":580,"depth":[[1245,577],[1367,615],[1404,595]]},{"name":"左前矮牆","p":[[17,524],[39,509],[100,532],[168,573],[246,617],[329,666],[421,717],[512,771],[604,824],[684,872],[722,896],[722,947],[689,974],[17,571]],"y":930,"front":true},{"name":"右前矮牆","p":[[781,888],[820,866],[942,801],[1067,736],[1095,749],[1165,717],[1245,671],[1353,616],[1417,576],[1460,563],[1482,575],[1482,635],[800,980],[782,969]],"y":930,"front":true}],"collision":{"solid":[[[826,675],[1109,776],[1190,715],[910,619]]]},"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"},"atrium":{"exclude":[{"y":575,"b":[500,20,1010,575]},{"y":609,"b":[305,7,1190,858]}],"add":[{"name":"中庭樹冠","p":[[771,7],[769,8],[770,13],[763,18],[757,10],[753,12],[749,8],[745,9],[737,17],[724,9],[718,12],[710,10],[710,15],[700,22],[695,19],[690,20],[691,23],[687,26],[690,30],[678,43],[674,38],[671,38],[652,54],[648,50],[649,45],[640,41],[641,46],[633,57],[629,55],[626,58],[621,53],[615,53],[618,60],[613,66],[605,64],[595,55],[593,63],[596,66],[595,69],[600,74],[596,78],[592,77],[589,83],[584,76],[582,76],[578,83],[569,82],[574,87],[582,86],[586,90],[583,93],[576,94],[574,96],[576,99],[569,107],[578,107],[585,119],[591,114],[597,118],[601,115],[609,128],[602,132],[599,129],[599,123],[594,126],[588,124],[585,128],[580,128],[574,122],[569,124],[557,122],[560,128],[557,133],[563,137],[562,140],[564,142],[559,145],[550,135],[546,135],[538,127],[534,133],[526,133],[531,138],[525,145],[527,147],[533,146],[536,149],[520,164],[513,161],[512,165],[514,167],[511,170],[507,167],[497,168],[493,178],[500,177],[503,180],[498,187],[489,192],[496,196],[494,199],[495,204],[503,199],[507,201],[512,196],[515,199],[518,197],[521,200],[520,205],[524,203],[528,207],[520,213],[525,218],[517,224],[522,232],[526,229],[526,225],[529,222],[533,224],[539,218],[545,221],[547,215],[552,210],[557,212],[560,210],[564,214],[555,221],[558,225],[554,233],[563,228],[567,232],[575,223],[580,228],[586,222],[588,223],[592,216],[600,224],[597,230],[606,227],[611,233],[618,223],[624,223],[627,217],[637,217],[640,220],[633,227],[634,230],[628,237],[633,241],[632,245],[634,247],[631,250],[626,246],[621,254],[617,249],[613,253],[609,248],[602,245],[597,251],[592,244],[589,245],[584,242],[584,248],[581,251],[578,248],[570,247],[572,253],[569,257],[572,260],[567,265],[564,262],[555,261],[553,263],[546,256],[541,260],[533,259],[536,264],[534,268],[541,268],[544,271],[542,274],[546,277],[543,280],[538,280],[534,276],[529,275],[526,281],[519,284],[526,291],[521,295],[512,293],[509,296],[512,299],[510,306],[523,300],[527,305],[533,302],[536,305],[536,309],[541,312],[537,316],[531,317],[534,320],[532,324],[537,327],[533,332],[533,337],[542,331],[547,334],[552,328],[556,331],[562,324],[564,326],[570,321],[574,325],[570,329],[572,332],[564,339],[568,343],[566,351],[572,349],[576,343],[582,348],[583,342],[580,337],[583,334],[595,340],[601,334],[607,338],[608,332],[613,328],[617,332],[617,339],[625,336],[630,344],[627,348],[618,350],[620,354],[618,361],[622,361],[627,356],[630,359],[624,366],[623,372],[629,371],[632,367],[636,370],[645,360],[650,365],[656,363],[659,366],[662,366],[667,361],[670,364],[668,388],[649,404],[645,412],[645,418],[642,421],[637,417],[633,425],[628,425],[625,423],[625,425],[850,425],[856,420],[859,413],[843,417],[840,414],[842,404],[833,398],[828,384],[828,355],[835,350],[845,359],[839,370],[848,370],[852,365],[855,368],[850,375],[850,379],[856,384],[852,389],[854,393],[868,375],[874,381],[873,385],[876,389],[880,386],[879,380],[889,371],[895,383],[900,378],[906,382],[908,377],[906,373],[909,370],[917,382],[927,373],[925,366],[928,363],[934,368],[938,362],[946,360],[941,354],[944,351],[941,346],[945,343],[951,347],[952,339],[950,335],[952,332],[951,328],[943,332],[934,326],[945,315],[939,309],[925,317],[921,315],[917,319],[914,315],[919,310],[918,306],[905,312],[899,306],[899,303],[891,302],[887,305],[881,298],[874,308],[871,307],[866,315],[861,316],[863,319],[859,323],[856,320],[858,318],[856,314],[863,309],[861,303],[867,295],[859,292],[856,289],[858,285],[848,279],[853,274],[860,278],[864,270],[874,271],[874,265],[878,260],[889,274],[892,271],[889,265],[893,261],[899,267],[903,265],[909,269],[913,265],[907,259],[913,252],[918,256],[922,254],[927,257],[927,253],[931,250],[941,259],[945,253],[957,252],[954,244],[957,241],[960,242],[955,234],[958,231],[968,239],[971,247],[976,239],[980,239],[980,236],[974,231],[974,223],[981,219],[988,229],[1002,228],[997,215],[1000,212],[1005,215],[1010,212],[1017,214],[1015,207],[1012,206],[1009,209],[1005,205],[1010,202],[1010,198],[1016,193],[1022,195],[1023,189],[1013,183],[1017,178],[1016,173],[1009,173],[1006,176],[1001,172],[997,173],[991,168],[995,163],[1002,163],[992,149],[995,146],[994,144],[977,142],[972,147],[966,148],[961,143],[964,140],[968,140],[968,138],[963,136],[958,128],[948,126],[941,134],[936,133],[931,136],[924,129],[922,123],[916,125],[906,114],[909,111],[913,114],[916,114],[921,108],[928,111],[929,109],[923,103],[926,100],[933,102],[933,100],[928,95],[923,97],[919,91],[911,98],[907,94],[911,90],[907,85],[913,80],[913,77],[906,78],[900,73],[893,78],[890,74],[894,69],[892,67],[895,64],[895,59],[889,60],[884,65],[879,61],[876,63],[872,62],[869,59],[869,54],[861,63],[857,63],[854,60],[858,56],[854,51],[856,49],[855,45],[847,50],[839,45],[840,40],[837,39],[827,49],[823,46],[823,41],[831,33],[831,28],[812,38],[809,35],[813,31],[808,26],[811,18],[800,25],[796,21],[799,13],[796,12],[789,16],[785,8],[778,13]],"y":565,"fixed":true},{"name":"樹幹與根系","p":[[675,345],[716,345],[729,377],[783,348],[815,353],[816,381],[796,429],[792,469],[806,521],[822,545],[858,564],[896,584],[918,615],[937,640],[913,654],[877,633],[848,611],[833,631],[829,666],[813,685],[793,670],[796,636],[779,608],[756,590],[728,578],[710,596],[691,612],[666,618],[654,650],[632,641],[638,609],[600,630],[588,615],[619,586],[658,561],[680,531],[680,476]],"y":589,"depth":[[600,607],[680,572],[750,591],[830,631],[937,640]]},{"name":"池岸","p":[[558,587],[581,561],[623,544],[646,550],[627,572],[597,598],[582,625],[588,650],[612,668],[670,687],[727,693],[781,681],[817,662],[834,682],[797,706],[744,723],[674,729],[614,710],[579,681],[559,650]],"y":697,"depth":[[559,650],[614,710],[685,729],[744,723],[817,704]]},{"name":"左後長椅","p":[[430,523],[527,477],[550,478],[555,488],[555,516],[550,531],[540,535],[538,514],[450,557],[448,569],[437,571],[431,559]],"y":539,"depth":[[431,558],[448,566],[555,522]]},{"name":"右後長椅","p":[[896,481],[915,465],[941,473],[1027,513],[1031,523],[1025,551],[1015,570],[1002,562],[1005,542],[909,500],[908,523],[897,525]],"y":527,"depth":[[895,519],[1005,557],[1028,539]]},{"name":"前方長椅","p":[[490,682],[512,663],[532,670],[627,721],[639,728],[638,753],[623,772],[614,780],[608,756],[510,709],[506,725],[496,725],[490,712]],"y":742,"depth":[[490,714],[608,779],[638,751]]}],"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"},"pets":{"collision":{"solid":[[[497,612],[741,493],[1047,615],[788,788]]]},"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"},"cinema":{"exclude":[{"y":616,"b":[324,424,985,790]}],"add":[{"name":"後排座椅","p":[[675,435],[687,424],[720,439],[731,454],[748,450],[777,467],[789,482],[804,476],[833,493],[841,522],[869,517],[884,528],[885,552],[871,580],[873,591],[852,604],[834,598],[833,584],[783,563],[777,575],[761,574],[761,554],[727,536],[722,544],[708,544],[708,527],[678,517]],"y":540,"depth":[[675,511],[727,541],[783,573],[852,601],[883,552]]},{"name":"中排座椅","p":[[554,485],[567,473],[601,490],[615,513],[628,510],[662,528],[674,546],[688,538],[719,556],[733,583],[762,576],[781,591],[779,616],[767,645],[770,655],[747,669],[730,665],[731,650],[670,623],[666,634],[652,636],[652,616],[613,597],[606,606],[592,605],[595,586],[554,568]],"y":605,"depth":[[554,564],[613,603],[674,631],[747,667],[780,616]]},{"name":"前排座椅","p":[[420,545],[431,533],[463,550],[482,575],[494,567],[529,586],[548,609],[560,600],[593,615],[610,649],[644,646],[661,660],[659,682],[647,711],[649,724],[626,738],[606,730],[606,716],[547,691],[541,702],[528,704],[529,685],[482,662],[473,670],[460,670],[460,651],[419,633]],"y":667,"depth":[[420,632],[481,669],[543,703],[626,736],[659,682]]},{"name":"左前矮牆","p":[[80,622],[107,610],[335,730],[334,759],[315,765],[81,649]],"y":760,"front":true},{"name":"正前矮牆","p":[[495,831],[518,815],[745,928],[978,820],[999,832],[996,863],[746,977],[495,858]],"y":940,"front":true},{"name":"右前矮牆","p":[[1143,741],[1411,611],[1413,643],[1159,778],[1143,770]],"y":770,"front":true}],"note":"1500×1000 房間圖手工校正；如更換藝術圖或重排家具，重新核對輪廓。"}};
+/* Museum navigation — all coordinates use the 1500×1000 room art.
+   The same sampled 8×4 px foot ellipse is used by the grid, LOS, spawn and movement. */
+const MuseumNav = (() => {
+  const W=1500,H=1000,MK=4,MW=W/MK,MH=H/MK,CS=8,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);
+  const RX=8,RY=4,STEP=2;
+  const samples=[[0,0]];
+  for(let x=-RX;x<=RX;x+=2)for(let y=-RY;y<=RY;y+=2)if((x/RX)**2+(y/RY)**2<=1)samples.push([x,y]);
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;samples.push([RX*Math.cos(a),RY*Math.sin(a)])}
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  function decode(rle){
+    const m=new Uint8Array(MW*MH);let i=0,v=0;
+    for(const n of rle.split(',').map(Number)){if(!Number.isInteger(n)||n<0||i+n>m.length)throw Error('Invalid room mask RLE');if(v)m.fill(1,i,i+n);i+=n;v^=1}
+    if(i!==m.length)throw Error('Incomplete room mask RLE');return m;
+  }
+  const center=k=>[(k%GW)*CS+CS/2,Math.floor(k/GW)*CS+CS/2];
+  class Room {
+    constructor(mask,overrides={}){
+      this.mask=typeof mask==='string'?decode(mask):new Uint8Array(mask);
+      // Explicit authored polygons are applied at mask cell centres. Solids always win.
+      const inside=(p,x,y)=>{let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes};
+      for(const [polys,value] of [[overrides.walk||[],1],[overrides.solid||[],0]])for(const p of polys){
+        const minX=Math.max(0,Math.floor(Math.min(...p.map(q=>q[0]))/MK)),maxX=Math.min(MW-1,Math.floor(Math.max(...p.map(q=>q[0]))/MK));
+        const minY=Math.max(0,Math.floor(Math.min(...p.map(q=>q[1]))/MK)),maxY=Math.min(MH-1,Math.floor(Math.max(...p.map(q=>q[1]))/MK));
+        for(let j=minY;j<=maxY;j++)for(let i=minX;i<=maxX;i++)if(inside(p,i*MK+MK/2,j*MK+MK/2))this.mask[j*MW+i]=value;
+      }
+      this.grid=new Uint8Array(GW*GH);this.links=new Uint8Array(GW*GH);
+      this.comp=new Int32Array(GW*GH);this.nodes=[];this.groups=[[]];this.main=0;
+      for(let k=0;k<this.grid.length;k++){const [x,y]=center(k);if(this.stand(x,y)){this.grid[k]=1;this.nodes.push(k)}}
+      // An edge is legal only if the swept footprint fits the entire segment.
+      for(const k of this.nodes){const i=k%GW,j=Math.floor(k/GW);
+        for(let d=0;d<dirs.length;d++){const [dx,dy]=dirs[d],ii=i+dx,jj=j+dy;
+          if(ii<0||jj<0||ii>=GW||jj>=GH)continue;const q=jj*GW+ii;
+          if(q<=k||!this.grid[q])continue;const [x,y]=center(k),[X,Y]=center(q);
+          if(this.clear(x,y,X,Y)){this.links[k]|=1<<d;this.links[q]|=1<<dirs.findIndex(([a,b])=>a===-dx&&b===-dy)}
+        }
+      }
+      for(const k of this.nodes){if(this.comp[k])continue;const c=this.groups.length,group=[],stack=[k];this.groups.push(group);this.comp[k]=c;
+        while(stack.length){const q=stack.pop();group.push(q);for(const [p] of this.neighbors(q))if(!this.comp[p]){this.comp[p]=c;stack.push(p)}}
+        if(group.length>this.groups[this.main].length)this.main=c;
+      }
+    }
+    free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&y>=0&&x<W&&y<H&&this.mask[Math.floor(y/MK)*MW+Math.floor(x/MK)]===1}
+    stand(x,y){return samples.every(([dx,dy])=>this.free(x+dx,y+dy))}
+    // Traverse every 4px mask cell touched by each sample in the foot
+    // ellipse, not just sampled points. A collision-tested path remains
+    // valid when the frame rate changes or a segment is subdivided.
+    sampleSweep(x,y,X,Y){
+      if(!this.free(x,y)||!this.free(X,Y))return false;
+      let i=Math.floor(x/MK),j=Math.floor(y/MK),I=Math.floor(X/MK),J=Math.floor(Y/MK);
+      const dx=X-x,dy=Y-y,sx=Math.sign(dx),sy=Math.sign(dy),tx=dx?MK/Math.abs(dx):Infinity,ty=dy?MK/Math.abs(dy):Infinity;
+      let a=dx?((sx>0?(i+1)*MK:i*MK)-x)/dx:Infinity,b=dy?((sy>0?(j+1)*MK:j*MK)-y)/dy:Infinity;
+      const cell=(i,j)=>i>=0&&j>=0&&i<MW&&j<MH&&this.mask[j*MW+i]===1;
+      while(i!==I||j!==J){
+        const A=i===I?Infinity:a,B=j===J?Infinity:b;
+        if(Math.abs(A-B)<1e-12){if(!cell(i+sx,j)||!cell(i,j+sy))return false;i+=sx;j+=sy;a+=tx;b+=ty}
+        else if(A<B){i+=sx;a+=tx}
+        else{j+=sy;b+=ty}
+        if(!cell(i,j))return false;
+      }return true;
+    }
+    clear(x,y,X,Y){return samples.every(([dx,dy])=>this.sampleSweep(x+dx,y+dy,X+dx,Y+dy))}
+    *neighbors(k){for(let d=0;d<dirs.length;d++)if(this.links[k]&(1<<d)){const [dx,dy]=dirs[d];yield [k+dy*GW+dx,dx&&dy?Math.SQRT2:1]}}
+    nearestNode(x,y,c=0,connect=false){
+      let best=-1,bd=Infinity;const nodes=c?this.groups[c]||[]:this.nodes;
+      for(const k of nodes){const [X,Y]=center(k),d=(X-x)**2+(Y-y)**2;
+        if(d>=bd||(connect&&(d>(CS*4)**2||!this.clear(x,y,X,Y))))continue;
+        best=k;bd=d;
+      }
+      return best;
+    }
+    localNode(x,y,c=this.main){
+      const i0=Math.floor(x/CS),j0=Math.floor(y/CS);let best=-1,bd=Infinity;
+      for(let r=0;r<=4;r++){
+        for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){
+          if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;
+          const i=i0+di,j=j0+dj;if(i<0||j<0||i>=GW||j>=GH)continue;
+          const k=j*GW+i;if(!this.grid[k]||(c&&this.comp[k]!==c))continue;
+          const X=i*CS+CS/2,Y=j*CS+CS/2,d=(X-x)**2+(Y-y)**2;
+          if(d<bd&&d<=(CS*4)**2&&this.clear(x,y,X,Y)){best=k;bd=d}
+        }
+        if(best>=0&&bd<=((r+.5)*CS)**2)return best;
+      }return best;
+    }
+    // Spawn and stationary targets must belong to main navigation component.
+    safePoint(x,y,c=this.main){if(c&&this.stand(x,y)&&this.localNode(x,y,c)>=0)return [x,y];const k=this.nearestNode(x,y,c);return k<0?null:center(k)}
+    // Return the exact goal when reachable, otherwise the closest reachable grid point.
+    path(x,y,X,Y){
+      if(!this.stand(x,y))return null;
+      if(this.clear(x,y,X,Y)&&this.localNode(X,Y)>=0)return Math.hypot(X-x,Y-y)<1e-6?[]:[[X,Y]];
+      let S=this.localNode(x,y,this.main);if(S<0)S=this.localNode(x,y,0);if(S<0)return null;
+      const c=this.comp[S];let G=this.stand(X,Y)?this.localNode(X,Y,c):-1;
+      const exact=G>=0;if(G<0)G=this.nearestNode(X,Y,c);if(G<0)return null;
+      const cost=new Float64Array(this.grid.length).fill(Infinity),prev=new Int32Array(this.grid.length).fill(-1),done=new Uint8Array(this.grid.length);
+      const hp=[];function push(f,k){hp.push([f,k]);for(let i=hp.length-1;i;){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}}
+      function pop(){const top=hp[0],last=hp.pop();if(hp.length){hp[0]=last;let i=0;for(;;){let m=i,l=2*i+1,r=l+1;if(l<hp.length&&hp[l][0]<hp[m][0])m=l;if(r<hp.length&&hp[r][0]<hp[m][0])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];i=m}}return top}
+      const h=k=>Math.hypot(k%GW-G%GW,Math.floor(k/GW)-Math.floor(G/GW));cost[S]=0;push(h(S),S);
+      while(hp.length){const [,k]=pop();if(done[k])continue;done[k]=1;if(k===G)break;
+        for(const [q,w] of this.neighbors(k)){if(done[q])continue;const z=cost[k]+w;if(z<cost[q]){cost[q]=z;prev[q]=k;push(z+h(q),q)}}
+      }
+      if(!done[G])return null;
+      const pts=[];for(let k=G;k>=0;k=prev[k]){pts.unshift(center(k));if(k===S)break}
+      if(exact)pts.push([X,Y]);
+      // Smooth only when the replacement edge passes the same collision sweep.
+      const out=[];let px=x,py=y;for(let i=0;i<pts.length;){let j=pts.length-1;while(j>=i&&!this.clear(px,py,...pts[j]))j--;if(j<i)return null;
+        const p=pts[j];if(Math.hypot(p[0]-px,p[1]-py)>1e-6)out.push(p);[px,py]=p;i=j+1;
+      }
+      return out;
+    }
+    // Continuous controller: small swept substeps, only forward-biased sliding.
+    move(x,y,dx,dy){
+      const d=Math.hypot(dx,dy);if(!d||!this.stand(x,y))return [x,y];
+      const n=Math.ceil(d/STEP),ux=dx/d,uy=dy/d,s=d/n,angles=[0,Math.PI/8,-Math.PI/8,Math.PI/4,-Math.PI/4,3*Math.PI/8,-3*Math.PI/8];
+      for(let i=0;i<n;i++){
+        let moved=false;
+        for(const a of angles){const c=Math.cos(a),s1=Math.sin(a),vx=(ux*c-uy*s1)*s,vy=(ux*s1+uy*c)*s;
+          if(this.clear(x,y,x+vx,y+vy)&&this.localNode(x+vx,y+vy)>=0){x+=vx;y+=vy;moved=true;break}
+        }
+        if(!moved)break;
+      }
+      return [x,y];
+    }
+  }
+  function routeLength(from,waypoints){let total=0,p=from;for(const q of waypoints){total+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q}return total}
+  function atDistance(from,waypoints,d){let p=from;for(const q of waypoints){const len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len&&d<len){const f=d/len;return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]}d-=len;p=q}return [...p]}
+  return {W,H,MK,MW,MH,CS,GW,GH,RX,RY,STEP,decode,Room,center,routeLength,atDistance};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=MuseumNav;
+
+/* Screen-space depth for the isometric room. World coordinates are room-local.
+   All occlusion is applied to one actor's transparent sprite, never to the room. */
+const MuseumDepth=(()=>{
+  function geometry(o){
+    const xs=o.p.map(p=>p[0]),ys=o.p.map(p=>p[1]);
+    const b=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+    // Legacy flattened rooms have a silhouette and one ground Y. Estimate only
+    // its LOCAL change in depth, retaining the authored Y as the anchor.
+    // New exports may supply exact ground-depth samples from the footprint.
+    let depth=o.depth;
+    if(!depth&&b[2]-b[0]>=100&&!o.fixed&&!o.front){
+      const lower=[];
+      for(let x=b[0]+2;x<b[2];x+=8){let max=-Infinity;for(let i=0,j=o.p.length-1;i<o.p.length;j=i++){
+        const [a,y]=o.p[i],[c,z]=o.p[j];if(a!==c&&x>=Math.min(a,c)&&x<=Math.max(a,c))max=Math.max(max,y+(z-y)*(x-a)/(c-a));
+      }if(Number.isFinite(max))lower.push([x,max])}
+      if(lower.length){const v=lower.map(p=>p[1]).sort((a,b)=>a-b),ref=v[Math.floor(v.length/2)];
+        depth=lower.map(([x,y])=>[x,o.y+Math.max(-48,Math.min(48,y-ref))]);
+      }
+    }
+    return {...o,b,depth:depth?.slice().sort((a,b)=>a[0]-b[0])||null};
+  }
+  function depthAt(o,x){
+    const D=o.depth;if(!D?.length)return o.y;
+    if(x<=D[0][0])return D[0][1];
+    for(let i=1;i<D.length;i++)if(x<=D[i][0]){const [a,y]=D[i-1],[b,z]=D[i];return b===a?Math.max(y,z):y+(z-y)*(x-a)/(b-a)}
+    return D[D.length-1][1];
+  }
+  function occludes(o,a,b){
+    // b: actual actor sprite/shadow bounding box, including animation padding.
+    if(b[2]<o.b[0]||b[0]>o.b[2]||b[3]<o.b[1]||b[1]>o.b[3])return false;
+    return o.front===true||a.y<depthAt(o,a.x);
+  }
+  function room(r,override={}){
+    const base=(r.occ||[]).filter(o=>o.p?.length>=3).map(geometry);
+    const excluded=override?.exclude||[];
+    return base.filter(o=>!excluded.some(e=>e.y===o.y&&e.b.every((v,i)=>v===o.b[i])))
+      .concat((override?.add||[]).filter(o=>o.p?.length>=3).map(geometry));
+  }
+  return {geometry,depthAt,occludes,room};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=MuseumDepth;
+
+/* Shared editor configuration helpers. Positions use native 1500×1000 px artwork. */
+const MuseumScene=(()=>{
+  const copy=o=>JSON.parse(JSON.stringify(o));
+  const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=0&&p[0]<=1500&&p[1]>=0&&p[1]<=1000;
+  const polygon=p=>Array.isArray(p)&&p.length>=3&&p.every(point)&&Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-a[1]*b[0]},0))>1;
+  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+  const signature=o=>{const x=o.p.map(q=>q[0]),y=o.p.map(q=>q[1]);return {y:o.y,b:[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]}};
+  const same=(a,b)=>a.y===b.y&&a.b.every((v,i)=>v===b.b[i]);
+  const keys={doors:['x','y','sx','sy'],hot:['x','y','ax','ay'],npc:['x','y'],pets:['x','y']};
+  function records(r,cat){return cat==='doors'?Object.entries(r.doors):cat==='pets'?r.pets.map(o=>[o.name,o]):r[cat].map(o=>[o.id,o])}
+  function applyPoints(r,override){
+    const p=override?.points;if(!p)return r;
+    if(point(p.center))r.center=p.center.slice();
+    for(const [cat,allowed] of Object.entries(keys))for(const [id,o] of records(r,cat)){
+      const q=p[cat]?.[id];if(!q)continue;
+      for(const k of allowed)if(own(q,k)&&Number.isFinite(q[k]))o[k]=q[k];
+    }return r;
+  }
+  function roomFor(r,o){return applyPoints(copy(r),o)}
+  function setPoint(o,category,id,kind,p){
+    if(!point(p))throw Error('座標超出房間圖');
+    o.points??={};
+    if(category==='center'){o.points.center=p.slice();return}
+    if(!own(keys,category)||!keys[category].includes(kind)||!keys[category].includes(kind==='x'?'y':kind==='sx'?'sy':kind==='ax'?'ay':''))throw Error('未知位置類型');
+    o.points[category]??={};
+    const q=o.points[category][id]??={};q[kind]=p[0];q[kind==='x'?'y':kind==='sx'?'sy':'ay']=p[1];
+  }
+  function markers(r){
+    const out=[{category:'center',id:'center',kind:'x',label:'房間中心',p:r.center}];
+    for(const [d,v] of records(r,'doors')){out.push({category:'doors',id:d,kind:'x',label:d+' 門口',p:[v.x,v.y]},{category:'doors',id:d,kind:'sx',label:d+' 進房落點',p:[v.sx,v.sy]})}
+    for(const [id,v] of records(r,'hot'))out.push({category:'hot',id,kind:'x',label:v.lab+' 展品',p:[v.x,v.y]},{category:'hot',id,kind:'ax',label:v.lab+' 互動站位',p:[v.ax,v.ay]});
+    for(const cat of ['npc','pets'])for(const [id,v] of records(r,cat))out.push({category:cat,id,kind:'x',label:id+' 出生點',p:[v.x,v.y]});
+    return out;
+  }
+  function validate(data,rooms){
+    const errors=[];if(!data||typeof data!=='object'||Array.isArray(data))return ['根節點必須為 JSON 物件'];
+    for(const [id,o] of Object.entries(data)){
+      const r=rooms[id];if(!r){errors.push('未知房間 '+id);continue}
+      if(!o||typeof o!=='object'||Array.isArray(o)){errors.push(id+' 設定不是物件');continue}
+      for(const type of ['walk','solid'])if(o.collision?.[type]!==undefined){
+        if(!Array.isArray(o.collision[type])||!o.collision[type].every(polygon))errors.push(id+' '+type+' 多邊形不合法');
+      }
+      if(o.add!==undefined){if(!Array.isArray(o.add))errors.push(id+' add 不合法');else o.add.forEach((a,i)=>{
+        if(!a||!polygon(a.p)||!Number.isFinite(a.y)||a.y<0||a.y>1000)errors.push(id+' 遮擋 '+i+' 不合法');
+        if(a?.depth!==undefined&&(!Array.isArray(a.depth)||a.depth.length<1||!a.depth.every(point)||new Set(a.depth.map(p=>p[0])).size!==a.depth.length))errors.push(id+' 遮擋 '+i+' 深度線不合法');
+      })}
+      if(o.exclude!==undefined){if(!Array.isArray(o.exclude)||!o.exclude.every(e=>e&&Number.isFinite(e.y)&&Array.isArray(e.b)&&e.b.length===4&&e.b.every(Number.isFinite)))errors.push(id+' 排除輪廓簽章不合法')}
+      const p=o.points;
+      if(p!==undefined){
+        if(!p||typeof p!=='object'||Array.isArray(p)){errors.push(id+' points 不合法');continue}
+        if(p.center!==undefined&&!point(p.center))errors.push(id+' 中心點不合法');
+        for(const [cat,allowed] of Object.entries(keys))if(p[cat]!==undefined){
+          const map=p[cat],valid=new Set(records(r,cat).map(([k])=>k));
+          if(!map||typeof map!=='object'||Array.isArray(map)){errors.push(id+' '+cat+' 不合法');continue}
+          for(const [key,v] of Object.entries(map)){
+            if(!valid.has(key)||!v||typeof v!=='object'||Array.isArray(v)){errors.push(id+' 未知 '+cat+' '+key);continue}
+            for(const [k,n] of Object.entries(v))if(!allowed.includes(k)||!Number.isFinite(n)||n<0||n>(k.endsWith('x')?1500:1000))errors.push(id+' '+cat+' '+key+' '+k+' 不合法');
+          }
+        }
+      }
+    }
+    return errors;
+  }
+  return {copy,point,polygon,signature,same,applyPoints,roomFor,setPoint,markers,validate};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=MuseumScene;
+
 (async()=>{
 'use strict';
 const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
@@ -100,6 +338,8 @@ if(EMB){document.body.classList.add('emb');const post=()=>parent.postMessage({fw
 const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r},'*');return true}return false};
 const SITE='https://luoluo1030.github.io/fifth_wheel_v2/';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.__dbg=window.__dbg||new URLSearchParams(location.search).has('debug');
+if(window.__dbg){const a=document.createElement('a');a.href='editor/';a.textContent='場景編輯器';a.style.marginLeft='12px';document.querySelector?.('.note')?.appendChild(a)}
 const COARSE=matchMedia('(pointer:coarse)').matches;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
@@ -140,37 +380,28 @@ const RV=(DATA.RV||[]).filter(r=>GN[r.id]);
 const TOP=[...GAMES].filter(g=>g.h).sort((a,b)=>b.h-a.h);
 const UNPLAYED=GAMES.filter(g=>!g.h);
 /* ---------- 房間與可走範圍 ---------- */
-function decode(s){const m=new Uint8Array(MW*MH);let i=0,v=0;for(const n of s.split(',').map(Number)){if(v)m.fill(1,i,i+n);i+=n;v^=1}return m}
-for(const r of Object.values(ROOMS))r.M=decode(r.mask);
 let RID='lobby',R=ROOMS.lobby,BG=null;
-const free=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return false;return R.M[Math.floor(y/MK)*MW+Math.floor(x/MK)]===1};
-const RAD=9;
-const okAt=(x,y,r=RAD)=>free(x,y)&&free(x-r,y)&&free(x+r,y)&&free(x,y-r*.5)&&free(x,y+r*.5);
-const canStand=(x,y)=>okAt(x,y,RAD*.6);
-const CS=12,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);let GRID=new Uint8Array(GW*GH);
-let COMP=new Int32Array(GW*GH);
-function buildGrid(){GRID=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)GRID[j*GW+i]=okAt(i*CS+CS/2,j*CS+CS/2,7)?1:0;
-  // 連通區塊：找路時只往同一塊走
-  COMP=new Int32Array(GW*GH);let c=0;for(let k=0;k<GW*GH;k++){if(!GRID[k]||COMP[k])continue;c++;const st=[k];COMP[k]=c;while(st.length){const q=st.pop(),i=q%GW,j=(q/GW)|0;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const nk=nj*GW+ni;if(GRID[nk]&&!COMP[nk]){COMP[nk]=c;st.push(nk)}}}}}
-const cellOf=(x,y)=>[Math.floor(x/CS),Math.floor(y/CS)];
-function nearestCell(x,y,comp){const [ci,cj]=cellOf(x,y);let best=null,bd=1e9;for(let r=0;r<60;r++){for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const i=ci+di,j=cj+dj;if(i>=0&&j>=0&&i<GW&&j<GH&&GRID[j*GW+i]&&(!comp||COMP[j*GW+i]===comp)){const d=di*di+dj*dj;if(d<bd){bd=d;best=[i,j]}}}if(best&&r*r>bd)break}return best}
-const nearestPt=(x,y)=>{if(okAt(x,y))return [x,y];const c=nearestCell(x,y);return c?[c[0]*CS+CS/2,c[1]*CS+CS/2]:null};
-const los=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/3);for(let k=1;k<=n;k++){const t=k/n;if(!canStand(x0+(x1-x0)*t,y0+(y1-y0)*t))return false}return true};
-function findPath(x0,y0,x1,y1){
-  if(los(x0,y0,x1,y1))return [[x1,y1]];
-  const s=nearestCell(x0,y0);if(!s)return null;const g=nearestCell(x1,y1,COMP[s[1]*GW+s[0]]);if(!g)return null;
-  const S=s[1]*GW+s[0],G=g[1]*GW+g[0];const cost=new Float32Array(GW*GH).fill(Infinity),prev=new Int32Array(GW*GH).fill(-1),done=new Uint8Array(GW*GH);cost[S]=0;
-  const hp=[];const push=(f,k)=>{hp.push([f,k]);let i=hp.length-1;while(i){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}};
-  const pop=()=>{const top=hp[0],last=hp.pop();if(hp.length){hp[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hp.length&&hp[l][0]<hp[m][0])m=l;if(r<hp.length&&hp[r][0]<hp[m][0])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];i=m}}return top};
-  const h=k=>Math.hypot(k%GW-g[0],Math.floor(k/GW)-g[1]);push(0,S);
-  while(hp.length){const [,k]=pop();if(done[k])continue;done[k]=1;if(k===G)break;
-    const i=k%GW,j=Math.floor(k/GW);for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const nk=nj*GW+ni;if(!GRID[nk]||done[nk])continue;if(di&&dj&&(!GRID[j*GW+ni]||!GRID[nj*GW+i]))continue;
-      const c=cost[k]+(di&&dj?1.414:1);if(c<cost[nk]){cost[nk]=c;prev[nk]=k;push(c+h(nk),nk)}}}
-  if(prev[G]<0&&G!==S)return null;
-  const pts=[];for(let k=G;k!==S&&k>=0;k=prev[k])pts.unshift([(k%GW)*CS+CS/2,Math.floor(k/GW)*CS+CS/2]);
-  if(canStand(x1,y1)&&Math.hypot(pts.length?pts[pts.length-1][0]-x1:0,pts.length?pts[pts.length-1][1]-y1:0)<CS*1.5)pts.push([x1,y1]);
-  const out=[];let cx0=x0,cy0=y0,i=0;while(i<pts.length){let j=pts.length-1;while(j>i&&!los(cx0,cy0,pts[j][0],pts[j][1]))j--;out.push(pts[j]);[cx0,cy0]=pts[j];i=j+1}
-  return out}
+const navCache=new WeakMap(),depthCache=new WeakMap();
+const {CS,GW,GH}=MuseumNav;let NAV=null,GRID=null,COMP=null;
+function roomNav(r){
+  let n=navCache.get(r);if(n)return n;
+  const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);
+  MuseumScene.applyPoints(r,SCENE_OVERRIDES[id]);
+  n=new MuseumNav.Room(r.mask,SCENE_OVERRIDES[id]?.collision);navCache.set(r,n);
+  // Every authored entry/interaction point is attached to the main connected area.
+  const snap=(x,y)=>n.safePoint(x,y);
+  const apply=(o,x,y)=>{const p=snap(o[x],o[y]);if(p){o[x]=p[0];o[y]=p[1]}};
+  r.center=snap(...r.center)||r.center;
+  for(const o of Object.values(r.doors)){apply(o,'x','y');apply(o,'sx','sy')}
+  for(const h of r.hot)apply(h,'ax','ay');
+  return n;
+}
+function buildGrid(){NAV=roomNav(R);GRID=NAV.grid;COMP=NAV.comp}
+const okAt=(x,y)=>NAV.stand(x,y);
+const canStand=okAt;
+const nearestPt=(x,y)=>NAV.safePoint(x,y);
+const los=(x,y,X,Y)=>NAV.clear(x,y,X,Y);
+const findPath=(x,y,X,Y)=>NAV.path(x,y,X,Y);
 /* ---------- 角色 ---------- */
 const DIX={down:0,left:1,right:2,up:3};
 const NAME={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'參觀者',guest2:'參觀者',guest3:'參觀者',visitor:'你',staff:'館員'};
@@ -181,30 +412,58 @@ const P=mkActor('visitor',0,0,'up');
 let NPC=[];
 function dirOf(dx,dy){return Math.abs(dx)>Math.abs(dy)*1.1?(dx>0?'right':'left'):(dy>0?'down':'up')}
 function stepActor(a,dt){
-  let vx=0,vy=0;
-  let mag=1;
-  if(a===P&&!busy()&&!fading){if(JOY){vx=JOY[0];vy=JOY[1];mag=Math.max(.35,Math.hypot(vx,vy))}else if(held.size){if(held.has('left'))vx-=1;if(held.has('right'))vx+=1;if(held.has('up'))vy-=1;if(held.has('down'))vy+=1}if(vx||vy){a.path=[];pendingAct=null}}
-  if(!vx&&!vy&&a.path.length){const [tx,ty]=a.path[0];const dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);if(d<4){a.x=tx;a.y=ty;a.path.shift();if(!a.path.length&&a===P)arrived();return idle(a)}vx=dx/d;vy=dy/d}
-  if(!vx&&!vy)return idle(a);
-  const n=Math.hypot(vx,vy);vx/=n;vy/=n;const sp=a.speed*(a.flee?1.8:1)*mag*dt;
-  let nx=a.x+vx*sp,ny=a.y+vy*sp,moved=false;
-  // 一步可能有好幾 px：沿路每 2px 都要站得住，才不會跳過窄縫卡進角落
-  const go=(x,y)=>{const n=Math.max(1,Math.ceil(Math.hypot(x-a.x,y-a.y)/2));for(let k=1;k<=n;k++)if(!canStand(a.x+(x-a.x)*k/n,a.y+(y-a.y)*k/n))return false;return true};
-  if(go(nx,ny)){a.x=nx;a.y=ny;moved=true}else if(Math.abs(vx)>.3&&go(nx,a.y)){a.x=nx;moved=true}else if(Math.abs(vy)>.3&&go(a.x,ny)){a.y=ny;moved=true}
-  if(!moved){const sg=a.slide||1;for(const r of [.35,.7,1.05,1.4].flatMap(v=>[v*sg,-v*sg])){const c=Math.cos(r),s=Math.sin(r),ux=vx*c-vy*s,uy=vx*s+vy*c;if(go(a.x+ux*sp,a.y+uy*sp)){a.x+=ux*sp;a.y+=uy*sp;moved=true;a.slide=Math.sign(r);break}}}else a.slide=0;
-  // 萬一還是卡在站不住的地方：拉回最近的走道
-  if(!moved&&a===P&&!canStand(a.x,a.y)){const q=nearestPt(a.x,a.y);if(q){a.x=q[0];a.y=q[1];moved=true}}
-  a.dir=dirOf(vx,vy);
-  if(!moved){if(a.path.length){const g=a.path[a.path.length-1];a.path=[];if(a===P&&!a.retry){a.retry=1;const p=findPath(a.x,a.y,g[0],g[1]);if(p){a.path=p;return}}if(a===P)pendingAct=null}return idle(a)}
-  a.retry=0;a.moving=true;a.walkT+=dt*1000;
-  if(a===P&&!RM&&IMG.fx_dust){a.dust=(a.dust||0)+sp;if(a.dust>70){a.dust=0;fx.push({n:'fx_dust',x:a.x,y:a.y,t0:performance.now(),len:3,dur:120,k:1.6})}}}
+  if(a===P&&(busy()||fading||TR))return idle(a);
+  // Never spawn or recover outside the canonical navigable footprint.
+  if(!canStand(a.x,a.y)){const q=nearestPt(a.x,a.y);if(!q)return idle(a);[a.x,a.y]=q;a.path=[];if(a===P)pendingAct=null}
+  const ox=a.x,oy=a.y;let vx=0,vy=0,mag=1;
+  if(a===P){
+    if(JOY){vx=JOY[0];vy=JOY[1];mag=Math.min(1,Math.hypot(vx,vy))}
+    else if(held.size){if(held.has('left'))vx--;if(held.has('right'))vx++;if(held.has('up'))vy--;if(held.has('down'))vy++}
+    if(vx||vy){a.path=[];pendingAct=null;a.retry=0}
+  }
+  let budget=a.speed*(a.flee?1.8:1)*Math.max(0,dt);
+  if(vx||vy){const n=Math.hypot(vx,vy);[a.x,a.y]=NAV.move(a.x,a.y,vx/n*budget*mag,vy/n*budget*mag)}
+  else if(a.path.length){
+    // Consume the actual distance to each waypoint, never overshoot or snap
+    // across a blocked edge at the last few pixels.
+    while(a.path.length&&budget>0){
+      const [tx,ty]=a.path[0],dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);
+      if(d<1e-6){a.path.shift();continue}
+      const step=Math.min(d,budget),nx=a.x+dx/d*step,ny=a.y+dy/d*step;
+      if(!los(a.x,a.y,nx,ny)){
+        const goal=a.path[a.path.length-1],p=a.retry?null:findPath(a.x,a.y,...goal);
+        a.retry=1;
+        if(p&&p.length){a.path=p;return idle(a)}
+        a.path=[];if(a===P){pendingAct=null;toast('走不過去')}return idle(a);
+      }
+      a.x=nx;a.y=ny;budget-=step;vx=dx;vy=dy;
+      if(step>=d-1e-6)a.path.shift();
+    }
+    if(!a.path.length){a.retry=0;if(a===P){const arrivedHere=pendingAct;pendingAct=null;if(arrivedHere)arrivedHere();if(TR||fading)return idle(a)}}
+  }
+  const dx=a.x-ox,dy=a.y-oy,moved=Math.hypot(dx,dy);
+  if(moved<1e-6){if(vx||vy)a.dir=dirOf(vx,vy);return idle(a)}
+  a.dir=dirOf(dx,dy);a.moving=true;a.walkT+=dt*1000;
+  if(a===P&&!RM&&IMG.fx_dust){a.dust=(a.dust||0)+moved;if(a.dust>70){a.dust=0;fx.push({n:'fx_dust',x:a.x,y:a.y,t0:performance.now(),len:3,dur:120,k:1.6})}}
+}
 function idle(a){a.moving=false;a.walkT=0}
 let pendingAct=null;
 function arrived(){if(pendingAct){const f=pendingAct;pendingAct=null;f()}}
-function walkTo(x,y,then){const p=findPath(P.x,P.y,x,y);if(!p){toast('走不過去');return}P.path=p;pendingAct=then||null;if(!p.length)arrived()}
-function approach(t,act){const ax=t.ax??t.x,ay=t.ay??t.y;const fin=()=>{P.dir=dirOf(t.x-P.x,(t.fy??t.y)-P.y);act()};
+function walkTo(x,y,then,maxMiss=28){
+  if(TR||fading||busy())return false;
+  P.path=[];pendingAct=null;P.retry=0;
+  const p=findPath(P.x,P.y,x,y);if(!p){toast('走不過去');return false}
+  const end=p.length?p[p.length-1]:[P.x,P.y];
+  if(then&&Math.hypot(end[0]-x,end[1]-y)>maxMiss){toast('無法靠近這個位置');return false}
+  P.path=p;pendingAct=then||null;if(!p.length)arrived();return true;
+}
+function approach(t,act){
+  const ax=t.ax??t.x,ay=t.ay??t.y;
+  const fin=()=>{if(t.a&&Math.hypot(P.x-t.a.x,P.y-t.a.y)>105){toast('人物已經走開了');return}P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);act()};
   if(Math.hypot(P.x-ax,P.y-ay)<16||(near(t)&&Math.hypot(P.x-t.x,P.y-(t.fy??t.y))<(t.r||80)))return fin();
-  walkTo(ax,ay,fin)}
+  const p=nearestPt(ax,ay);if(!p||Math.hypot(p[0]-ax,p[1]-ay)>55){toast('無法靠近這個位置');return}
+  walkTo(p[0],p[1],fin)
+}
 /* ---------- 對話 ---------- */
 const dlg=$('dlg');let Q=[],typing=null,full='',cur=null;
 function say(who,lines,opt={}){const arr=lines.map((l,i)=>({who,l,choices:i===lines.length-1?opt.choices:null,extra:i===0?opt.extra:null}));Q.push(...arr);if(dlg.hidden)nextLine()}
@@ -369,7 +628,7 @@ async function checkLive(){for(const n of Object.keys(LOGIN)){try{const r=await 
 checkLive();setInterval(checkLive,120000);
 setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;
   for(const r of Object.values(ROOMS))r.img=p?r.img0.replace('.webp',`_${p}.webp`):r.img0;
-  for(const k in IM)delete IM[k];FADED.clear();const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i})},60000);
+  for(const k in IM)delete IM[k];const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i})},60000);
 const PETLINE=['牠瞇起眼睛，發出呼嚕聲。','牠把頭往你手上蹭了蹭。','牠翻了個身，露出肚子……但你知道那是陷阱。','牠看了你一眼，又繼續睡。'];
 function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎官');burst('fx_heart',a.x,a.y-50,3);a.react=performance.now()+1800;a.path=[];
   if(a.shy){a.react=performance.now()+2500;say('sys',['豆包整隻僵住了。','你輕輕摸了一下……牠沒有逃！','（豆包用一種「好吧就這一次」的眼神看著你）']);ach('豆包捕手');return}
@@ -381,7 +640,7 @@ const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
 function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);const f=ACT[actId(t)];f&&f()}
 function doorTargets(){return Object.entries(R.doors).map(([d,o])=>({door:d,x:o.x,y:o.y,ax:o.x,ay:o.y,r:40,lab:`往 ${ROOMS[o.to].name}`}))}
 function nearestTarget(){let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
-function interact(){if(busy()){advance();return}if(fading)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
+function interact(){if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
 /* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
 let fading=false,entryDoor=null,TR=null;
 const OPP={N:'S',S:'N',W:'E',E:'W'};
@@ -391,48 +650,59 @@ const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
 const IM={};const getIm=r=>IM[r.img]||(pic(r.img).then(i=>IM[r.img]=i),null);
 // 四周房間：縮小再放大＝模糊
 const BLUR=new Map();function blurOf(im){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=100;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,150,100);BLUR.set(im,c)}return c}
-// 目前房間：西、北牆照常，前方矮牆淡化
-const FADED=new Map();
-function fadedOf(r,im){const key=im.src+'|'+r.quad.join();let c=FADED.get(key);if(c)return c;
-  c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
-  const [,rt,f,l]=r.quad;const p=new Path2D();p.moveTo(l[0],l[1]-6);p.lineTo(rt[0],rt[1]-6);p.lineTo(W+10,rt[1]-6);p.lineTo(W+10,H+10);p.lineTo(-10,H+10);p.lineTo(-10,l[1]-6);p.closePath();
-  p.moveTo(l[0]+14,l[1]-6);p.lineTo(f[0],f[1]-22);p.lineTo(rt[0]-14,rt[1]-6);p.closePath();
-  g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.72)';g.fill(p,'evenodd');
-  if(FADED.size>6)FADED.delete(FADED.keys().next().value);FADED.set(key,c);return c}
 async function enter(rid,x,y,dir){
   const im=await pic(ROOMS[rid].img);RID=rid;R=ROOMS[rid];buildGrid();BG=im;IM[R.img]=im;
-  const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.dir=dir||'up';pendingAct=null;
+  const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.retry=0;P.dir=dir||'up';pendingAct=null;TR=null;entryDoor=null;
   spawnNpc();visit(rid);camSnap=true;
   setTimeout(()=>Object.values(ROOMS).forEach(r=>{if(r.floor===R.floor||r===ROOMS.atrium)getIm(r)}),300)}
-function spawnNpc(){NPC=R.npc.map(n=>mkActor(n.id,n.x,n.y,n.dir,{home:[n.x,n.y],speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}));
-  for(const pt of R.pets){const a=mkActor('pet',pt.x,pt.y,'down',{pet:1,pname:pt.name,spr:pt.spr,home:[pt.x,pt.y],speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}}
+function spawnNpc(){
+  NPC=[];for(const n of R.npc){const p=nearestPt(n.x,n.y);if(p)NPC.push(mkActor(n.id,...p,n.dir,{home:p,speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}))}
+  for(const pt of R.pets){const p=nearestPt(pt.x,pt.y);if(!p)continue;const a=mkActor('pet',...p,'down',{pet:1,pname:pt.name,spr:pt.spr,home:p,speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}
+}
 function visit(rid){if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini()}
 // 電梯（換樓層）才用淡出淡入
-async function travel(rid,place){if(fading)return;fading=true;closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
+async function travel(rid,place){if(fading||TR)return;fading=true;closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
   $('fade').classList.remove('on');banner(R.name,`${R.floor}F`+(R.reserved?'・施工中':''));
   setTimeout(()=>{fading=false},RM?0:220)}
-function useDoor(d){const o=R.doors[d];if(!o||TR)return;const A=R,B=ROOMS[o.to],back=B.doors[OPP[d]];
-  const sx=back?back.sx:B.center[0],sy=back?back.sy:B.center[1];
-  const fx0=A.ox+P.x-B.ox,fy0=A.oy+P.y-B.oy;// 目前位置換成新房間的座標
-  closeDlg();held.clear();pendingAct=null;
+function useDoor(d){
+  const o=R.doors[d];if(!o||TR||fading)return;
+  // Do not allow click callbacks or debug callers to teleport from a distant location.
+  if(Math.hypot(P.x-o.x,P.y-o.y)>36)return;
+  const A=R,B=ROOMS[o.to],back=B.doors[OPP[d]],bn=roomNav(B);
+  if(!back){toast('這扇門尚未開放');return}
+  const start=bn.safePoint(back.x,back.y),end=bn.safePoint(back.sx,back.sy);
+  const route=start&&end?bn.path(...start,...end):null;
+  if(!route){toast('門口目前無法通行');return}
+  const finish=route.length?route[route.length-1]:start;
+  if(Math.hypot(finish[0]-end[0],finish[1]-end[1])>1){toast('門口目前無法通行');return}
+  closeDlg();held.clear();JOY=null;pendingAct=null;
   RID=o.to;R=B;buildGrid();BG=IM[B.img]||null;pic(B.img).then(i=>{IM[B.img]=i;if(R===B)BG=i});
-  P.path=[];P.x=fx0;P.y=fy0;P.dir=dirOf(sx-fx0,sy-fy0);
-  TR={A,t0:performance.now(),dur:RM?1:620,f:[fx0,fy0],to:[sx,sy]};spawnNpc();entryDoor=OPP[d];
-  setTimeout(()=>{visit(B===R?RID:RID);if(!R.reserved||1)banner(R.name,`${R.floor}F`)},RM?0:350)}
+  P.path=[];P.retry=0;[P.x,P.y]=start;
+  const first=route[0]||end;P.dir=dirOf(first[0]-start[0],first[1]-start[1]);
+  // The old/new room crossfade is visual only. Movement in the destination
+  // follows a verified route inside the destination's collision mask.
+  const length=MuseumNav.routeLength(start,route),duration=RM?1:Math.max(620,length/230*1000);
+  TR={A,t0:performance.now(),dur:duration,start,route,length};spawnNpc();entryDoor=OPP[d];visit(RID);
+  banner(R.name,`${R.floor}F`);
+}
 function ride(rid,hid){travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
 function stepTR(dt){if(!TR)return;const k=Math.min(1,(performance.now()-TR.t0)/TR.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-  P.x=TR.f[0]+(TR.to[0]-TR.f[0])*e;P.y=TR.f[1]+(TR.to[1]-TR.f[1])*e;P.moving=true;P.walkT+=dt*1000;
-  if(k>=1){TR=null;P.moving=false;P.walkT=0}}
+  const [x,y]=MuseumNav.atDistance(TR.start,TR.route,TR.length*e),dx=x-P.x,dy=y-P.y;
+  if(dx||dy)P.dir=dirOf(dx,dy);
+  // Positions are on collision-checked route segments (not a straight lerp).
+  P.x=x;P.y=y;P.moving=!!TR.length;P.walkT+=dt*1000;
+  if(k>=1){TR=null;P.moving=false;P.walkT=0}
+}
 // 剛走進來的那扇門要先離開一點距離才會再觸發
 function checkDoors(){if(fading||TR||busy())return;let hit=null,hd=1e9;for(const [d,o] of Object.entries(R.doors)){const dd=Math.hypot(P.x-o.x,P.y-o.y);
     if(d===entryDoor){if(dd>70)entryDoor=null;continue}if(dd<34&&dd<hd){hd=dd;hit=d}}
-  if(hit&&(P.moving||P.path.length||JOY||held.size))useDoor(hit)}
+  if(hit&&P.moving&&(JOY||held.size))useDoor(hit)}
 /* ---------- NPC 行為 ---------- */
 function wander(a,t){if(a.fixed||busy()||(a.react&&t<a.react))return;
-  if(a.shy){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<150){a.flee=1;const ang=Math.atan2(a.y-P.y,a.x-P.x);const tx=a.x+Math.cos(ang)*90,ty=a.y+Math.sin(ang)*90;if(okAt(tx,ty)&&los(a.x,a.y,tx,ty)){a.path=[[tx,ty]];return}}else a.flee=0}
+  if(a.shy){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<150){a.flee=1;const ang=Math.atan2(a.y-P.y,a.x-P.x);const tx=a.x+Math.cos(ang)*90,ty=a.y+Math.sin(ang)*90;if(okAt(tx,ty)&&NAV.localNode(tx,ty)>=0&&los(a.x,a.y,tx,ty)){a.path=[[tx,ty]];return}}else a.flee=0}
   if(a.path.length)return;if(!a.next)a.next=t+2500+Math.random()*4000;if(t<a.next)return;a.next=0;
-  for(let k=0;k<12;k++){const x=a.home[0]+(Math.random()-.5)*260,y=a.home[1]+(Math.random()-.5)*160;if(okAt(x,y)&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
+  for(let k=0;k<12;k++){const x=a.home[0]+(Math.random()-.5)*260,y=a.home[1]+(Math.random()-.5)*160;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
 /* ---------- 鏡頭 ---------- */
 let VW=W,VH=H,camX=0,camY=0,scale=1,dpr=1,camSnap=true,narrow=false;
 function resize(){dpr=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
@@ -506,17 +776,39 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
     const gx=x0+p*w;const g=cx.createLinearGradient(gx-40,y0,gx+40,y1);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(x0,y0,w,h);cx.restore();break}
   }});cx.globalAlpha=1}
 /* ---------- 繪製 ---------- */
-function drawActor(a,t){
-  cx.fillStyle='rgba(27,20,16,.25)';cx.beginPath();cx.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);cx.fill();
+function drawActor(a,t,g=cx){
+  g.fillStyle='rgba(27,20,16,.25)';g.beginPath();g.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();
   if(a.pet){const fr=SP[a.spr];if(!fr)return;let i=0,flip=false;
     if(a.moving){i=1;flip=a.dir==='right'}else if(!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2)i=2;
     const im=fr[i];if(!im)return;const w=im.width*PK,h=im.height*PK,bob=a.moving&&!RM?Math.abs(Math.sin(a.walkT/90))*4:0;
-    cx.save();cx.translate(a.x,a.y-bob);if(flip)cx.scale(-1,1);cx.drawImage(im,-w/2,-h+4,w,h);cx.restore();return}
+    g.save();g.translate(a.x,a.y-bob);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h+4,w,h);g.restore();return}
   const fr=SP['c_'+a.kind];if(!fr)return;const im=fr[DIX[a.dir]]||fr[0];if(!im)return;
   const w=im.width*CK,h=im.height*CK;let bob=0,rot=0,sq=1;
   if(!RM){if(a.moving){const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}else sq=1+Math.sin(t/500+a.x)*.012}
-  cx.save();cx.translate(a.x,a.y-bob);cx.rotate(rot);cx.scale(1,sq);cx.drawImage(im,-w/2,-h+6,w,h);cx.restore()}
-function drawOcc(o){cx.save();cx.beginPath();o.p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.clip();cx.globalAlpha=.75;cx.drawImage(BG,0,0,W,H);cx.restore()}
+  g.save();g.translate(a.x,a.y-bob);g.rotate(rot);g.scale(1,sq);g.drawImage(im,-w/2,-h+6,w,h);g.restore()}
+// Render each actor to its own transparent scratch surface. Occlusion erases
+// only that actor's pixels, so another NPC, ground shadow, GIF or room texture
+// cannot be accidentally painted over by a crop of the full room.
+const actorCanvas=document.createElement('canvas'),actorCtx=actorCanvas.getContext('2d');
+function actorBounds(a){
+  const fr=a.pet?SP[a.spr]:SP['c_'+a.kind],ims=(fr||[]).filter(Boolean),scale=a.pet?PK:CK;
+  const w=ims.length?Math.max(...ims.map(i=>i.width))*scale:100,h=ims.length?Math.max(...ims.map(i=>i.height))*scale:180;
+  return [Math.floor(a.x-Math.max(30,w/2)-18),Math.floor(a.y-h-24),Math.ceil(a.x+Math.max(30,w/2)+18),Math.ceil(a.y+18)];
+}
+function roomDepth(r){
+  let occ=depthCache.get(r);if(!occ){const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);occ=MuseumDepth.room(r,SCENE_OVERRIDES[id]);depthCache.set(r,occ)}return occ;
+}
+function drawDepthActor(a,t){
+  const b=actorBounds(a),occ=roomDepth(R).filter(o=>MuseumDepth.occludes(o,a,b));
+  if(!occ.length){drawActor(a,t);return}
+  const [x,y,X,Y]=b,w=X-x,h=Y-y;
+  if(actorCanvas.width!==w||actorCanvas.height!==h){actorCanvas.width=w;actorCanvas.height=h}
+  actorCtx.setTransform(1,0,0,1,0,0);actorCtx.clearRect(0,0,w,h);
+  actorCtx.save();actorCtx.translate(-x,-y);drawActor(a,t,actorCtx);
+  actorCtx.globalCompositeOperation='destination-out';actorCtx.fillStyle='#000';
+  for(const o of occ){actorCtx.beginPath();o.p.forEach(([x,y],i)=>i?actorCtx.lineTo(x,y):actorCtx.moveTo(x,y));actorCtx.closePath();actorCtx.fill()}
+  actorCtx.restore();cx.drawImage(actorCanvas,x,y);
+}
 const DARR={N:[1,-.55],W:[-1,-.55],E:[1,.55],S:[-1,.55]};
 function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n,vy=uy/n;const pulse=RM?0:Math.sin(t/300)*.5+.5;
   cx.save();cx.translate(o.x,o.y);cx.globalAlpha=.4+.3*pulse;
@@ -536,15 +828,15 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   drawNeighbors();
   const k=TR?Math.min(1,(t-TR.t0)/TR.dur):1;
-  if(TR){const im=IM[TR.A.img];if(im){cx.globalAlpha=1-k;cx.drawImage(fadedOf(TR.A,im),TR.A.ox,TR.A.oy);cx.globalAlpha=1}}
+  if(TR){const im=IM[TR.A.img];if(im){cx.globalAlpha=1-k;cx.drawImage(im,TR.A.ox,TR.A.oy,W,H);cx.globalAlpha=1}}
   cx.save();cx.translate(R.ox,R.oy);
-  if(TR){cx.globalAlpha=.5+.5*k}cx.drawImage(fadedOf(R,BG),0,0);cx.globalAlpha=1;
+  if(TR){cx.globalAlpha=.5+.5*k}cx.drawImage(BG,0,0,W,H);cx.globalAlpha=1;
   drawFX(t,dt);
   if(!TR)for(const [d,o] of Object.entries(R.doors))drawDoor(d,o,t);
-  const ALL=[P,...NPC];const items=ALL.map(a=>({y:a.y,d:()=>drawActor(a,t)}));
-  for(const o of R.occ){const xs=o.p.map(p=>p[0]),ys=o.p.map(p=>p[1]);const b=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
-    const behind=ALL.filter(a=>a.y<o.y&&a.x+40>b[0]&&a.x-40<b[2]&&a.y-160<b[3]);if(behind.length)items.push({y:Math.max(...behind.map(a=>a.y))+.01,d:()=>drawOcc(o)})}
-  items.sort((a,b)=>a.y-b.y).forEach(i=>i.d());
+  // Stable foot-Y order across actors; each is masked independently using
+  // the local object depth line. Avoid repainting the flattened BG.
+  const ALL=[P,...NPC].sort((a,b)=>a.y-b.y||a.x-b.x);
+  for(const a of ALL){cx.save();if(a===P&&TR)cx.globalAlpha=Math.min(1,.25+k*1.5);drawDepthActor(a,t);cx.restore()}
   for(const a of NPC)if(LOGIN[a.kind]&&LIVE[a.kind]&&IMG.ui_live_badge){const lb=IMG.ui_live_badge,lf=RM?0:Math.floor(t/750)%2;cx.drawImage(lb.img,lf*lb.fw,0,lb.fw,lb.fh,a.x-40,a.y-200,80,40)}
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];const age=t-e.t0;if(age<0)continue;if(age>(e.life||e.len*e.dur)){fx.splice(i,1);continue}const f=Math.floor(age/e.dur)%e.len;
     if(e.screen){sprFoot(cx,e.n,f,camX-R.ox+e.sx*VW,camY-R.oy+e.sy*VH+age/16*e.vy*3,3);continue}
@@ -553,7 +845,11 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(tg&&!RM&&IMG.ui_bubble)sprFoot(cx,'ui_bubble',(tg.a&&!tg.a.pet?2:0)+Math.floor(t/400)%2,P.x,P.y-165,2.2);
   if(!RM&&IMG.fx_sparkle){const sh=R.hot.find(h=>h.id==='chest'&&SV.st.length>=NEED&&!SV.chest||h.id==='secret'&&SV.chest&&!SV.secret);if(sh)sprFoot(cx,'fx_sparkle',Math.floor(t/140)%4,sh.x+10,sh.y,2.4)}
   if(tapMark&&t-tapMark.t<700&&IMG.ui_tap_marker)sprFoot(cx,'ui_tap_marker',Math.floor((t-tapMark.t)/180)%2,tapMark.x-R.ox,tapMark.y-R.oy+20,2);
-  if(window.__dbg){cx.globalAlpha=.3;cx.fillStyle='#0f0';for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)if(GRID[j*GW+i])cx.fillRect(i*CS,j*CS,CS-1,CS-1);cx.globalAlpha=1}
+  if(window.__dbg){
+    cx.save();cx.globalAlpha=.28;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)if(GRID[j*GW+i]){cx.fillStyle=COMP[j*GW+i]===NAV.main?'#22ef76':'#c969ff';cx.fillRect(i*CS,j*CS,CS-1,CS-1)}
+    cx.globalAlpha=.9;cx.lineWidth=2;cx.strokeStyle='#ffd364';for(const o of roomDepth(R)){cx.beginPath();o.p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.stroke();if(o.depth){cx.beginPath();o.depth.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()}}
+    cx.strokeStyle='#5cdcff';cx.lineWidth=3;cx.beginPath();cx.moveTo(P.x,P.y);for(const q of P.path)cx.lineTo(...q);cx.stroke();cx.strokeStyle='#fff';cx.beginPath();cx.ellipse(P.x,P.y,MuseumNav.RX,MuseumNav.RY,0,0,Math.PI*2);cx.stroke();cx.restore()
+  }
   cx.restore();
   // 拖曳搖桿
   if(DRAG&&DRAG.on){cx.setTransform(dpr,0,0,dpr,0,0);cx.globalAlpha=.35;cx.fillStyle='#fff';cx.beginPath();cx.arc(DRAG.sx,DRAG.sy,46,0,Math.PI*2);cx.fill();cx.globalAlpha=.75;cx.beginPath();cx.arc(DRAG.sx+(JOY?JOY[0]:0)*46,DRAG.sy+(JOY?JOY[1]:0)*46,20,0,Math.PI*2);cx.fill();cx.globalAlpha=1}
@@ -570,7 +866,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.quick,.note'))return;
-  if(KM[e.code]&&!busy()){held.add(KM[e.code]);e.preventDefault();return}
+  if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape')closeDlg()});
 addEventListener('keyup',e=>{if(KM[e.code])held.delete(KM[e.code])});
@@ -578,7 +874,7 @@ addEventListener('blur',()=>{held.clear();JOY=null});
 const toWorld=e=>{const r=cv.getBoundingClientRect();return [camX+(e.clientX-r.left)/r.width*VW,camY+(e.clientY-r.top)/r.height*VH]};
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 function hitTarget(x,y){
-  for(const a of [...NPC].sort((p,q)=>q.y-p.y)){const h=a.pet?75:160,w=40;if(x>a.x-w&&x<a.x+w&&y>a.y-h&&y<a.y+12)return actorTargets().find(t=>t.a===a)}
+  for(const a of [...NPC].sort((p,q)=>q.y-p.y)){const h=a.pet?75:160,w=40;if(x>a.x-w&&x<a.x+w&&y>a.y-h&&y<a.y+12){const b=actorBounds(a);if(!roomDepth(R).some(o=>MuseumDepth.occludes(o,a,b)&&inPoly(o.p,x,y)))return actorTargets().find(t=>t.a===a)}}
   for(const t of doorTargets()){if(Math.hypot(x-t.x,y-(t.y-20))<60||((t.door==='N'||t.door==='W')&&Math.abs(x-t.x)<70&&y<t.y&&y>t.y-230))return t}
   let best=null,bd=1e9;for(const h of R.hot){const d=Math.hypot(x-h.x,y-h.y);if(d<(h.hit||60)&&d<bd){bd=d;best=h}}if(best)return best;
   // 點到隔壁房間：走到那邊的門
@@ -586,7 +882,7 @@ function hitTarget(x,y){
   return null}
 function tap(e){if(busy()){advance();return}if(fading||TR)return;const [wx,wy]=toWorld(e);const x=wx-R.ox,y=wy-R.oy;tapMark={x:wx,y:wy,t:performance.now()};
   const tg=hitTarget(x,y);if(tg){if(tg.door){walkTo(tg.ax,tg.ay,()=>useDoor(tg.door));return}approach(tg.a?{...tg,x:tg.a.x,y:tg.a.y,fy:tg.a.y}:tg,()=>doTarget(tg));return}
-  const p=nearestPt(x,y);if(p)walkTo(p[0],p[1])}
+  walkTo(x,y)}
 // 在畫面上按住拖曳＝浮動搖桿；沒拖就當點一下
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();DRAG={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX-r.left,sy:e.clientY-r.top,on:false};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(DRAG&&DRAG.id===e.pointerId){const dx=e.clientX-DRAG.x,dy=e.clientY-DRAG.y,d=Math.hypot(dx,dy);
@@ -610,7 +906,17 @@ function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a
 $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
 await enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+140,'up');renderQuick();
 banner('博物館大廳','1F');
-window.__fw={doorCheck(){const out=[];for(const [k,r] of Object.entries(ROOMS)){const keep=R;R=r;buildGrid();const starts=[['c',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy]),...r.hot.filter(h=>/elev/.test(h.id)).map(h=>['elev',h.ax,h.ay+30])];for(const [d,o] of Object.entries(r.doors))for(const [sn,sx,sy] of starts){const pth=findPath(sx,sy,o.x,o.y);const e=pth&&pth.length?pth[pth.length-1]:[sx,sy];const miss=Math.hypot(e[0]-o.x,e[1]-o.y);if(!pth||miss>30)out.push([k,'from',sn,'to',d,pth?'miss '+(miss|0):'NOPATH'])}R=keep;buildGrid()}return out},get TR(){return TR},setJoy:v=>{JOY=v},P,get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}};
+window.__fw={
+  doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
+    const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
+    for(const [d,o] of Object.entries(r.doors))for(const [sn,x,y] of starts){
+      const p=n.path(x,y,o.x,o.y),end=p?.length?p[p.length-1]:[x,y];let prev=[x,y];
+      if(!p||Math.hypot(end[0]-o.x,end[1]-o.y)>1||p.some(q=>{const ok=n.clear(...prev,...q);prev=q;return !ok}))out.push([id,sn,d,'invalid route']);
+    }
+  }return out},
+  get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}
+};
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
 requestAnimationFrame(frame);

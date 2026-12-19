@@ -45,7 +45,17 @@ for room,tag in TAG.items():
       for c in cs:
         if cv2.contourArea(c)<200: continue
         q=cv2.approxPolyDP(c,1.5,True).reshape(-1,2)
-        occ.append(dict(p=q.tolist(),y=int(round(ys.mean())),f=[int(xs.min()),int(ys.min()),int(xs.max()),int(ys.max())]))
+        # Preserve a depth profile from the object's own contact footprint, not
+        # the silhouette height or the footprint of an unrelated component.
+        cm=np.zeros((H,W),np.uint8);cv2.drawContours(cm,[c],-1,1,cv2.FILLED)
+        yy,xx=np.nonzero(fp & (cm>0))
+        if not len(xx): continue
+        xmin,xmax=int(xx.min()),int(xx.max())
+        depth=[]
+        for x in range(xmin,xmax+1,8):
+          vv=yy[(xx>=x-4)&(xx<=x+4)]
+          if len(vv): depth.append([x,int(np.percentile(vv,90))])
+        occ.append(dict(name=o['name'],p=q.tolist(),y=int(round(yy.mean())),f=[xmin,int(yy.min()),xmax,int(yy.max())],depth=depth))
     else: Aw=Aw*(1-a); Fw&=~(a>.5)  # rug drawn over → walkable unless something later covers
   Image.fromarray((Fw*255).astype(np.uint8)).save(f'{OUT}/f_{tag}.png')
   json.dump(occ,open(f'{OUT}/occ_{tag}.json','w'))
