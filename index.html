@@ -1246,7 +1246,7 @@ async function readingChair(){const L=await loadBK(),now=L.filter(b=>b.st==='rea
   const b=pickRnd(now);
   say('sys',['閱讀椅上攤著一本讀到一半的書，書籤還夾在中間。',bkLine(b)+(b.sd?`\n從 ${b.sd.slice(5).replace('-','/').replace(/^0/,'')} 開始讀`:''),...(now.length>1?[`旁邊還疊著 ${now.length-1} 本也在讀的書。`]:[])],
     {extra:bkPic(b),choices:[go('看伍輪在讀什麼','#books'),['不打擾了',null]]})}
-/* 影音館老電視＝網站「🎬 時光映畫館」最近看完的片（2026-12-19）。
+/* 影音館老電視＝網站「🎬 光影放映室」最近看完的片（2026-12-19）。
    資料由 fifth_wheel_data 匯出到網站的 films/fm.json：[{id,n,on,k,yr,sea,st,ed,who,rate,plat,one,tags,img,...}]（note 心得太長，電視不播） */
 let FML=null;
 async function loadFM(){if(FML)return FML;try{const r=await fetch(SITE+'films/fm.json',{cache:'no-cache'});const j=r.ok?await r.json():[];FML=Array.isArray(j)?j.filter(f=>f&&f.n&&f.id):[]}catch(e){FML=[]}return FML}
@@ -1256,7 +1256,7 @@ function fmPic(f){if(!f.img)return null;const im=new Image();im.className='ofp f
 function openFilm(id){if(EMB){parent.postMessage({fw:'museum-go',hash:'#films',film:id},'*');return}
   const a=document.createElement('a');a.href=SITE+'?film='+encodeURIComponent(id)+'#films';a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 async function filmTV(){const L=await loadFM();
-  if(!L.length){link(['老電視閃了幾下，只有沙沙的雪花。','旁邊的節目表寫著：「時光映畫館片單整理中」。'],'去時光映畫館','#films');return}
+  if(!L.length){link(['老電視閃了幾下，只有沙沙的雪花。','旁邊的節目表寫著：「光影放映室片單整理中」。'],'去光影放映室','#films');return}
   const done=L.filter(f=>f.st!=='watching').sort((a,b)=>String(b.ed||'').localeCompare(String(a.ed||''))),W=L.filter(f=>f.st==='watching');
   const f=done[0]||W[0],md=/^\d{4}-\d{2}-\d{2}$/.test(f.ed||'')?f.ed.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'):'';
   const st=f.rate>0?'★'.repeat(Math.floor(f.rate))+(f.rate%1?'½':''):'';
@@ -1264,7 +1264,7 @@ async function filmTV(){const L=await loadFM();
   const info=[`《${f.n}》`+(f.on?`\n${f.on}`:''),[FMK[f.k]||'',f.sea,st].filter(Boolean).join('・'),f.one?`「${f.one}」`:'',f.who&&FMW[f.who]?`—— ${FMW[f.who]}`:''].filter(Boolean).join('\n');
   const more=W.filter(x=>x!==f).slice(0,3).map(x=>`《${x.n}》`).join('、');
   say('sys',[head+'\n'+info,more?`節目表上還寫著「追劇中」：${more}。`:'節目表上寫著：「下一部看什麼，歡迎來許願」。'],
-    {extra:fmPic(f),choices:[['看這部的評分和心得'+(EMB?'':'（新分頁）'),()=>openFilm(f.id)],go('逛時光映畫館','#films'),['先不用',null]]})}
+    {extra:fmPic(f),choices:[['看這部的評分和心得'+(EMB?'':'（新分頁）'),()=>openFilm(f.id)],go('逛光影放映室','#films'),['先不用',null]]})}
 function showPassport(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})}
 function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
