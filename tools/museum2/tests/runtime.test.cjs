@@ -27,9 +27,9 @@ class Element{
 }
 class ImageStub{constructor(){this.width=1500;this.height=1000}set src(v){this._src=v;if(v?.includes('/spr/')){this.width=144;this.height=300}queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
 const els=new Map(),document={body:new Element,documentElement:new Element,createElement:()=>new Element,getElementById:k=>{if(!els.has(k))els.set(k,new Element);return els.get(k)}};
-let tId=0;const events={};
+let tId=0;const events={},timers=new Map();
 const reduced=process.env.REDUCED_MOTION==='1';
-const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:()=>JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}),setItem(){}},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:()=>++tId,clearTimeout(){},setInterval:()=>++tId,clearInterval(){},addEventListener:(k,f)=>{events[k]=f},requestAnimationFrame:f=>(raf=f),queueMicrotask};
+const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:()=>JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}),setItem(){}},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:(fn)=>{timers.set(++tId,fn);return tId},clearTimeout:id=>timers.delete(id),setInterval:()=>++tId,clearInterval(){},addEventListener:(k,f)=>{events[k]=f},requestAnimationFrame:f=>(raf=f),queueMicrotask};
 sandbox.window=sandbox;sandbox.parent=sandbox;
 
 async function main(){
@@ -103,6 +103,29 @@ async function main(){
     for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];assert.ok(Object.values(rooms[a].doors).some(d=>d.to===b)||(['lobby','hall2'].includes(a)&&['lobby','hall2'].includes(b)),'guide uses real doors or elevator')}
   }
   console.log('PASS: map-table guide, floor switching, preview, construction status, navigation and arrival');
+  // Random portal (merged separately) remains available when the guide is closed.
+  // While the modal is open, both the keyboard and dice must leave it in place.
+  await fw.enter('hall2',mapDesk.ax,mapDesk.ay,'down');fw.interact();
+  assert.ok(fw.guideOpen);
+  events.keydown({target:{},code:'KeyR',preventDefault(){}});
+  const dice=document.getElementById('dice');
+  dice.handlers.click({currentTarget:{blur(){}}});
+  assert.equal(fw.fading,false);assert.equal(fw.guideOpen,true);assert.equal(fw.RID,'hall2');
+  select('studio');start().onclick();
+  assert.equal(fw.guideDestination,'studio');
+  events.keydown({target:{},code:'KeyR',preventDefault(){}});
+  assert.equal(fw.fading,true,'random portal begins after closing guide');
+  async function runLatestTimer(){const fn=timers.get(tId);assert.ok(fn,'portal timer exists');timers.delete(tId);fn();for(let i=0;i<24;i++)await Promise.resolve()}
+  await runLatestTimer();await runLatestTimer();
+  assert.notEqual(fw.RID,'hall2','portal visits another room');
+  assert.equal(Boolean(rooms[fw.RID].reserved),false);
+  assert.ok(fw.canStand(fw.P.x,fw.P.y));
+  assert.equal(fw.guideDestination,fw.RID==='studio'?null:'studio','guide updates from portal destination');
+  await runLatestTimer();assert.equal(fw.fading,false);
+  document.getElementById('guide-cancel').onclick();
+  assert.equal(fw.guideDestination,null);
+  console.log('PASS: map-table guide and random portal coexist');
+
 
   // Continuous input and a very close target at both short and long frame intervals.
   await fw.enter('lobby',...rooms.lobby.center,'down');
