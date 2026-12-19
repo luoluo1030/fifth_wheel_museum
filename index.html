@@ -581,7 +581,8 @@ function ui(){if(!btn)return;const on=!cfg.m&&cfg.v>0;btn.textContent=on?'🔊':
 function unlock(){if(!AC)return;try{if(!ctx)setup();if(ctx.state==='suspended')ctx.resume();if(!started){started=true;sync()}}catch(e){}ui()}
 function init(o={}){btn=o.button||null;slider=o.slider||null;
   btn?.addEventListener('click',()=>{unlock();toggleMute()});
-  slider?.addEventListener('input',()=>{unlock();cfg.v=Math.max(0,Math.min(1,(+slider.value||0)/100));if(cfg.v>0)cfg.m=0;saveCfg();applyVol();ui()});
+  slider?.addEventListener('input',()=>{cfg.v=Math.max(0,Math.min(1,(+slider.value||0)/100));unlock();// 先讀滑桿值：unlock() 會用舊設定重畫滑桿
+    if(cfg.v>0)cfg.m=0;saveCfg();applyVol();ui()});
   if(typeof document!=='undefined'){for(const k of ['pointerdown','keydown','touchend'])document.addEventListener?.(k,unlock,{capture:true,passive:true});
     document.addEventListener?.('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(started)ctx.resume()})}
   if(!AC&&btn)btn.hidden=true;ui()}
