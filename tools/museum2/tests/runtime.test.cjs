@@ -17,7 +17,9 @@ const canvas=new Proxy({drawImage(){draws++},createRadialGradient:()=>gradient,c
   get:(o,k)=>k in o?o[k]:(()=>{}),set:(o,k,v)=>(o[k]=v,true)
 });
 class Element{
-  constructor(){this.hidden=true;this.width=150;this.height=100;this.style={setProperty(){}};this.dataset={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.handlers={}}
+  constructor(){this.hidden=true;this.width=150;this.height=100;this.style={setProperty(){}};this.dataset={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.handlers={};this.attributes={}}
+  get firstChild(){return this.children[0]||(this._first??=new Element)}
+  setAttribute(k,v){this.attributes[k]=v}
   appendChild(e){this.children.push(e);return e}append(...e){this.children.push(...e)}remove(){}focus(){}click(){}
   addEventListener(k,f){this.handlers[k]=f}querySelector(){return new Element}getContext(){return canvas}
   getBoundingClientRect(){return {left:0,top:0,width:1440,height:900}}
@@ -25,9 +27,9 @@ class Element{
 }
 class ImageStub{constructor(){this.width=1500;this.height=1000}set src(v){this._src=v;if(v?.includes('/spr/')){this.width=144;this.height=300}queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
 const els=new Map(),document={body:new Element,documentElement:new Element,createElement:()=>new Element,getElementById:k=>{if(!els.has(k))els.set(k,new Element);return els.get(k)}};
-let tId=0;
+let tId=0;const events={};
 const reduced=process.env.REDUCED_MOTION==='1';
-const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:()=>JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}),setItem(){}},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:()=>++tId,clearTimeout(){},setInterval:()=>++tId,clearInterval(){},addEventListener(){},requestAnimationFrame:f=>(raf=f),queueMicrotask};
+const sandbox={document,Image:ImageStub,Path2D:class{moveTo(){}lineTo(){}closePath(){}},console,performance:{now:()=>clock},Date,Intl,URLSearchParams,location:{search:''},devicePixelRatio:1,matchMedia:q=>({matches:q.includes('reduced-motion')&&reduced}),ResizeObserver:class{observe(){}},localStorage:{getItem:()=>JSON.stringify({v:2,st:[],seen:[],talks:0,ach:['初來乍到'],pets:0,chest:0,secret:0}),setItem(){}},fetch:async()=>({ok:false,text:async()=>''}),setTimeout:()=>++tId,clearTimeout(){},setInterval:()=>++tId,clearInterval(){},addEventListener:(k,f)=>{events[k]=f},requestAnimationFrame:f=>(raf=f),queueMicrotask};
 sandbox.window=sandbox;sandbox.parent=sandbox;
 
 async function main(){
@@ -45,6 +47,63 @@ async function main(){
     for(let k=0;k<300&&fw.TR;k++){frame(16);frames++}
     assert.equal(fw.TR,null,'transition completed');doorTransitions++;
   }
+
+  // The 2F physical map-table hotspot opens the guide. It pauses player
+  // motion and allows browsing rooms without adding stamps or teleporting.
+  await fw.enter('hall2',...rooms.hall2.center,'down');
+  const mapDesk=fw.R.hot.find(h=>h.id==='maptable');
+  assert.ok(fw.walkTo(mapDesk.ax,mapDesk.ay,()=>fw.interact()));
+  for(let i=0;i<1500&&!fw.guideOpen;i++){frame(16);frames++}
+  assert.equal(fw.guideOpen,true,'map table opens guide');
+  const stampCount=fw.SV.st.length,x0=fw.P.x,y0=fw.P.y;
+  fw.setJoy([1,0]);frame(50);fw.setJoy(null);
+  assert.equal(fw.P.x,x0);assert.equal(fw.P.y,y0);assert.equal(fw.walkTo(x0+10,y0),false);
+  const mapEl=document.getElementById('guide-map'),detail=document.getElementById('guide-detail');
+  assert.equal(document.getElementById('guide-f2').attributes['aria-pressed'],'true');
+  // The stub's innerHTML setter does not recreate DOM children, so use the
+  // latest button with the target id after each render.
+  const select=id=>mapEl.children.findLast(e=>e.id==='guide-room-'+id).onclick();
+  const start=()=>detail.children.findLast(e=>e.id==='guide-start');
+  select('e1');assert.ok(start().disabled,'construction room cannot start a tour');
+  document.getElementById('guide-f1').onclick();
+  assert.equal(document.getElementById('guide-f1').attributes['aria-pressed'],'true');
+  assert.deepEqual(Array.from(fw.guidePath('hall2','music')),['hall2','lobby','atrium','music']);
+  select('music');assert.equal(fw.SV.st.length,stampCount);
+  assert.equal(fw.RID,'hall2');
+  document.getElementById('guide-f2').onclick();select('studio');
+  assert.equal(start().disabled,false);start().onclick();
+  assert.equal(fw.guideOpen,false);assert.equal(fw.guideDestination,'studio');
+  assert.equal(document.getElementById('guide-route').hidden,false);
+  for(const expected of ['library','studio']){
+    document.getElementById('guide-next').onclick();
+    for(let i=0;i<1800&&fw.RID!==expected;i++){frame(16);frames++}
+    assert.equal(fw.RID,expected,'guided door transition');await new Promise(resolve=>setImmediate(resolve));
+    for(let i=0;i<300&&fw.TR;i++){frame(16);frames++}
+    assert.equal(fw.TR,null);
+  }
+  assert.equal(fw.guideDestination,null,'arrival clears route');
+  assert.equal(document.getElementById('guide-route').hidden,true);
+  // Reopen the guide and close it with its button while keeping location.
+  await fw.enter('hall2',mapDesk.ax,mapDesk.ay,'down');fw.interact();
+
+  assert.ok(fw.guideOpen);document.getElementById('guide-f1').onclick();select('lobby');start().onclick();
+  assert.equal(fw.guideDestination,'lobby');
+  document.getElementById('guide-next').onclick();
+  for(let i=0;i<1500&&document.getElementById('dlg').hidden;i++){frame(16);frames++}
+  assert.equal(document.getElementById('dlg').hidden,false,'cross-floor guide reaches the existing elevator dialog');
+  events.keydown({target:{},code:'Escape',preventDefault(){}});
+  document.getElementById('guide-cancel').onclick();assert.equal(fw.guideDestination,null);
+  await fw.enter('hall2',mapDesk.ax,mapDesk.ay,'down');fw.interact();
+  assert.ok(fw.guideOpen);events.keydown({target:{},code:'Escape',preventDefault(){}});
+  assert.equal(fw.guideOpen,false);assert.equal(fw.RID,'hall2');
+  for(const [from,r] of Object.entries(rooms))for(const [to,dest] of Object.entries(rooms)){
+    if(dest.reserved)continue;
+    const path=fw.guidePath(from,to);assert.ok(path,from+' -> '+to);
+    assert.equal(path[0],from);assert.equal(path.at(-1),to);
+    for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];assert.ok(Object.values(rooms[a].doors).some(d=>d.to===b)||(['lobby','hall2'].includes(a)&&['lobby','hall2'].includes(b)),'guide uses real doors or elevator')}
+  }
+  console.log('PASS: map-table guide, floor switching, preview, construction status, navigation and arrival');
+
   // Continuous input and a very close target at both short and long frame intervals.
   await fw.enter('lobby',...rooms.lobby.center,'down');
   for(const v of [[1,0],[1,1],[-1,0],[0,1],[0,-1]]){fw.setJoy(v);for(let i=0;i<20;i++){frame(i%3?16:50);frames++}}

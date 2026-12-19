@@ -58,6 +58,62 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
 @media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}}
 body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1100px;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
+
+/* 館內導覽台 */
+.guide[hidden],.guide-route[hidden]{display:none}
+.guide{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.76);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
+.guide-book{width:min(850px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
+.guide-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:#3c594e;color:#fff4dc;border-bottom:3px solid #c5a268}
+.guide-head h2{margin:0;font-size:clamp(19px,3vw,25px);line-height:1.2;letter-spacing:.04em}
+.guide-head p{margin:3px 0 0;font-size:12px;line-height:1.3;color:#e5d5b3}
+.guide-close,.guide-tab,.guide-action,.guide-route button{font:inherit;font-weight:800;cursor:pointer;border:2px solid #654c38;border-radius:6px;box-shadow:0 2px 0 #654c38;background:#fff8e9;color:#422f26}
+.guide-close{width:38px;height:38px;font-size:22px;line-height:1;flex:none}
+.guide-tabs{display:flex;gap:8px;padding:13px 18px 8px;align-items:center}
+.guide-tab{min-height:36px;padding:4px 12px;flex:1;text-align:left;line-height:1.3}
+.guide-tab[aria-pressed=true]{background:#dce8d8;border-color:#3c594e;box-shadow:0 2px 0 #3c594e;color:#2c4b3d}
+.guide-tab small{display:block;font-size:11px;font-weight:500}
+.guide-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:15px;padding:7px 18px 15px}
+.guide-map-title{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#765f4a;margin-bottom:7px}
+.guide-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(65px,auto));gap:12px;padding:8px;background:#eadcc2;border:1px solid #b69a70;border-radius:7px}
+.guide-room,.guide-void{position:relative;min-width:0;border:2px solid #a98a62;border-radius:5px;background:#fff8e9;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;padding:5px 3px;color:#483527;font:inherit;font-size:12px;font-weight:800}
+.guide-room{cursor:pointer}
+.guide-room.east:after,.guide-room.south:before{content:"";position:absolute;z-index:1;background:#977754;pointer-events:none}
+.guide-room.east:after{height:4px;width:14px;right:-14px;top:calc(50% - 2px)}
+.guide-room.south:before{width:4px;height:14px;bottom:-14px;left:calc(50% - 2px)}
+.guide-room small,.guide-void small{font-size:10px;font-weight:600;line-height:1.3;color:#806b53}
+.guide-room.stamped{background:#f1ddca}
+.guide-room.stamped small{color:#8c4935}
+.guide-room.current{background:#dce8d8;border-color:#4b7259}
+.guide-room.current small{color:#2f6248}
+.guide-room.reserved,.guide-void{border-style:dashed;background:#e5dcca;color:#8b7969}
+.guide-void{background:#d5e0d1;color:#536b55}
+.guide-room.route{box-shadow:inset 0 -4px 0 #d9ab53}
+.guide-room[aria-pressed=true]{outline:2px solid #986326;outline-offset:2px}
+.guide-room:focus-visible,.guide-tab:focus-visible,.guide-close:focus-visible,.guide-action:focus-visible,.guide-route button:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
+.guide-legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#765f4a;line-height:1.3;margin-top:8px}
+.guide-legend span{display:inline-flex;align-items:center;gap:3px}
+.guide-legend i{display:inline-block;width:11px;height:11px;border:1px solid #a98a62;background:#fff8e9;border-radius:2px}
+.guide-legend .here i{background:#dce8d8;border-color:#4b7259}
+.guide-legend .stamp i{background:#e4bda6;border-color:#8c4935}
+.guide-legend .closed i{background:#e5dcca;border-style:dashed}
+.guide-detail{min-width:0;background:#fff8e9;border:1px solid #b69a70;border-radius:7px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.guide-detail img{width:100%;height:clamp(76px,14vw,145px);object-fit:cover;border:1px solid #ad8f68;border-radius:4px;background:#dbc9a9;display:block}
+.guide-detail h3{font-size:17px;margin:0;line-height:1.3}
+.guide-detail p{font-size:12px;margin:0;line-height:1.45;color:#765f4a}
+.guide-detail .guide-status{font-weight:800;color:#326047}
+.guide-exhibits{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
+.guide-exhibits li{background:#f0e2c9;border-radius:3px;padding:2px 5px;line-height:1.3;font-size:11px}
+.guide-path{background:#f1e4c9;border-left:3px solid #c09654;padding:6px 7px;color:#5d4634!important}
+.guide-action{background:#3c594e;border-color:#2b453a;color:#fff8e9;box-shadow:0 2px 0 #2b453a;min-height:34px;padding:5px 10px;margin-top:auto;font-size:13px}
+.guide-action:disabled{background:#eee4d3;color:#897968;border-color:#b6a18b;box-shadow:none;cursor:default}
+.guide-route{position:absolute;z-index:3;bottom:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;padding:7px 10px;background:#fff8e9;border:2px solid #4b7259;border-radius:8px;box-shadow:2px 3px 0 #3c594e;max-width:560px;font-size:12px;line-height:1.35}
+.guide-route div{flex:1;min-width:0}
+.guide-route strong,.guide-route small{display:block}
+.guide-route button{padding:4px 7px;min-height:32px;font-size:11px;flex:none}
+.stage:has(.dlg:not([hidden])) .guide-route,.stage:has(.guide:not([hidden])) .guide-route{visibility:hidden}
+@media(max-width:760px){.guide{padding:6px;place-items:start center}.guide-head{padding:7px 10px}.guide-close{width:34px;height:34px}.guide-tabs{padding:8px 10px 4px}.guide-body{padding:5px 10px 12px;gap:10px}.guide-map{grid-template-rows:repeat(3,minmax(48px,auto));gap:10px;padding:6px}.guide-room.east:after{width:12px;right:-12px}.guide-room.south:before{height:12px;bottom:-12px}.guide-map-title{margin-bottom:4px}.guide-detail img{height:110px}.guide-route{gap:5px;padding:6px;font-size:11px}.guide-route button{padding:3px 5px}}
+
+@media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}}
 </style>
 </head>
 <body>
@@ -66,7 +122,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
   <p class="sub">兩層樓、十四個展間。走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳的復古電梯通往 2F。</p>
   <nav class="quick" aria-label="快速入口（不用走路）" id="quick"></nav>
   <div class="stage" id="stage">
-    <canvas id="cv" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
+    <canvas id="cv" tabindex="0" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
     <div class="load" id="load">博物館開門中…</div>
     <div class="floor" id="floor">1F 博物館大廳</div>
     <div class="mini" aria-hidden="true"><canvas id="mm2" width="132" height="148"></canvas><canvas id="mm1" width="132" height="148"></canvas></div>
@@ -74,6 +130,19 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="banner" id="banner"></div>
     <div class="toast" id="toast" role="status"></div>
     <div class="fade" id="fade"></div>
+
+    <div class="guide-route" id="guide-route" hidden><div aria-live="polite"><strong id="guide-route-title"></strong><small id="guide-route-next"></small></div><button type="button" id="guide-next">前往下一站</button><button type="button" id="guide-cancel" aria-label="取消導覽">×</button></div>
+    <div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="guide-header" hidden>
+      <section class="guide-book">
+        <header class="guide-head"><div><h2 id="guide-header">伍輪奇物博物館・樓層導覽</h2><p>FIFTH WHEEL CURIOSITY MUSEUM</p></div><button class="guide-close" type="button" id="guide-close" aria-label="關閉樓層導覽">×</button></header>
+        <nav class="guide-tabs" aria-label="選擇樓層"><button class="guide-tab" id="guide-f1" type="button" aria-pressed="false">1F 典藏展間<small id="guide-count1"></small></button><button class="guide-tab" id="guide-f2" type="button" aria-pressed="true">2F 創作與探索<small id="guide-count2"></small></button></nav>
+        <div class="guide-body"><div>
+          <div class="guide-map-title"><span id="guide-map-label">2F 平面圖</span><span>連線為可通行門口</span></div>
+          <div class="guide-map" id="guide-map" aria-label="樓層平面圖"></div>
+          <div class="guide-legend"><span class="here"><i></i>目前位置</span><span class="stamp"><i></i>已蓋章</span><span><i></i>未蓋章</span><span class="closed"><i></i>施工中</span></div>
+        </div><div class="guide-detail" id="guide-detail" aria-live="polite"></div></div>
+      </section>
+    </div>
     <div class="dlg" id="dlg" hidden role="dialog" aria-live="polite"><canvas class="face" id="face" width="208" height="208"></canvas><span class="nm" id="dnm"><span></span></span><div class="tx" id="dtx"></div><div class="ch" id="dch"></div><i class="nx" id="dnx"></i></div>
   </div>
   <div class="pad" id="pad">
@@ -479,7 +548,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden;
+const busy=()=>!dlg.hidden||!guide.hidden;
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -499,6 +568,156 @@ const link=(lines,lab,r,who='sys')=>say(who,lines,{choices:[go(lab,r),['先不�
 /* ---------- 特效 ---------- */
 const fx=[];
 function burst(n,x,y,k=3){if(RM||!IMG[n])return;for(let i=0;i<k;i++)fx.push({n,x:x+Math.random()*30-15,y,vy:-.6-Math.random()*.4,t0:performance.now()+i*140,len:IMG[n].frames,dur:150,life:900,k:2.2})}
+
+/* ---------- 館內地圖桌與樓層導覽 ---------- */
+const guide=$('guide');
+let guideFloor=2,guideSelected='hall2',guideDestination=null;
+const GUIDE_INTRO={
+  lobby:'從服務台開始參觀，也能搭乘復古電梯前往二樓。',
+  atrium:'中央的大樹、許願池和錦鯉，是博物館的休憩角落。',
+  game:'從經典卡匣、老電視到獎盃，收藏伍輪的遊戲回憶。',
+  music:'在小舞台、黑膠唱盤與點唱機之間探索音樂收藏。',
+  curio:'卡牌、公仔與扭蛋，滿滿值得珍藏的小物。',
+  pets:'拜訪小夥伴們，看看牠們平常的生活空間。',
+  cinema:'電影、影帶與紅絨座椅，重溫銀幕上的故事。',
+  life:'穿搭、香氛、茶水與日常收藏。',
+  travel:'從地圖、票根到伴手禮，記錄旅途中的點滴。',
+  hall2:'在電梯廊廳查看館內導覽，或前往二樓的其他展間。',
+  studio:'畫架、像素畫廊與投稿箱，收藏創作的靈感。',
+  lab:'研究工作台、數據看板與各種奇妙的小實驗。',
+  library:'從攻略本到年鑑與留言簿，慢慢翻閱博物館的記憶。',
+  arcade:'街機、占卜與扭蛋，享受遊樂場的熱鬧氣氛。'
+};
+const guideName=id=>ROOMS[id].floor+'F '+ROOMS[id].name;
+// Search the authored room graph. The elevator is the only cross-floor edge.
+function guidePath(from,to,allowReserved=false){
+  if(!ROOMS[from]||!ROOMS[to])return null;
+  const paths=[[from]],seen=new Set([from]);
+  for(let i=0;i<paths.length;i++){
+    const path=paths[i],id=path[path.length-1];
+    if(id===to)return path;
+    const neighbors=Object.values(ROOMS[id].doors).map(d=>d.to);
+    if(id==='lobby')neighbors.push('hall2');if(id==='hall2')neighbors.push('lobby');
+    for(const next of neighbors)if(ROOMS[next]&&!seen.has(next)&&(allowReserved||!ROOMS[next].reserved||next===to)){seen.add(next);paths.push([...path,next])}
+  }
+  return allowReserved?null:guidePath(from,to,true);
+}
+function guideStep(){
+  const path=guideDestination&&guidePath(RID,guideDestination);
+  if(!path||path.length<2)return null;
+  const next=path[1],door=Object.keys(R.doors).find(k=>R.doors[k].to===next);
+  if(door)return {next,door,target:R.doors[door]};
+  const target=R.hot.find(h=>h.id===(RID==='hall2'?'elev2':'elev'));
+  return target?{next,target,elevator:true}:null;
+}
+function updateGuideRoute(){
+  if(guideDestination===RID){toast('已抵達 '+ROOMS[RID].name);guideDestination=null}
+  const step=guideStep();
+  if(!step)guideDestination=null;
+  $('guide-route').hidden=!step;
+  if(!step)return;
+  $('guide-route-title').textContent='目的地：'+guideName(guideDestination);
+  $('guide-route-next').textContent=(step.elevator?'搭乘電梯 → ':'下一站 → ')+guideName(step.next);
+}
+function cancelGuideRoute(){if(guideDestination&&!TR&&!fading){P.path=[];pendingAct=null}guideDestination=null;updateGuideRoute()}
+function followGuideStep(){
+  if(busy()||fading||TR)return;
+  const step=guideStep();if(!step)return;
+  if(step.elevator)approach(step.target,elevator);
+  else walkTo(step.target.x,step.target.y,()=>useDoor(step.door));
+}
+function guideElement(tag,cls,label){
+  const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;
+}
+function guideStatus(id){
+  return id===RID?'目前位置':ROOMS[id].reserved?'施工中':SV.st.includes(id)?'已蓋章':'未蓋章';
+}
+function selectGuideRoom(id,focus=false){
+  if(!ROOMS[id]||ROOMS[id].floor!==guideFloor)return;
+  guideSelected=id;renderGuide();
+  if(focus){$('guide-room-'+id).focus({preventScroll:true});if(matchMedia('(max-width:540px)').matches)$('guide-detail').scrollIntoView({block:'nearest'})}
+}
+function renderGuide(){
+  for(const floor of [1,2]){
+    const ids=ST_ROOMS.filter(id=>ROOMS[id].floor===floor);
+    $('guide-count'+floor).textContent='印章 '+ids.filter(id=>SV.st.includes(id)).length+' / '+ids.length;
+    $('guide-f'+floor).setAttribute('aria-pressed',String(floor===guideFloor));
+  }
+  $('guide-map-label').textContent=guideFloor+'F 平面圖';
+  $('guide-map').innerHTML='';
+  const preview=ROOMS[guideSelected].reserved?[]:guidePath(RID,guideSelected)||[];
+  for(const [id,r] of Object.entries(ROOMS)){
+    if(r.floor!==guideFloor)continue;
+    const state=id===RID?'current':r.reserved?'reserved':SV.st.includes(id)?'stamped':'';
+    const b=guideElement('button','guide-room '+state+(r.doors.E?' east':'')+(r.doors.S?' south':'')+(preview.includes(id)&&id!==RID?' route':''));
+    b.id='guide-room-'+id;b.type='button';b.style.gridColumn=String(r.col+1);b.style.gridRow=String(r.row+1);
+    b.setAttribute('aria-pressed',String(id===guideSelected));
+    const shortName=r.reserved?'預留空房 '+(r.col+1):r.name;
+    b.append(guideElement('span','',shortName),guideElement('small','',guideStatus(id)+(id==='lobby'||id==='hall2'?'・電梯':'')));
+    b.onclick=()=>selectGuideRoom(id,true);$('guide-map').appendChild(b);
+  }
+  if(guideFloor===2){
+    const v=guideElement('div','guide-void');v.style.gridColumn='2';v.style.gridRow='2';
+    v.append(guideElement('span','','中庭挑空'),guideElement('small','','可俯瞰 1F'));$('guide-map').appendChild(v);
+  }
+  const r=ROOMS[guideSelected],detail=$('guide-detail');detail.innerHTML='';
+  const img=guideElement('img');img.src=r.img0;img.alt=r.name+' 白天展間一覽';
+  const title=guideElement('h3','',guideName(guideSelected)+(r.reserved?' '+(r.col+1):''));
+  const status=guideElement('p','guide-status',guideStatus(guideSelected)+(guideSelected===RID&&SV.st.includes(guideSelected)?'・已蓋章':''));
+  const intro=guideElement('p','',r.reserved?'這個展間仍在規劃中，未開放蓋章與路線導覽。':GUIDE_INTRO[guideSelected]);
+  detail.append(img,title,status,intro);
+  if(!r.reserved){
+    const list=guideElement('ul','guide-exhibits');
+    // Keep secret/easter-egg objects out of the public visitor guide.
+    for(const h of r.hot.filter(h=>!['secret','chest','exit'].includes(h.id)).slice(0,5))list.appendChild(guideElement('li','',h.lab));
+    detail.appendChild(list);
+  }
+  const route=guideElement('p','guide-path',r.reserved?'施工中':guideSelected===RID?'你正在這裡，可以選擇其他展間。':preview.length?'建議路線：'+preview.map(guideName).join(' → '):'目前沒有可通行路線。');
+  detail.appendChild(route);
+  const action=guideElement('button','guide-action',guideSelected===guideDestination?'繼續導覽':r.reserved?'尚未開放導覽':guideSelected===RID?'已在此展間':'設定目的地');
+  action.id='guide-start';action.type='button';action.disabled=r.reserved||guideSelected===RID||!preview.length;
+  action.onclick=()=>{if(action.disabled)return;guideDestination=guideSelected;closeGuide();updateGuideRoute()};
+  detail.appendChild(action);
+}
+function switchGuideFloor(floor){
+  guideFloor=floor;
+  guideSelected=ROOMS[RID].floor===floor?RID:floor===1?'lobby':'hall2';
+  renderGuide();
+}
+function openGuide(){
+  if(RID!=='hall2'||fading||TR||!guide.hidden)return;
+  closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);
+  guideFloor=guideDestination?ROOMS[guideDestination].floor:R.floor;
+  guideSelected=guideDestination||RID;
+  renderGuide();guide.hidden=false;$('guide-close').focus();
+}
+function closeGuide(){
+  if(guide.hidden)return;guide.hidden=true;cv.focus();
+}
+function guideKey(e){
+  if(e.code==='Escape'){e.preventDefault();closeGuide();return}
+  if(e.code==='Tab'){
+    const items=[...guide.querySelectorAll('button:not([disabled])')],n=items.length;
+    if(!n)return;
+    if(e.shiftKey&&(document.activeElement===items[0]||!guide.contains(document.activeElement))){e.preventDefault();items[n-1].focus()}
+    else if(!e.shiftKey&&(document.activeElement===items[n-1]||!guide.contains(document.activeElement))){e.preventDefault();items[0].focus()}
+  }
+}
+$('guide-close').onclick=closeGuide;
+$('guide-f1').onclick=()=>switchGuideFloor(1);
+$('guide-f2').onclick=()=>switchGuideFloor(2);
+$('guide-next').onclick=followGuideStep;
+$('guide-cancel').onclick=cancelGuideRoute;
+guide.addEventListener('click',e=>{if(e.target===guide)closeGuide()});
+function drawGuideMarker(){
+  const step=guideStep();if(!step||TR||fading||busy())return;
+  const {x,y}=step.target;cx.save();cx.translate(x,y-42);
+  cx.fillStyle='#3c594e';cx.strokeStyle='#fff3d5';cx.lineWidth=4;
+  cx.beginPath();cx.arc(0,-13,20,0,Math.PI*2);cx.fill();cx.stroke();
+  cx.fillStyle='#fff3d5';cx.beginPath();cx.moveTo(-8,-12);cx.lineTo(0,0);cx.lineTo(8,-12);cx.closePath();cx.fill();
+  cx.restore();
+}
+
 /* ---------- 展品 ---------- */
 function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
@@ -578,7 +797,7 @@ const ACT={
   portraits(){link(['牆上掛著館員的肖像畫。'],'看成員介紹','#crew')},
   rail(){say('sys',['你靠著欄杆往下看。','中庭的大樹就在眼前，樹梢都快碰到天花板了。'])},
   bench(){say('sys',['扶手椅上放著一本參觀者留言簿。','最後一頁寫著：「下次還要來！」'])},
-  maptable(){say('sys',['玻璃桌面下壓著整座博物館的平面圖。','二樓後面三間只畫了虛線，旁邊寫著「施工中」。'])},
+  maptable(){openGuide()},
   /* 創作工坊 */
   easel(){say('sys',['畫架上是一幅還沒畫完的風景畫。','署名的地方只寫了一個「C」。'])},
   gallery(){link(['像素畫廊裡掛著粉絲畫的伍輪。'],'看粉絲專區','#fans')},
@@ -640,7 +859,7 @@ const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
 function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);const f=ACT[actId(t)];f&&f()}
 function doorTargets(){return Object.entries(R.doors).map(([d,o])=>({door:d,x:o.x,y:o.y,ax:o.x,ay:o.y,r:40,lab:`往 ${ROOMS[o.to].name}`}))}
 function nearestTarget(){let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
-function interact(){if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
+function interact(){if(!guide.hidden)return;if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
 /* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
 let fading=false,entryDoor=null,TR=null;
 const OPP={N:'S',S:'N',W:'E',E:'W'};
@@ -659,9 +878,9 @@ function spawnNpc(){
   NPC=[];for(const n of R.npc){const p=nearestPt(n.x,n.y);if(p)NPC.push(mkActor(n.id,...p,n.dir,{home:p,speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}))}
   for(const pt of R.pets){const p=nearestPt(pt.x,pt.y);if(!p)continue;const a=mkActor('pet',...p,'down',{pet:1,pname:pt.name,spr:pt.spr,home:p,speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}
 }
-function visit(rid){if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini()}
+function visit(rid){if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
-async function travel(rid,place){if(fading||TR)return;fading=true;closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
+async function travel(rid,place){if(fading||TR)return;fading=true;closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
   $('fade').classList.remove('on');banner(R.name,`${R.floor}F`+(R.reserved?'・施工中':''));
   setTimeout(()=>{fading=false},RM?0:220)}
@@ -837,6 +1056,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   // the local object depth line. Avoid repainting the flattened BG.
   const ALL=[P,...NPC].sort((a,b)=>a.y-b.y||a.x-b.x);
   for(const a of ALL){cx.save();if(a===P&&TR)cx.globalAlpha=Math.min(1,.25+k*1.5);drawDepthActor(a,t);cx.restore()}
+  drawGuideMarker();
   for(const a of NPC)if(LOGIN[a.kind]&&LIVE[a.kind]&&IMG.ui_live_badge){const lb=IMG.ui_live_badge,lf=RM?0:Math.floor(t/750)%2;cx.drawImage(lb.img,lf*lb.fw,0,lb.fw,lb.fh,a.x-40,a.y-200,80,40)}
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];const age=t-e.t0;if(age<0)continue;if(age>(e.life||e.len*e.dur)){fx.splice(i,1);continue}const f=Math.floor(age/e.dur)%e.len;
     if(e.screen){sprFoot(cx,e.n,f,camX-R.ox+e.sx*VW,camY-R.oy+e.sy*VH+age/16*e.vy*3,3);continue}
@@ -865,7 +1085,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.quick,.note'))return;
+addEventListener('keydown',e=>{if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape')closeDlg()});
@@ -899,7 +1119,7 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
 const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;JOY=null;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 if(IMG.ui_btn_a){const abc=$('abc');paintTo(abc,'ui_btn_a',0);const ab=$('abtn');ab.addEventListener('pointerdown',()=>paintTo(abc,'ui_btn_a',1));ab.addEventListener('pointerup',()=>paintTo(abc,'ui_btn_a',0));ab.addEventListener('pointerleave',()=>paintTo(abc,'ui_btn_a',0))}
 $('abtn').addEventListener('click',interact);
-$('reset').addEventListener('click',()=>{SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
+$('reset').addEventListener('click',()=>{closeGuide();cancelGuideRoute();SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
   $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
@@ -914,6 +1134,7 @@ window.__fw={
       if(!p||Math.hypot(end[0]-o.x,end[1]-o.y)>1||p.some(q=>{const ok=n.clear(...prev,...q);prev=q;return !ok}))out.push([id,sn,d,'invalid route']);
     }
   }return out},
+  get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
   okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}
 };
