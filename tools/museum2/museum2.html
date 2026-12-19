@@ -137,6 +137,33 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 @media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}}
 
 /* 大廳數位入場券 */
+/* 🎨 像素塗鴉板（doodle.js） */
+.dd{position:fixed;z-index:60}.dd .dd-sheet{width:min(900px,100%)}
+.dd-tabs{display:flex;gap:6px;padding:10px 16px 0}
+.dd-tabs button,.dd-row button,.dd-wall button{min-height:34px;padding:4px 10px;border:2px solid #b69a70;border-radius:6px;background:#fff8e9;color:#513c2c;font:800 13px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
+.dd-tabs button[aria-pressed=true],.dd-row button[aria-pressed=true]{background:#dce8d8;border-color:#3c594e;outline:2px solid #3c594e;outline-offset:1px}
+.dd-row button:disabled{opacity:.45;cursor:default}
+.dd-draw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,1fr);gap:16px;align-items:start;padding:12px 16px 16px}
+.dd-draw[hidden],.dd-wall[hidden]{display:none}
+.dd-cvwrap{position:sticky;top:70px}
+#dd-cv{width:100%;height:auto;aspect-ratio:1;display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair;border:3px solid #5a4234;border-radius:4px;box-shadow:0 5px 12px #4933212b;background:#f4f4f4}
+.dd-side{gap:10px}
+.dd-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dd-lb{font-size:13px;font-weight:900;color:#513c2c;margin-right:2px}
+.dd-pal{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.dd-pal button{aspect-ratio:1;min-height:28px;border:2px solid #654c38;border-radius:5px;cursor:pointer;padding:0}
+.dd-pal button[aria-pressed=true]{outline:3px solid #b26c2a;outline-offset:2px;transform:scale(1.08)}
+.dd-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.dd-st{min-height:1.4em;margin:0;font-size:13px;font-weight:800;color:#3c594e}.dd-st.bad{color:#a23a2a}
+.dd-side .ticket-download{min-height:44px;padding:6px 12px;border:2px solid #294438;border-radius:6px;background:#3c594e;color:#fff4dc;box-shadow:0 2px 0 #294438;font:900 15px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}.dd-side .ticket-download:disabled{opacity:.6;cursor:wait}
+.dd-wall{padding:12px 16px 18px}
+.dd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;margin-top:10px}
+.dd-fig{margin:0;padding:10px 10px 8px;background:#fff9eb;border:2px solid #8c6a45;border-radius:4px;box-shadow:0 0 0 3px #c8a96f,3px 4px 0 3px #5a4234;text-align:center}
+.dd-fig canvas{width:100%;height:auto;aspect-ratio:1;display:block;image-rendering:pixelated;background:#f4f4f4}
+.dd-fig figcaption{margin-top:6px;font-size:12px;line-height:1.35;color:#513c2c;display:flex;flex-direction:column}
+.dd-fig figcaption span{color:#86705a}
+@media(max-width:760px){.dd{padding:0}.dd .dd-sheet{height:100%;max-height:100%;border-radius:0}}
+@media(max-width:640px){.dd-draw{grid-template-columns:1fr}.dd-cvwrap{position:static}.dd-pal button{min-height:30px}}
 .ticket[hidden]{display:none}
 .ticket{position:absolute;inset:0;z-index:13;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.78);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .ticket-sheet{width:min(920px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
@@ -399,7 +426,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden;
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -740,6 +767,7 @@ ticketName.addEventListener('input',()=>{if(ticketDraft){ticketDraft.name=ticket
 $('ticket-new').onclick=()=>{if(!ticket.hidden){ticketDraft=makeTicket(true);renderTicket()}};
 $('ticket-download').onclick=downloadTicket;
 
+%%DOODLE%%
 /* ---------- 展品 ---------- */
 /* 生活館衣櫃＝網站「👗 穿搭大衣櫃」的每日穿搭（ChatGPT 每天搭一套）。
    資料由 fifth_wheel_data 匯出到網站的 outfits/of.json：[{id,d,no,img,t,sub,occ,note,colors:[{n,h,x}],items:[{c,cl,b,n,v,u}],...}]，新的在前 */
@@ -874,8 +902,8 @@ const ACT={
   bench(){say('sys',['扶手椅上放著一本參觀者留言簿。','最後一頁寫著：「下次還要來！」'])},
   maptable(){openGuide()},
   /* 創作工坊 */
-  easel(){say('sys',['畫架上是一幅還沒畫完的風景畫。','署名的地方只寫了一個「C」。'])},
-  gallery(){link(['像素畫廊裡掛著粉絲畫的伍輪。'],'看粉絲專區','#fans')},
+  easel(){say('sys',['畫架上夾著一張畫滿小方格的白紙，旁邊放著 16 色的顏料。','牌子上寫著：「🎨 像素塗鴉板——歡迎留下你的作品！」'],{choices:[['來畫一張',()=>DD.open('draw')],['看觀眾創作牆',()=>DD.open('wall')],['先不用',null]]})},
+  gallery(){say('sys',['這面是「觀眾創作牆」，掛著來館訪客畫的像素畫。','每一幅都是館員看過才掛上來的。'],{choices:[['欣賞創作牆',()=>DD.open('wall')],['我也要畫一張',()=>DD.open('draw')],['看粉絲二創',()=>openSite('#fanart')],['先不用',null]]})},
   trophy2(){link(['年度作品展，每一幅都是觀眾投票選出來的。'],'看年度回顧','#wrapped')},
   palette(){say('sys',['色票牆上排著好多顏色，每一格都寫了名字。','最上面兩格是「珞珞深靛藍」和「諾琳酒紅」。'])},
   drawdesk(){say('sys',['繪圖桌上散著好幾張草稿。','其中一張畫的是這間博物館。'])},
@@ -1184,7 +1212,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(DD.isOpen()){DD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape')closeDlg();
@@ -1240,7 +1268,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading}
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
