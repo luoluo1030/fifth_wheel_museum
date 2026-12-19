@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""重建 index.html（兩層樓、房間制的博物館）。
+介面素材（對話框、成就圖示、特效）與展品資料沿用 classic/index.html 內嵌的 ASSETS、DATA；
+房間圖與角色圖在 img/rooms、img/spr（由 prep.py 從 Canva 原圖產生），
+房間資料在 tools/museum2/rooms.json、sprites.json。
+用法：python3 tools/museum2/build.py"""
+import json, os, re
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
+cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
+def const(name):
+    i = cls.index('const %s=' % name); j = cls.index('\n', i)
+    return json.loads(cls[i + len(name) + 7:j].rstrip(';'))
+DATA, ASSETS = const('DATA'), const('ASSETS')
+tpl = open(os.path.join(HERE, 'museum2.html'), encoding='utf-8').read()
+used = set(re.findall(r"'((?:ui|fx)_[A-Za-z0-9_]+)'", tpl)) | {'ui_dialog_9s', 'ui_nameplate_9s', 'ui_next_arrow', 'ui_face_frame', 'fx_notes'}
+used |= {k for k in ASSETS if k.startswith('ui_achv_')}
+A = {k: v for k, v in ASSETS.items() if k in used}
+dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+rooms = json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))
+spr = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
+out = tpl.replace('%%DATA%%', dump(DATA)).replace('%%ASSETS%%', dump(A)).replace('%%ROOMS%%', dump(rooms)).replace('%%SPR%%', dump(spr))
+open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
+print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))

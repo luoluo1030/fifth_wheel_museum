@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>伍輪奇物博物館</title>
+<style>
+:root{color-scheme:light;--ink:#1b1410;--bg:#fff8ea;--card:#fff;--soft:#6b5d52}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
+h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
+.sub{margin:2px 0 14px;color:var(--soft)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.quick a,.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink);font:700 14px "Noto Sans TC",sans-serif;text-decoration:none;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.stage{position:relative;border:3px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--ink);overflow:hidden;background:#363534;aspect-ratio:3/2;touch-action:manipulation}
+@media (max-width:760px){.stage{aspect-ratio:1/1}.hint{top:44px;left:10px;transform:none}}
+#cv{display:block;width:100%;height:100%;cursor:pointer}
+.floor{position:absolute;left:10px;top:10px;background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:2px 10px;font-weight:900;font-size:13px;pointer-events:none}
+.hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px;pointer-events:none;white-space:nowrap}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900}
+.fade{position:absolute;inset:0;background:#1b1410;opacity:0;pointer-events:none;transition:opacity .22s}
+.fade.on{opacity:1}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(27,20,16,.82);color:#fff3e3;border-radius:14px;padding:8px 22px;font-weight:900;font-size:clamp(18px,3vw,26px);text-align:center;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.banner small{display:block;font-size:13px;font-weight:700;opacity:.8}
+.banner.on{opacity:1}
+.mini{position:absolute;right:10px;top:10px;display:flex;gap:6px;pointer-events:none}
+.mini canvas{width:66px;height:74px;image-rendering:auto}
+.dlg{position:absolute;left:8px;right:8px;bottom:8px;min-height:120px;border:24px solid transparent;border-image:var(--dlg) 32 fill / 24px stretch;image-rendering:pixelated;padding:0 4px 0 120px;cursor:pointer}
+.dlg[hidden]{display:none}
+.dlg.nf{padding-left:4px}.dlg.nf .face{display:none}
+.dlg .face{position:absolute;left:-6px;top:-8px;width:104px;height:104px}
+.dlg .nm{display:inline-block;height:32px;line-height:16px;padding:0 4px;border:16px solid transparent;border-image:var(--np) 32 fill / 16px stretch;font-weight:900;font-size:14px;color:#FFF3E3;margin:-4px 0 2px;white-space:nowrap}
+.dlg .nm span{display:inline-block;transform:translateY(-8px)}
+.dlg .tx{font-size:17px;min-height:2.6em;white-space:pre-line}
+.dlg .nx{position:absolute;right:-8px;bottom:-10px;width:24px;height:24px;background:var(--nx) 0 0/48px 24px;animation:nx .6s steps(2) infinite}
+.dlg .ch{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.dlg .ch button{min-height:38px}
+@keyframes nx{to{background-position:-48px 0}}
+.pp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:520px;margin:6px 0 2px}
+.pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
+.pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
+.it{display:block;height:72px;margin:4px 0}
+.toast{position:absolute;right:10px;top:92px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
+.toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
+.toast.on{opacity:1}
+.pad{display:none;justify-content:space-between;align-items:center;margin-top:14px;user-select:none;-webkit-user-select:none;touch-action:none}
+.joy{position:relative;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#fff 0 40%,#f3e6cf 41%);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);touch-action:none}
+.joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#e98a5f;border:3px solid var(--ink);pointer-events:none}
+.ab{position:relative;width:96px;height:96px;border:0;background:transparent;padding:0;touch-action:none}
+.ab canvas{width:96px;height:96px;display:block;image-rendering:pixelated}
+@media (pointer:coarse),(max-width:760px){.pad{display:flex}}
+@media (max-width:600px){.dlg{min-height:100px;padding-left:82px;border-width:18px}.dlg .face{width:78px;height:78px;left:-8px;top:-6px}.dlg .tx{font-size:15px}.mini canvas{width:50px;height:56px}.toast{top:76px}}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--soft)}
+.note{margin-top:22px;padding:14px 16px;border:2px dashed var(--ink);border-radius:12px;background:#fff3c4;font-size:14px}
+.note b{display:block;margin-bottom:4px}
+.note a{color:inherit}
+kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
+@media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}}
+body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1100px;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>伍輪奇物博物館</h1>
+  <p class="sub">兩層樓、十四個展間。走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳的復古電梯通往 2F。</p>
+  <nav class="quick" aria-label="快速入口（不用走路）" id="quick"></nav>
+  <div class="stage" id="stage">
+    <canvas id="cv" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
+    <div class="load" id="load">博物館開門中…</div>
+    <div class="floor" id="floor">1F 博物館大廳</div>
+    <div class="mini" aria-hidden="true"><canvas id="mm2" width="132" height="148"></canvas><canvas id="mm1" width="132" height="148"></canvas></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="banner" id="banner"></div>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="fade" id="fade"></div>
+    <div class="dlg" id="dlg" hidden role="dialog" aria-live="polite"><canvas class="face" id="face" width="208" height="208"></canvas><span class="nm" id="dnm"><span></span></span><div class="tx" id="dtx"></div><div class="ch" id="dch"></div><i class="nx" id="dnx"></i></div>
+  </div>
+  <div class="pad" id="pad">
+    <div class="joy" id="joy" role="application" aria-label="搖桿：按住往任何方向拖"><i></i></div>
+    <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
+  </div>
+  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
+  <div class="note"><b>試玩版</b>1F 九間、2F 六間（最後面三間是預留空房）。展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
+</div>
+<script>
+const DATA=%%DATA%%;
+const ASSETS=%%ASSETS%%;
+const ROOMS=%%ROOMS%%;
+/* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
+const taipeiHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date())%24;
+const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=19?2:3};
+let PERIOD=periodNow();
+for(const r of Object.values(ROOMS)){r.img0=r.img;r.img=PERIOD?r.img0.replace('.webp',`_${PERIOD}.webp`):r.img0}
+const SPR=%%SPR%%;
+(async()=>{
+'use strict';
+const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
+if(EMB){document.body.classList.add('emb');const post=()=>parent.postMessage({fw:'museum-h',h:document.documentElement.scrollHeight},'*');new ResizeObserver(post).observe(document.body);addEventListener('load',post);post()}
+const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r},'*');return true}return false};
+const SITE='https://luoluo1030.github.io/fifth_wheel_v2/';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COARSE=matchMedia('(pointer:coarse)').matches;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());
+const HOUR=+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date());
+const W=1500,H=1000,MW=375,MH=250,MK=4;
+/* ---------- 素材 ---------- */
+const IMG={},PIC={};
+const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+const pic=src=>PIC[src]||(PIC[src]=loadImg(src));
+const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
+const SP={};// SP[name]=[img,...]
+async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
+await Promise.all([pic(ROOMS.lobby.img),loadSpr('c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
+['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items'].forEach(loadSpr);
+$('load').remove();
+for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
+function sprFoot(g,name,f,x,y,k=1){const a=IMG[name];if(!a)return;const c=f%a.cols,r=Math.floor(f/a.cols),w=a.fw*k,h=a.fh*k;g.drawImage(a.img,c*a.fw,r*a.fh,a.fw,a.fh,x-w/2,y-h,w,h)}
+function spr(g,name,f,x,y){const a=IMG[name];if(!a)return;const fw=a.fw,fh=a.fh,k=a.s||1,c=f%a.cols,r=Math.floor(f/a.cols);g.drawImage(a.img,c*fw,r*fh,fw,fh,x,y,fw/k,fh/k)}
+const paintTo=(canvas,name,f)=>{if(!canvas.dataset.k){canvas.width*=4;canvas.height*=4;canvas.dataset.k=4}
+  const g=canvas.getContext('2d');g.setTransform(4,0,0,4,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,canvas.width,canvas.height);spr(g,name,f,0,0)};
+/* ---------- 存檔 ---------- */
+const KEY='fw-museum-v2';
+const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
+const NEED=10;
+const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0});
+let SV=fresh();
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===2)SV={...SV,...o}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
+/* ---------- 資料 ---------- */
+const GAMES=[...(DATA.G||[]),...(DATA.G2||[])].filter(g=>g&&g.n);
+const GN={};GAMES.forEach(g=>GN[g.id]=g.n);
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const pickDay=(arr,key)=>arr.length?arr[hash(today+key)%arr.length]:null;
+const pickRnd=arr=>arr&&arr.length?arr[Math.floor(Math.random()*arr.length)]:null;
+const hrs=g=>g&&g.h?Math.round(g.h/60):0;
+const RV=(DATA.RV||[]).filter(r=>GN[r.id]);
+const TOP=[...GAMES].filter(g=>g.h).sort((a,b)=>b.h-a.h);
+const UNPLAYED=GAMES.filter(g=>!g.h);
+/* ---------- 房間與可走範圍 ---------- */
+function decode(s){const m=new Uint8Array(MW*MH);let i=0,v=0;for(const n of s.split(',').map(Number)){if(v)m.fill(1,i,i+n);i+=n;v^=1}return m}
+for(const r of Object.values(ROOMS))r.M=decode(r.mask);
+let RID='lobby',R=ROOMS.lobby,BG=null;
+const free=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return false;return R.M[Math.floor(y/MK)*MW+Math.floor(x/MK)]===1};
+const RAD=9;
+const okAt=(x,y,r=RAD)=>free(x,y)&&free(x-r,y)&&free(x+r,y)&&free(x,y-r*.5)&&free(x,y+r*.5);
+const canStand=(x,y)=>okAt(x,y,RAD*.6);
+const CS=12,GW=Math.ceil(W/CS),GH=Math.ceil(H/CS);let GRID=new Uint8Array(GW*GH);
+let COMP=new Int32Array(GW*GH);
+function buildGrid(){GRID=new Uint8Array(GW*GH);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)GRID[j*GW+i]=okAt(i*CS+CS/2,j*CS+CS/2,7)?1:0;
+  // 連通區塊：找路時只往同一塊走
+  COMP=new Int32Array(GW*GH);let c=0;for(let k=0;k<GW*GH;k++){if(!GRID[k]||COMP[k])continue;c++;const st=[k];COMP[k]=c;while(st.length){const q=st.pop(),i=q%GW,j=(q/GW)|0;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const nk=nj*GW+ni;if(GRID[nk]&&!COMP[nk]){COMP[nk]=c;st.push(nk)}}}}}
+const cellOf=(x,y)=>[Math.floor(x/CS),Math.floor(y/CS)];
+function nearestCell(x,y,comp){const [ci,cj]=cellOf(x,y);let best=null,bd=1e9;for(let r=0;r<60;r++){for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){if(Math.max(Math.abs(di),Math.abs(dj))!==r)continue;const i=ci+di,j=cj+dj;if(i>=0&&j>=0&&i<GW&&j<GH&&GRID[j*GW+i]&&(!comp||COMP[j*GW+i]===comp)){const d=di*di+dj*dj;if(d<bd){bd=d;best=[i,j]}}}if(best&&r*r>bd)break}return best}
+const nearestPt=(x,y)=>{if(okAt(x,y))return [x,y];const c=nearestCell(x,y);return c?[c[0]*CS+CS/2,c[1]*CS+CS/2]:null};
+const los=(x0,y0,x1,y1)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/3);for(let k=1;k<=n;k++){const t=k/n;if(!canStand(x0+(x1-x0)*t,y0+(y1-y0)*t))return false}return true};
+function findPath(x0,y0,x1,y1){
+  if(los(x0,y0,x1,y1))return [[x1,y1]];
+  const s=nearestCell(x0,y0);if(!s)return null;const g=nearestCell(x1,y1,COMP[s[1]*GW+s[0]]);if(!g)return null;
+  const S=s[1]*GW+s[0],G=g[1]*GW+g[0];const cost=new Float32Array(GW*GH).fill(Infinity),prev=new Int32Array(GW*GH).fill(-1),done=new Uint8Array(GW*GH);cost[S]=0;
+  const hp=[];const push=(f,k)=>{hp.push([f,k]);let i=hp.length-1;while(i){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}};
+  const pop=()=>{const top=hp[0],last=hp.pop();if(hp.length){hp[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<hp.length&&hp[l][0]<hp[m][0])m=l;if(r<hp.length&&hp[r][0]<hp[m][0])m=r;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];i=m}}return top};
+  const h=k=>Math.hypot(k%GW-g[0],Math.floor(k/GW)-g[1]);push(0,S);
+  while(hp.length){const [,k]=pop();if(done[k])continue;done[k]=1;if(k===G)break;
+    const i=k%GW,j=Math.floor(k/GW);for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const nk=nj*GW+ni;if(!GRID[nk]||done[nk])continue;if(di&&dj&&(!GRID[j*GW+ni]||!GRID[nj*GW+i]))continue;
+      const c=cost[k]+(di&&dj?1.414:1);if(c<cost[nk]){cost[nk]=c;prev[nk]=k;push(c+h(nk),nk)}}}
+  if(prev[G]<0&&G!==S)return null;
+  const pts=[];for(let k=G;k!==S&&k>=0;k=prev[k])pts.unshift([(k%GW)*CS+CS/2,Math.floor(k/GW)*CS+CS/2]);
+  if(canStand(x1,y1)&&Math.hypot(pts.length?pts[pts.length-1][0]-x1:0,pts.length?pts[pts.length-1][1]-y1:0)<CS*1.5)pts.push([x1,y1]);
+  const out=[];let cx0=x0,cy0=y0,i=0;while(i<pts.length){let j=pts.length-1;while(j>i&&!los(cx0,cy0,pts[j][0],pts[j][1]))j--;out.push(pts[j]);[cx0,cy0]=pts[j];i=j+1}
+  return out}
+/* ---------- 角色 ---------- */
+const DIX={down:0,left:1,right:2,up:3};
+const NAME={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'參觀者',guest2:'參觀者',guest3:'參觀者',visitor:'你',staff:'館員'};
+const LOGIN={cc:'kitoseshiria',plum:'plumulq'};
+const CK=.5,PK=.36;// 角色、寵物的縮放
+function mkActor(kind,x,y,dir,o={}){return {kind,x,y,dir,path:[],moving:false,walkT:0,speed:o.speed||230,...o}}
+const P=mkActor('visitor',0,0,'up');
+let NPC=[];
+function dirOf(dx,dy){return Math.abs(dx)>Math.abs(dy)*1.1?(dx>0?'right':'left'):(dy>0?'down':'up')}
+function stepActor(a,dt){
+  let vx=0,vy=0;
+  let mag=1;
+  if(a===P&&!busy()&&!fading){if(JOY){vx=JOY[0];vy=JOY[1];mag=Math.max(.35,Math.hypot(vx,vy))}else if(held.size){if(held.has('left'))vx-=1;if(held.has('right'))vx+=1;if(held.has('up'))vy-=1;if(held.has('down'))vy+=1}if(vx||vy){a.path=[];pendingAct=null}}
+  if(!vx&&!vy&&a.path.length){const [tx,ty]=a.path[0];const dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy);if(d<4){a.x=tx;a.y=ty;a.path.shift();if(!a.path.length&&a===P)arrived();return idle(a)}vx=dx/d;vy=dy/d}
+  if(!vx&&!vy)return idle(a);
+  const n=Math.hypot(vx,vy);vx/=n;vy/=n;const sp=a.speed*(a.flee?1.8:1)*mag*dt;
+  let nx=a.x+vx*sp,ny=a.y+vy*sp,moved=false;
+  // 一步可能有好幾 px：沿路每 2px 都要站得住，才不會跳過窄縫卡進角落
+  const go=(x,y)=>{const n=Math.max(1,Math.ceil(Math.hypot(x-a.x,y-a.y)/2));for(let k=1;k<=n;k++)if(!canStand(a.x+(x-a.x)*k/n,a.y+(y-a.y)*k/n))return false;return true};
+  if(go(nx,ny)){a.x=nx;a.y=ny;moved=true}else if(Math.abs(vx)>.3&&go(nx,a.y)){a.x=nx;moved=true}else if(Math.abs(vy)>.3&&go(a.x,ny)){a.y=ny;moved=true}
+  if(!moved){const sg=a.slide||1;for(const r of [.35,.7,1.05,1.4].flatMap(v=>[v*sg,-v*sg])){const c=Math.cos(r),s=Math.sin(r),ux=vx*c-vy*s,uy=vx*s+vy*c;if(go(a.x+ux*sp,a.y+uy*sp)){a.x+=ux*sp;a.y+=uy*sp;moved=true;a.slide=Math.sign(r);break}}}else a.slide=0;
+  // 萬一還是卡在站不住的地方：拉回最近的走道
+  if(!moved&&a===P&&!canStand(a.x,a.y)){const q=nearestPt(a.x,a.y);if(q){a.x=q[0];a.y=q[1];moved=true}}
+  a.dir=dirOf(vx,vy);
+  if(!moved){if(a.path.length){const g=a.path[a.path.length-1];a.path=[];if(a===P&&!a.retry){a.retry=1;const p=findPath(a.x,a.y,g[0],g[1]);if(p){a.path=p;return}}if(a===P)pendingAct=null}return idle(a)}
+  a.retry=0;a.moving=true;a.walkT+=dt*1000;
+  if(a===P&&!RM&&IMG.fx_dust){a.dust=(a.dust||0)+sp;if(a.dust>70){a.dust=0;fx.push({n:'fx_dust',x:a.x,y:a.y,t0:performance.now(),len:3,dur:120,k:1.6})}}}
+function idle(a){a.moving=false;a.walkT=0}
+let pendingAct=null;
+function arrived(){if(pendingAct){const f=pendingAct;pendingAct=null;f()}}
+function walkTo(x,y,then){const p=findPath(P.x,P.y,x,y);if(!p){toast('走不過去');return}P.path=p;pendingAct=then||null;if(!p.length)arrived()}
+function approach(t,act){const ax=t.ax??t.x,ay=t.ay??t.y;const fin=()=>{P.dir=dirOf(t.x-P.x,(t.fy??t.y)-P.y);act()};
+  if(Math.hypot(P.x-ax,P.y-ay)<16||(near(t)&&Math.hypot(P.x-t.x,P.y-(t.fy??t.y))<(t.r||80)))return fin();
+  walkTo(ax,ay,fin)}
+/* ---------- 對話 ---------- */
+const dlg=$('dlg');let Q=[],typing=null,full='',cur=null;
+function say(who,lines,opt={}){const arr=lines.map((l,i)=>({who,l,choices:i===lines.length-1?opt.choices:null,extra:i===0?opt.extra:null}));Q.push(...arr);if(dlg.hidden)nextLine()}
+function drawFace(who){const fr=SP['c_'+who];const g=$('face').getContext('2d');g.clearRect(0,0,208,208);if(!fr||!fr[0])return false;const im=fr[0];
+  g.fillStyle='#fff3c4';g.fillRect(8,8,192,192);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const s=Math.min(im.width,im.height*.5);g.drawImage(im,(im.width-s)/2,4,s,s,14,18,180,180);
+  if(IMG.ui_face_frame){g.imageSmoothingEnabled=false;g.drawImage(IMG.ui_face_frame.img,0,0,IMG.ui_face_frame.fw,IMG.ui_face_frame.fh,0,0,208,208)}return true}
+function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}cur=it;dlg.hidden=false;held.clear();JOY=null;if(!pendingAct)P.path=[];
+  const hasFace=NAME[it.who]&&it.who!=='staff'&&drawFace(it.who);dlg.classList.toggle('nf',!hasFace);
+  $('dnm').firstChild.textContent=NAME[it.who]||(it.who==='sys'?'告示':it.who);
+  $('dch').innerHTML='';$('dnx').hidden=true;full=it.l;const tx=$('dtx');
+  const fin=()=>{if(it.extra)tx.appendChild(it.extra);if(it.choices){it.choices.forEach(([lab,fn],j)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=lab;b.onclick=e=>{e.stopPropagation();closeDlg();fn&&fn()};$('dch').appendChild(b);if(j===0)setTimeout(()=>b.focus(),0)})}else $('dnx').hidden=false};
+  if(RM){tx.textContent=full;fin()}else{let i=0;tx.textContent='';clearInterval(typing);typing=setInterval(()=>{i+=2;tx.textContent=full.slice(0,i);if(i>=full.length){clearInterval(typing);typing=null;fin()}},26)}
+  cur.fin=fin}
+function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
+dlg.addEventListener('click',advance);
+const busy=()=>!dlg.hidden;
+const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
+/* ---------- 提示、印章、成就 ---------- */
+let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
+const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper'};
+function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
+  if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
+const stampImg=()=>SP.i_items&&SP.i_items[3]?{src:sprSrc('i_items',3)}:null;
+function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();
+  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,stampImg()),700);
+  if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
+  if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
+  renderQuick()}
+function openSite(r){if(goSite(r))return;const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+const go=(lab,r)=>[lab+(EMB?'':'（新分頁）'),()=>openSite(r)];
+const link=(lines,lab,r,who='sys')=>say(who,lines,{choices:[go(lab,r),['先不用',null]]});
+/* ---------- 特效 ---------- */
+const fx=[];
+function burst(n,x,y,k=3){if(RM||!IMG[n])return;for(let i=0;i<k;i++)fx.push({n,x:x+Math.random()*30-15,y,vy:-.6-Math.random()*.4,t0:performance.now()+i*140,len:IMG[n].frames,dur:150,life:900,k:2.2})}
+/* ---------- 展品 ---------- */
+function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
+function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
+const gameLine=g=>g?`《${g.n}》${hrs(g)?`，館長已遊玩 ${hrs(g)} 小時`:'，典藏等級「買了還沒玩」'}`:'……標籤掉了，看不出是哪一片。';
+function elevator(){if(RID==='lobby')say('sys',['黃銅柵欄門叮的一聲拉開了。要上 2F 嗎？'],{choices:[['上 2F 電梯廊廳',()=>ride('hall2','elev2')],['不搭了',null]]});
+  else say('sys',['電梯在等你。要回 1F 嗎？'],{choices:[['下 1F 博物館大廳',()=>ride('lobby','elev')],['不搭了',null]]})}
+function chest(){
+  if(SV.chest)return say('sys',['寶箱已經打開了，裡面空空的。','鑰匙在你身上。藏書閣有一個書櫃，好像特別在意這把鑰匙。']);
+  if(SV.st.length<NEED)return say('sys',['一個很重的寶箱，上了鎖。',`鎖頭上有 ${NEED} 個小凹槽，像是要用護照上的印章來開。（目前 ${SV.st.length}/${NEED}）`]);
+  SV.chest=1;save();const h=R.hot.find(x=>x.id==='chest');if(h)burst('fx_sparkle',h.x,h.y-20,5);
+  say('sys',['喀嚓一聲，寶箱打開了！','裡面放著一把舊舊的銅鑰匙，上面刻著「藏書閣」。'],{extra:itemImg(1)})}
+function secret(){
+  if(!SV.chest)return say('sys',['這個書櫃開了一條縫，可是怎麼推都推不動。','縫裡有一個鑰匙孔。大廳的寶箱裡，說不定有鑰匙？']);
+  const first=!SV.secret;SV.secret=1;save();ach('彩蛋獵人');
+  const top=TOP.slice(0,3).map((g,i)=>`${i+1}. 《${g.n}》 ${hrs(g)} 小時`).join('\n');const u=pickRnd(UNPLAYED);
+  say('sys',[first?'鑰匙一轉，書櫃慢慢往後滑開……是伍輪的秘密收藏室！':'你又溜進了秘密收藏室。','牆上掛著「館長玩最久」排行榜：\n'+(top||'（還沒有紀錄）'),u?`角落有一大箱「買了還沒玩」，最上面那片是《${u.n}》。\n箱子上貼著：「總有一天會玩」。`:'角落的箱子空了，真難得。'],
+    {choices:[go('看完整遊戲收藏','#games'),['悄悄離開',null]]})}
+const PL=[['（參觀者正盯著展品，看得很入迷。）'],['「聽說實驗室裡在研究糞作，有人玩到精神崩潰……」'],['「我是來看諾琳的，聽說她今天在音樂館。」'],['「館長外套上的徽章好多喔。」'],['「大廳的寶箱要蓋滿章才打得開耶。」'],['「中庭那棵樹是真的耶，還有錦鯉！」'],['「二樓最後面那三間還在施工，好想知道會放什麼。」']];
+const ACT={
+  /* 大廳 */
+  elev:elevator,elev2:elevator,
+  exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
+  desk(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})},
+  chest,
+  notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
+  cal(){link(['牆上的月曆圈了好幾個日子。','旁邊寫著：「直播日！」「歌回！」「不要再買遊戲！」（最後一個被劃掉了）'],'看這週的直播表','#schedule')},
+  /* 中庭 */
+  well(){link(['許願池底下閃著好多枚硬幣。','池邊立著小牌子：「想看什麼遊戲、想聽什麼歌，都可以來許願。」'],'去許願','#wishform')},
+  tree(){say('sys',['中庭的大樹一路長到二樓的天井。','樹皮上刻著好幾個名字，最上面兩個是「珞珞」和「諾琳」。'])},
+  pond(){say('sys',['錦鯉在池子裡慢慢游。','牌子上寫著：「請勿把糞作丟進池子」。'])},
+  /* 遊戲館 */
+  shelf(){const g=pickRnd(GAMES);link(['卡匣牆上塞滿了遊戲。你隨手抽出一片：',gameLine(g)],'看全部遊戲收藏','#games')},
+  tv(){const g=pickDay(TOP.length?TOP:GAMES,'tv');say('sys',['老電視正在播今天的推薦：',gameLine(g)])},
+  trophy(){link(['白金獎盃閃閃發亮。','底座刻著：「獻給每一款真的破關的遊戲」。'],'看破關紀錄','#games-done')},
+  badges(){say('sys',['成就勳章牆，掛的是參觀者解鎖的成就。',`你目前解鎖了 ${SV.ach.length} 個：`+(SV.ach.length?'\n'+SV.ach.join('、'):'\n（還沒有，多逛逛吧）')])},
+  vhs(){link(['一整排手寫標籤的錄影帶：「爆笑」「翻車」「名場面」。'],'看精華片段','#clips')},
+  bean(){say('sys',['綠沙發軟到一坐下就陷進去了。','旁邊有一支手把，電量還剩一格。'])},
+  /* 音樂館 */
+  stage(){ach('月下知音');link(['小舞台上的麥克風還留著一點溫度。','歌單板上寫著諾琳唱過的歌。'],'看歌單','#songs')},
+  vinyl(){link(['黑膠牆上整整齊齊排著唱片。','每一張都是伍輪自己收的。'],'看黑膠收藏','#vinyl')},
+  phono(){link(['留聲機的唱針輕輕落下，傳出沙沙的聲音。'],'聽伍輪的歌單','#spotify')},
+  mbox(){const q=(DATA.RQ||[])[0];link(['點唱機轉了幾圈。',q?`點歌池目前最熱門的是〈${q.t}〉${q.a?'／'+q.a:''}。`:'點歌池現在空空的。'],'去點歌','#songform')},
+  /* 珍品館 */
+  gacha(){const g=pickRnd(GAMES);link(['你投了一枚伍輪代幣，扭蛋喀啦喀啦掉下來。','裡面是：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
+  cabinet(){say('sys',['玻璃櫃裡站著一排小公仔。','名牌上寫：「伍輪手作，請勿觸摸」。'])},
+  cards(){say('sys',['展示台上排著伍輪自製的集換卡。','每一張的插畫都是館員畫的，背面寫著「非賣品」。'])},
+  wish(){link(['許願櫃上貼滿了便利貼。','「下次歌回唱這首！」「拜託玩這款！」'],'看投票','#vote')},
+  /* 小夥伴起居室 */
+  cattree(){link(['貓窩裡睡著一隻貓，肚子一起一伏。','窩邊黏著一撮橘色的毛。'],'認識伍輪的小夥伴','#pets')},
+  fish(){say('sys',['大魚缸裡的小魚游來游去。','水草後面躲著一隻特別害羞的，跟豆包好像。'])},
+  lotus(){say('sys',['紫藤垂在蓮花池上，小瀑布嘩啦嘩啦地流。','池邊的小牌子：「請勿撈魚，館長會哭」。'])},
+  terra(){say('sys',['造景箱裡有一隻守宮，正盯著你看。','牠眨了一下眼睛。'])},
+  beds(){say('sys',['柯基在地毯上睡得四腳朝天。','旁邊的寵物床上都寫著名字，豆包的那張特別扁。'])},
+  bowls(){say('sys',['下午茶桌上擺著兩杯紅茶，還有一碟小餅乾。','桌腳旁的飯碗擦得很乾淨，值日表寫著：「今天是珞珞餵。」'])},
+  /* 影音館 */
+  screen(){link(['放映幕上正在重播直播的精華片段。'],'看精華片段','#clips')},
+  posters(){link(['電影海報牆，其實全是伍輪的年度回顧。'],'看年度回顧','#wrapped')},
+  projector(){link(['老電視閃了幾下，畫面角落亮著「LIVE」。'],'看直播頁','#live')},
+  vhs2(){link(['錄影帶櫃塞得滿滿的，標籤是手寫的：「爆笑」「翻車」「名場面」。'],'看精華片段','#clips')},
+  popcorn(){say('sys',['爆米花車還熱熱的，香到不行。','牌子上寫：「館長專用，偷吃要繳一場直播」。'])},
+  seats(){say('sys',['紅絨座椅坐起來很舒服。','扶手上有幾根貓毛。'])},
+  /* 生活館 */
+  closet(){say('sys',['衣櫃裡掛著直播時穿過的衣服。','每一件都貼了日期標籤。'])},
+  perfume(){say('sys',['香氛架上排著一瓶瓶小香水。','有一瓶的標籤寫著「下雨天的博物館」。'])},
+  desk2(){const g=pickDay(GAMES,'g'),r=pickDay(RV,'r');say('sys',[`點心櫃上夾著今天的菜單，背面是館藏目錄（${today}）`,[g?`🎮 館藏：《${g.n}》`:'',r?`🏆 鑑定：《${GN[r.id]}》糞作指數 ${r.f*2}/10（${r.who}）`:''].filter(Boolean).join('\n')||'今天的目錄是空白的。'])},
+  kitchen(){say('sys',['壁爐上的鍋子咕嘟咕嘟冒著煙。','旁邊的杯子上寫著「館長專用」。'])},
+  sofa(){say('sys',['沙發軟綿綿的，抱枕上繡著伍輪的標誌。','桌上的茶還是熱的，好像有人剛離開。'])},
+  window(){link(['窗外下著小雨。','窗台上貼著伍輪成員的介紹。'],'認識伍輪','#crew')},
+  /* 旅途館 */
+  map(){say('sys',['冒險地圖上插滿了圖釘。','每一根都是伍輪一起去過的地方。'])},
+  tickets(){link(['票根照片牆。最新的一張是下一場直播的「入場券」。'],'看直播表','#schedule')},
+  luggage(){say('sys',['行李箱上貼滿了貼紙。','把手上掛著一個小吊牌：「下一站：？？？」'])},
+  globe(){say('sys',['你轉了一下地球儀。','停下來的地方，貼著一張寫著「想去」的便利貼。'])},
+  souv(){say('sys',['伴手禮櫃裡擺著各地的小東西。','最中間是一盒還沒拆的鳳梨酥。'])},
+  tea(){say('sys',['旅行計畫桌上攤著一本旅遊書和地圖。','書籤夾著的那一頁寫著：「下次直播去哪裡玩？」'])},
+  /* 2F 電梯廊廳 */
+  portraits(){link(['牆上掛著館員的肖像畫。'],'看成員介紹','#crew')},
+  rail(){say('sys',['你靠著欄杆往下看。','中庭的大樹就在眼前，樹梢都快碰到天花板了。'])},
+  bench(){say('sys',['扶手椅上放著一本參觀者留言簿。','最後一頁寫著：「下次還要來！」'])},
+  maptable(){say('sys',['玻璃桌面下壓著整座博物館的平面圖。','二樓後面三間只畫了虛線，旁邊寫著「施工中」。'])},
+  /* 創作工坊 */
+  easel(){say('sys',['畫架上是一幅還沒畫完的風景畫。','署名的地方只寫了一個「C」。'])},
+  gallery(){link(['像素畫廊裡掛著粉絲畫的伍輪。'],'看粉絲專區','#fans')},
+  trophy2(){link(['年度作品展，每一幅都是觀眾投票選出來的。'],'看年度回顧','#wrapped')},
+  palette(){say('sys',['色票牆上排著好多顏色，每一格都寫了名字。','最上面兩格是「珞珞橘」和「諾琳紫」。'])},
+  drawdesk(){say('sys',['繪圖桌上散著好幾張草稿。','其中一張畫的是這間博物館。'])},
+  mailbox(){link(['投稿寶箱，投進去的信館長都會看。'],'寫信給伍輪','#ask')},
+  /* 實驗室 */
+  bench_lab(){ach('精神抗性');const r=pickRnd(RV);link(['工作台上放著糞作鑑定報告。',r?`《${GN[r.id]}》糞作指數 ${r.f*2}/10\n鑑定人 ${r.who}：「${r.s}」`:'報告還是空白的。'],'去糞作研究所','#kuso')},
+  server(){say('sys',['機房的燈一閃一閃。','螢幕上寫著：「網站運作正常，館長請去睡覺」。'])},
+  mixer(){link(['混音台的推桿停在直播用的位置。'],'看直播頁','#live')},
+  coffee(){say('sys',['貓咪咖啡機「喵～」了一聲，滴出一杯咖啡。','杯子上寫著：「熬夜研究糞作專用」。'])},
+  globe2(){say('sys',['你轉了一下地球儀。','上面插著好幾面小旗子，都是觀眾留言來自的地方。'])},
+  flasks(){say('sys',['生態玻璃缸裡長著小小的苔蘚森林。','標籤寫著「精神抗性實驗（第 87 號）」。'])},
+  chalk(){say('sys',['數據看板上的折線一路往上。','標題寫著：「買遊戲速度 ＞ 破關速度」。'])},
+  lost(){say('sys',['公告欄上釘著失物招領：一支手把、一頂毛帽、半包零食。','還有一張紙條：「豆包的玩具，請還給豆包」。'])},
+  /* 藏書閣 */
+  books(){const g=pickRnd(GAMES);say('sys',['書牆上的書，其實全是遊戲攻略本。','你抽出一本：'+(g?`《${g.n} 完全攻略》`:'封面掉了。')])},
+  secret,
+  armchair(){say('sys',['閱讀椅旁邊的小燈還亮著。','扶手上夾著一張書籤：「讀到這裡」。'])},
+  tablets(){link(['閱覽桌上攤著一本粉絲留言簿，翻開的那頁畫滿了愛心。'],'看粉絲專區','#fans')},
+  nook(){say('sys',['地墊閱讀角堆著大抱枕和一疊漫畫。','最上面那本的書籤，夾在最後一頁的前一頁。'])},
+  scrolls(){link(['年鑑書架上收著每一年的紀錄。'],'看年度回顧','#wrapped')},
+  /* 街機廳 */
+  arcade(){ach('精神抗性');const g=pickRnd(GAMES);link(['街機螢幕閃著「INSERT COIN」。','今天的機台是：'+gameLine(g)],'去糞作研究所','#kuso')},
+  claw(){const g=pickRnd(GAMES);say('sys',['你投了一枚代幣，占卜機的燈閃了閃……',Math.random()<.35&&g?`吐出一張籤：「今日宜玩《${g.n}》」。`:'吐出一張籤：「今日宜早睡」。'])},
+  booth(){say('sys',['大頭貼機的簾子半開著。','牆上貼滿了照片，有好幾張是珞珞和諾琳在做鬼臉。'])},
+  gumball(){const g=pickRnd(GAMES);link(['你轉了一下扭蛋糖果機，滾出一顆糖。','糖紙上印著：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
+  prize(){say('staff',['這裡可以用印章換獎品喔。',`你有 ${SV.st.length} 個章、${SV.ach.length} 個成就。`],{extra:passport()})},
+  score(){link(['排行榜第一名的名字是「珞珞」，第二名是「諾琳」。','第三名被貼紙擋住了。'],'去每月投票','#vote')},
+  /* 空房 */
+  empty(){say('sys',['這間還在施工中。','地上貼著膠帶，寫著「未來的展間」。'])},
+};
+const GL=[['歡迎來到伍輪奇物博物館！這裡有兩層樓、十四個展間。','走到發光的門口就能去隔壁展間，每間第一次進去都會蓋章。',`蓋滿 ${NEED} 個章，大廳的寶箱就打得開了。左後方的電梯可以上 2F。`],['我們買遊戲的速度，永遠比破關的速度快。'],['中庭那棵樹是我們最得意的展品。……不是遊戲喔。'],['聽說凌晨的博物館會有奇怪的聲音……應該是諾琳在練歌。'],['2F 後面那三間還在想要放什麼。你有想法嗎？']];
+function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;say('luoluo',first?GL[0]:pickRnd(GL.slice(1)))}
+const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
+const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
+  plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
+const LIVE={};
+function talkNpc(a){const n=a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);
+  if(n==='luoluo')return talkLuoluo();
+  if(n==='noreen')return say('noreen',pickRnd(NL));
+  if(LOGIN[n]&&LIVE[n])return say(n,['我現在正在直播中！','要不要過來看看？'],{choices:[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]});
+  if(GLINES[n])return say(n,pickRnd(GLINES[n]));
+  say(n,pickRnd(PL))}
+async function checkLive(){for(const n of Object.keys(LOGIN)){try{const r=await fetch('https://decapi.me/twitch/uptime/'+LOGIN[n],{cache:'no-store'});const t=(await r.text()).trim();LIVE[n]=r.ok&&!/offline|not found|error/i.test(t)&&/\d/.test(t)}catch(e){LIVE[n]=false}}}
+checkLive();setInterval(checkLive,120000);
+setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;
+  for(const r of Object.values(ROOMS))r.img=p?r.img0.replace('.webp',`_${p}.webp`):r.img0;
+  for(const k in IM)delete IM[k];FADED.clear();const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i})},60000);
+const PETLINE=['牠瞇起眼睛，發出呼嚕聲。','牠把頭往你手上蹭了蹭。','牠翻了個身，露出肚子……但你知道那是陷阱。','牠看了你一眼，又繼續睡。'];
+function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎官');burst('fx_heart',a.x,a.y-50,3);a.react=performance.now()+1800;a.path=[];
+  if(a.shy){a.react=performance.now()+2500;say('sys',['豆包整隻僵住了。','你輕輕摸了一下……牠沒有逃！','（豆包用一種「好吧就這一次」的眼神看著你）']);ach('豆包捕手');return}
+  say('sys',[`你摸了摸${a.pname}。`,pickRnd(PETLINE)])}
+/* ---------- 互動目標 ---------- */
+const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
+function actorTargets(){return NPC.map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
+const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
+function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);const f=ACT[actId(t)];f&&f()}
+function doorTargets(){return Object.entries(R.doors).map(([d,o])=>({door:d,x:o.x,y:o.y,ax:o.x,ay:o.y,r:40,lab:`往 ${ROOMS[o.to].name}`}))}
+function nearestTarget(){let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
+function interact(){if(busy()){advance();return}if(fading)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
+/* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
+let fading=false,entryDoor=null,TR=null;
+const OPP={N:'S',S:'N',W:'E',E:'W'};
+const EX=[698,318],SX=[-693,318];
+for(const r of Object.values(ROOMS)){r.ox=r.col*EX[0]+r.row*SX[0];r.oy=r.col*EX[1]+r.row*SX[1]}
+const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
+const IM={};const getIm=r=>IM[r.img]||(pic(r.img).then(i=>IM[r.img]=i),null);
+// 四周房間：縮小再放大＝模糊
+const BLUR=new Map();function blurOf(im){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=100;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,150,100);BLUR.set(im,c)}return c}
+// 目前房間：西、北牆照常，前方矮牆淡化
+const FADED=new Map();
+function fadedOf(r,im){const key=im.src+'|'+r.quad.join();let c=FADED.get(key);if(c)return c;
+  c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0);
+  const [,rt,f,l]=r.quad;const p=new Path2D();p.moveTo(l[0],l[1]-6);p.lineTo(rt[0],rt[1]-6);p.lineTo(W+10,rt[1]-6);p.lineTo(W+10,H+10);p.lineTo(-10,H+10);p.lineTo(-10,l[1]-6);p.closePath();
+  p.moveTo(l[0]+14,l[1]-6);p.lineTo(f[0],f[1]-22);p.lineTo(rt[0]-14,rt[1]-6);p.closePath();
+  g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.72)';g.fill(p,'evenodd');
+  if(FADED.size>6)FADED.delete(FADED.keys().next().value);FADED.set(key,c);return c}
+async function enter(rid,x,y,dir){
+  const im=await pic(ROOMS[rid].img);RID=rid;R=ROOMS[rid];buildGrid();BG=im;IM[R.img]=im;
+  const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.dir=dir||'up';pendingAct=null;
+  spawnNpc();visit(rid);camSnap=true;
+  setTimeout(()=>Object.values(ROOMS).forEach(r=>{if(r.floor===R.floor||r===ROOMS.atrium)getIm(r)}),300)}
+function spawnNpc(){NPC=R.npc.map(n=>mkActor(n.id,n.x,n.y,n.dir,{home:[n.x,n.y],speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}));
+  for(const pt of R.pets){const a=mkActor('pet',pt.x,pt.y,'down',{pet:1,pname:pt.name,spr:pt.spr,home:[pt.x,pt.y],speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}}
+function visit(rid){if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini()}
+// 電梯（換樓層）才用淡出淡入
+async function travel(rid,place){if(fading)return;fading=true;closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
+  await new Promise(r=>setTimeout(r,RM?0:260));await place();
+  $('fade').classList.remove('on');banner(R.name,`${R.floor}F`+(R.reserved?'・施工中':''));
+  setTimeout(()=>{fading=false},RM?0:220)}
+function useDoor(d){const o=R.doors[d];if(!o||TR)return;const A=R,B=ROOMS[o.to],back=B.doors[OPP[d]];
+  const sx=back?back.sx:B.center[0],sy=back?back.sy:B.center[1];
+  const fx0=A.ox+P.x-B.ox,fy0=A.oy+P.y-B.oy;// 目前位置換成新房間的座標
+  closeDlg();held.clear();pendingAct=null;
+  RID=o.to;R=B;buildGrid();BG=IM[B.img]||null;pic(B.img).then(i=>{IM[B.img]=i;if(R===B)BG=i});
+  P.path=[];P.x=fx0;P.y=fy0;P.dir=dirOf(sx-fx0,sy-fy0);
+  TR={A,t0:performance.now(),dur:RM?1:620,f:[fx0,fy0],to:[sx,sy]};spawnNpc();entryDoor=OPP[d];
+  setTimeout(()=>{visit(B===R?RID:RID);if(!R.reserved||1)banner(R.name,`${R.floor}F`)},RM?0:350)}
+function ride(rid,hid){travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
+function stepTR(dt){if(!TR)return;const k=Math.min(1,(performance.now()-TR.t0)/TR.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  P.x=TR.f[0]+(TR.to[0]-TR.f[0])*e;P.y=TR.f[1]+(TR.to[1]-TR.f[1])*e;P.moving=true;P.walkT+=dt*1000;
+  if(k>=1){TR=null;P.moving=false;P.walkT=0}}
+// 剛走進來的那扇門要先離開一點距離才會再觸發
+function checkDoors(){if(fading||TR||busy())return;let hit=null,hd=1e9;for(const [d,o] of Object.entries(R.doors)){const dd=Math.hypot(P.x-o.x,P.y-o.y);
+    if(d===entryDoor){if(dd>70)entryDoor=null;continue}if(dd<34&&dd<hd){hd=dd;hit=d}}
+  if(hit&&(P.moving||P.path.length||JOY||held.size))useDoor(hit)}
+/* ---------- NPC 行為 ---------- */
+function wander(a,t){if(a.fixed||busy()||(a.react&&t<a.react))return;
+  if(a.shy){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<150){a.flee=1;const ang=Math.atan2(a.y-P.y,a.x-P.x);const tx=a.x+Math.cos(ang)*90,ty=a.y+Math.sin(ang)*90;if(okAt(tx,ty)&&los(a.x,a.y,tx,ty)){a.path=[[tx,ty]];return}}else a.flee=0}
+  if(a.path.length)return;if(!a.next)a.next=t+2500+Math.random()*4000;if(t<a.next)return;a.next=0;
+  for(let k=0;k<12;k++){const x=a.home[0]+(Math.random()-.5)*260,y=a.home[1]+(Math.random()-.5)*160;if(okAt(x,y)&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
+/* ---------- 鏡頭 ---------- */
+let VW=W,VH=H,camX=0,camY=0,scale=1,dpr=1,camSnap=true,narrow=false;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  narrow=r.width<760;VW=narrow?940:1720;scale=cv.width/VW;VH=cv.height/scale;camSnap=true}
+new ResizeObserver(resize).observe(stage);resize();
+function updCam(dt){let tx,ty;
+  if(narrow){tx=R.ox+Math.max(140,Math.min(W-140,P.x))-VW/2;ty=R.oy+Math.max(200,Math.min(H-120,P.y-70))-VH/2}
+  else{tx=R.ox+W/2-VW/2;ty=R.oy+H*.54-VH/2}
+  const k=camSnap?1:1-Math.exp(-dt*(TR?5.5:7));camSnap=false;camX+=(tx-camX)*k;camY+=(ty-camY)*k}
+/* ---------- 場景動態 ---------- */
+const FXS={};const rnd=s=>{let h=s*9301+49297;return()=>(h=(h*9301+49297)%233280)/233280};
+function fxState(i,f){const k=RID+i;if(!FXS[k]){const r=rnd(i+7+RID.length);FXS[k]={r,parts:[],seed:r()*1000}}return FXS[k]}
+// 只把葉子（綠色，或 c:'p' 的紫色花）切出來晃，背景不動
+function swayCut(f,S){if(S.cut!==undefined&&S.cutBG===BG)return S.cut;S.cutBG=BG;S.cut=null;
+  const [x0,y0,x1,y1]=f.r,w=x1-x0,h=y1-y0;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(BG,x0,y0,w,h,0,0,w,h);
+  let d;try{d=g.getImageData(0,0,w,h)}catch(e){return null}const a=d.data;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4,r=a[k],gg=a[k+1],b=a[k+2];let on=f.c==='p'?(b>gg+12&&r>gg):(gg>r+6&&gg>b+4);
+    if(on&&f.e){const ex=(x0+i-f.e[0])/f.e[2],ey=(y0+j-f.e[1])/f.e[3];if(ex*ex+ey*ey>1)on=false}if(!on)a[k+3]=0}
+  g.putImageData(d,0,0);return S.cut=c}
+const TVP=[['#2b6cb0','#68d391','#f6e05e'],['#1a202c','#e53e3e','#f6ad55'],['#553c9a','#ed64a6','#90cdf4'],['#22543d','#9ae6b4','#fefcbf'],['#742a2a','#fbd38d','#fff']];
+function drawFX(t,dt){if(RM)return;const L=R.fx||[];
+  L.forEach((f,i)=>{const S=fxState(i,f);
+  switch(f.t){
+  case 'anim':{/* 使用者的 GIF 動畫：橫排影格，依時段換調光版 */const src=f.src+(PERIOD?'_'+PERIOD:'')+'.webp';const im=IMG[src];if(im===undefined){IMG[src]=null;pic(src).then(i=>{IMG[src]=i||0})}
+    if(im){const k=Math.floor(t/f.ms)%f.n;cx.drawImage(im,k*f.w,0,f.w,f.h,f.x,f.y,f.w,f.h)}break}
+  case 'sway':{const [x0,y0]=f.r;const cut=swayCut(f,S);if(!cut)break;const s=Math.sin(t/1300+S.seed)*f.a+Math.sin(t/530+S.seed)*f.a*.25;cx.save();
+    cx.translate(0,f.py);cx.transform(1,0,f.py<=y0+5?-s:s,1,0,0);cx.translate(0,-f.py);cx.drawImage(cut,x0,y0);cx.restore();break}
+  case 'koi':{cx.save();cx.beginPath();cx.ellipse(f.x,f.y,f.rx,f.ry,0,0,Math.PI*2);cx.clip();
+    for(let n=0;n<f.n;n++){const sp=.00025+n*.00007,ph=t*sp*(n%2?-1:1)+n*1.7,rr=.45+.4*((n*.37)%1);const x=f.x+Math.cos(ph)*f.rx*rr,y=f.y+Math.sin(ph)*f.ry*rr;const dx=-Math.sin(ph)*f.rx*(n%2?-1:1),dy=Math.cos(ph)*f.ry*(n%2?-1:1);const a=Math.atan2(dy,dx);
+      cx.save();cx.translate(x,y);cx.rotate(a);cx.globalAlpha=.85;cx.fillStyle=n%3===1?'#fff7ec':'#ff7a2e';cx.beginPath();cx.ellipse(0,0,11,4.5,0,0,Math.PI*2);cx.fill();
+      const w=Math.sin(t/140+n)*3;cx.beginPath();cx.moveTo(-9,0);cx.lineTo(-17,-4+w);cx.lineTo(-17,4+w);cx.closePath();cx.fill();if(n%3!==1){cx.fillStyle='#fff7ec';cx.fillRect(1,-2,4,3)}cx.restore()}
+    cx.restore();break}
+  case 'tv':case 'arcade':case 'film':case 'scope':{const pp=f.poly||[[f.r[0],f.r[1]],[f.r[2],f.r[1]],[f.r[2],f.r[3]],[f.r[0],f.r[3]]];const xs=pp.map(q=>q[0]),ys=pp.map(q=>q[1]);const x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys),w=x1-x0,h=y1-y0;
+    const sp=new Path2D();pp.forEach(([x,y],i)=>i?sp.lineTo(x,y):sp.moveTo(x,y));sp.closePath();cx.save();cx.clip(sp);
+    if(f.t==='tv'){const sc=Math.floor((t/2600)+(f.s||0)*2)%TVP.length,p=TVP[sc];cx.globalAlpha=.88;cx.fillStyle=p[0];cx.fillRect(x0,y0,w,h);cx.fillStyle=p[1];cx.fillRect(x0,y0+h*.62,w,h*.38);
+      const bx=x0+((t/18)%(w+20))-10;cx.fillStyle=p[2];cx.fillRect(bx,y0+h*.45,8,8);cx.fillRect(x0+w*.7,y0+h*.18,6,6);cx.globalAlpha=.12;cx.fillStyle='#000';for(let y=y0;y<y1;y+=3)cx.fillRect(x0,y,w,1);
+      if((t%2600)<120){cx.globalAlpha=.8;cx.fillStyle='#fff';cx.fillRect(x0,y0,w,h)}}
+    else if(f.t==='arcade'){const c=['#ff4d6d','#4dd2ff','#ffe14d','#7cff6b','#c77dff'];cx.globalAlpha=.85;cx.fillStyle='#0b1020';cx.fillRect(x0,y0,w,h);
+      const k=Math.floor(t/180+(f.s||0)*5);for(let j=0;j<5;j++)for(let i=0;i<4;i++)if((k+i*3+j*5)%7<3){cx.fillStyle=c[(i+j+k)%5];cx.fillRect(x0+3+i*w/4,y0+3+j*h/5,w/4-3,h/5-3)}}
+    else if(f.t==='film'){const fl=.12+.08*Math.sin(t/60)+.05*Math.sin(t/23);cx.globalAlpha=fl;cx.fillStyle='#fff6d8';cx.fillRect(x0,y0,w,h);
+      cx.globalAlpha=.22;cx.fillStyle='#3a2a20';const sx=x0+((t/40)%(w+80))-40;cx.beginPath();cx.ellipse(sx,y0+h*.6,18,26,0,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(sx,y0+h*.35,11,0,Math.PI*2);cx.fill();
+      cx.globalAlpha=.25;cx.fillStyle='#fff';for(let k=0;k<6;k++)cx.fillRect(x0+S.r()*w,y0+S.r()*h,1.5,1.5)}
+    else{cx.globalAlpha=.9;cx.fillStyle='#062b12';cx.fillRect(x0,y0,w,h);cx.strokeStyle='#5dff8a';cx.lineWidth=2;cx.beginPath();for(let x=0;x<=w;x+=2){const y=y0+h/2+Math.sin(x/5+t/(160+(f.s||0)*60))*h*.28*Math.sin(t/900+(f.s||0));x?cx.lineTo(x0+x,y):cx.moveTo(x0,y)}cx.stroke()}
+    // 映像管的弧面：邊緣暗一點、左上一道反光
+    cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.lineJoin='round';cx.strokeStyle='rgba(0,0,0,.35)';cx.lineWidth=Math.max(3,w*.08);cx.stroke(sp);
+    if(f.t!=='film'){const g=cx.createLinearGradient(x0,y0,x0+w*.6,y0+h*.6);g.addColorStop(0,'rgba(255,255,255,.28)');g.addColorStop(.5,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(x0,y0,w,h)}
+    cx.restore();break}
+  case 'leds':{const [x0,y0,x1,y1]=f.r;const c=['#5dff8a','#4dd2ff','#ffb84d'];for(let j=0;j<8;j++)for(let i=0;i<4;i++){const on=Math.sin(t/(130+((i*7+j*3)%9)*40)+i*j)>.2;if(!on)continue;cx.fillStyle=c[(i+j)%3];cx.globalAlpha=.9;cx.fillRect(x0+8+i*(x1-x0-16)/4,y0+6+j*(y1-y0-12)/8,4,3)}cx.globalAlpha=1;break}
+  case 'glow':{const r=f.r*(1+.06*Math.sin(t/170+S.seed)+.04*Math.sin(t/47+S.seed));const g=cx.createRadialGradient(f.x,f.y,0,f.x,f.y,r);const c=f.c||'255,214,140';g.addColorStop(0,`rgba(${c},.42)`);g.addColorStop(1,`rgba(${c},0)`);
+    cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=g;cx.fillRect(f.x-r,f.y-r,r*2,r*2);cx.restore();break}
+  case 'steam':case 'bubbles':case 'notes':case 'motes':case 'rain':case 'twinkle':{
+    const P2=S.parts;const max={steam:10,bubbles:6,notes:3,motes:18,rain:26,twinkle:f.n||8}[f.t];
+    if(P2.length<max&&S.r()<({steam:.08,bubbles:.06,notes:.012,motes:.1,rain:.9,twinkle:.3})[f.t]){
+      if(f.t==='steam')P2.push({x:f.x+(S.r()-.5)*10,y:f.y,vx:(S.r()-.5)*6,vy:-22-S.r()*10,life:2.2,a:0});
+      else if(f.t==='bubbles')P2.push({x:f.x+(S.r()-.5)*(f.w||20),y:f.y,vx:0,vy:-14-S.r()*8,life:1.4,a:0,r:1.5+S.r()*2});
+      else if(f.t==='notes')P2.push({x:f.x,y:f.y,vx:8+S.r()*14,vy:-26,life:2.6,a:0,f:Math.floor(S.r()*4)});
+      else if(f.t==='motes'){const [x0,y0,x1,y1]=f.r;P2.push({x:x0+S.r()*(x1-x0),y:y0+S.r()*(y1-y0),vx:(S.r()-.5)*6,vy:-3-S.r()*4,life:4+S.r()*3,a:0})}
+      else if(f.t==='rain'){const [x0,y0,x1]=f.r;P2.push({x:x0+S.r()*(x1-x0),y:y0,vx:-30,vy:260,life:2,a:0})}
+      else{const [x0,y0,x1,y1]=f.r;let x,y;if(f.edge){const e=S.r()*2*((x1-x0)+(y1-y0));x=e<x1-x0?x0+e:e<2*(x1-x0)?x0+e-(x1-x0):S.r()<.5?x0:x1;y=e<x1-x0?y0:e<2*(x1-x0)?y1:y0+S.r()*(y1-y0)}else{x=x0+S.r()*(x1-x0);y=y0+S.r()*(y1-y0)}P2.push({x,y,vx:0,vy:0,life:.6+S.r()*1.2,a:0})}}
+    cx.save();
+    if(f.t==='rain'){cx.beginPath();cx.rect(...f.r.slice(0,2),f.r[2]-f.r[0],f.r[3]-f.r[1]);cx.clip()}
+    for(let k=P2.length-1;k>=0;k--){const q=P2[k];q.a+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.a>q.life||(f.t==='rain'&&q.y>f.r[3])){P2.splice(k,1);continue}const u=q.a/q.life,al=Math.sin(u*Math.PI);
+      if(f.t==='steam'){cx.globalAlpha=al*.35;cx.fillStyle=`rgb(${f.c||'255,255,255'})`;cx.beginPath();cx.arc(q.x+Math.sin(q.a*3)*4,q.y,5+u*10,0,Math.PI*2);cx.fill()}
+      else if(f.t==='bubbles'){cx.globalAlpha=al*.8;cx.strokeStyle='#e8fbff';cx.lineWidth=1.2;cx.beginPath();cx.arc(q.x+Math.sin(q.a*6)*2,q.y,q.r,0,Math.PI*2);cx.stroke()}
+      else if(f.t==='notes'){cx.globalAlpha=al;if(IMG.fx_notes)sprFoot(cx,'fx_notes',q.f%IMG.fx_notes.frames,q.x+Math.sin(q.a*3)*8,q.y,1.6);else{cx.fillStyle='#fff3e3';cx.font='bold 22px serif';cx.fillText('♪',q.x,q.y)}}
+      else if(f.t==='motes'){cx.globalAlpha=al*.55;cx.fillStyle='#fff3c4';cx.fillRect(q.x,q.y,2.5,2.5)}
+      else if(f.t==='rain'){cx.globalAlpha=.45;cx.strokeStyle='#dbeafe';cx.lineWidth=1.3;cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x-3,q.y+12);cx.stroke()}
+      else{cx.globalAlpha=al;const g=cx.createRadialGradient(q.x,q.y,0,q.x,q.y,7);g.addColorStop(0,'rgba(255,248,200,1)');g.addColorStop(1,'rgba(255,220,120,0)');cx.fillStyle=g;cx.fillRect(q.x-7,q.y-7,14,14)}}
+    cx.restore();break}
+  case 'shimmer':{const [x0,y0,x1,y1]=f.r,w=x1-x0,h=y1-y0;const p=((t/(f.k==='water'?2200:3800))+S.seed)%1.4-.2;cx.save();cx.beginPath();if(f.e)cx.ellipse(f.e[0],f.e[1],f.e[2],f.e[3],0,0,Math.PI*2);else cx.rect(x0,y0,w,h);cx.clip();cx.globalCompositeOperation='lighter';
+    const gx=x0+p*w;const g=cx.createLinearGradient(gx-40,y0,gx+40,y1);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(x0,y0,w,h);cx.restore();break}
+  }});cx.globalAlpha=1}
+/* ---------- 繪製 ---------- */
+function drawActor(a,t){
+  cx.fillStyle='rgba(27,20,16,.25)';cx.beginPath();cx.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);cx.fill();
+  if(a.pet){const fr=SP[a.spr];if(!fr)return;let i=0,flip=false;
+    if(a.moving){i=1;flip=a.dir==='right'}else if(!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2)i=2;
+    const im=fr[i];if(!im)return;const w=im.width*PK,h=im.height*PK,bob=a.moving&&!RM?Math.abs(Math.sin(a.walkT/90))*4:0;
+    cx.save();cx.translate(a.x,a.y-bob);if(flip)cx.scale(-1,1);cx.drawImage(im,-w/2,-h+4,w,h);cx.restore();return}
+  const fr=SP['c_'+a.kind];if(!fr)return;const im=fr[DIX[a.dir]]||fr[0];if(!im)return;
+  const w=im.width*CK,h=im.height*CK;let bob=0,rot=0,sq=1;
+  if(!RM){if(a.moving){const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}else sq=1+Math.sin(t/500+a.x)*.012}
+  cx.save();cx.translate(a.x,a.y-bob);cx.rotate(rot);cx.scale(1,sq);cx.drawImage(im,-w/2,-h+6,w,h);cx.restore()}
+function drawOcc(o){cx.save();cx.beginPath();o.p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.clip();cx.globalAlpha=.75;cx.drawImage(BG,0,0,W,H);cx.restore()}
+const DARR={N:[1,-.55],W:[-1,-.55],E:[1,.55],S:[-1,.55]};
+function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n,vy=uy/n;const pulse=RM?0:Math.sin(t/300)*.5+.5;
+  cx.save();cx.translate(o.x,o.y);cx.globalAlpha=.4+.3*pulse;
+  const g=cx.createRadialGradient(0,0,4,0,0,46);g.addColorStop(0,'rgba(255,236,150,.95)');g.addColorStop(1,'rgba(255,236,150,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(0,0,48,24,0,0,Math.PI*2);cx.fill();
+  cx.globalAlpha=.85;cx.strokeStyle='#fff6d0';cx.lineWidth=6;cx.lineCap='round';cx.lineJoin='round';const off=8+pulse*6;
+  for(const k of [0,14]){const bx=vx*(off+k),by=vy*(off+k);cx.beginPath();cx.moveTo(bx-vx*10-vy*12,by-vy*10+vx*12);cx.lineTo(bx,by);cx.lineTo(bx-vx*10+vy*12,by-vy*10-vx*12);cx.stroke()}
+  cx.restore()}
+function drawNeighbors(){const fl=R.floor;const list=Object.values(ROOMS).filter(r=>r.floor===fl&&r!==R&&!(TR&&r===TR.A)).sort((a,b)=>(a.row+a.col)-(b.row+b.col));
+  const vd=fl===2&&ROOMS.atrium?{...ROOMS.atrium,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
+  for(const r of list){const im=IM[r.img]||getIm(r);if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im),r.ox,r.oy,W,H)}cx.globalAlpha=1}
+let tapMark=null,last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+  if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
+  if(TR)stepTR(dt);else stepActor(P,dt);for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
+  updCam(dt);
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#2b2826';cx.fillRect(0,0,cv.width,cv.height);
+  cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
+  drawNeighbors();
+  const k=TR?Math.min(1,(t-TR.t0)/TR.dur):1;
+  if(TR){const im=IM[TR.A.img];if(im){cx.globalAlpha=1-k;cx.drawImage(fadedOf(TR.A,im),TR.A.ox,TR.A.oy);cx.globalAlpha=1}}
+  cx.save();cx.translate(R.ox,R.oy);
+  if(TR){cx.globalAlpha=.5+.5*k}cx.drawImage(fadedOf(R,BG),0,0);cx.globalAlpha=1;
+  drawFX(t,dt);
+  if(!TR)for(const [d,o] of Object.entries(R.doors))drawDoor(d,o,t);
+  const ALL=[P,...NPC];const items=ALL.map(a=>({y:a.y,d:()=>drawActor(a,t)}));
+  for(const o of R.occ){const xs=o.p.map(p=>p[0]),ys=o.p.map(p=>p[1]);const b=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+    const behind=ALL.filter(a=>a.y<o.y&&a.x+40>b[0]&&a.x-40<b[2]&&a.y-160<b[3]);if(behind.length)items.push({y:Math.max(...behind.map(a=>a.y))+.01,d:()=>drawOcc(o)})}
+  items.sort((a,b)=>a.y-b.y).forEach(i=>i.d());
+  for(const a of NPC)if(LOGIN[a.kind]&&LIVE[a.kind]&&IMG.ui_live_badge){const lb=IMG.ui_live_badge,lf=RM?0:Math.floor(t/750)%2;cx.drawImage(lb.img,lf*lb.fw,0,lb.fw,lb.fh,a.x-40,a.y-200,80,40)}
+  for(let i=fx.length-1;i>=0;i--){const e=fx[i];const age=t-e.t0;if(age<0)continue;if(age>(e.life||e.len*e.dur)){fx.splice(i,1);continue}const f=Math.floor(age/e.dur)%e.len;
+    if(e.screen){sprFoot(cx,e.n,f,camX-R.ox+e.sx*VW,camY-R.oy+e.sy*VH+age/16*e.vy*3,3);continue}
+    sprFoot(cx,e.n,f,e.x,e.y+(e.vy?age/16*e.vy:0),e.k||2)}
+  const tg=!busy()&&!P.moving&&!fading&&!TR?nearestTarget():null;
+  if(tg&&!RM&&IMG.ui_bubble)sprFoot(cx,'ui_bubble',(tg.a&&!tg.a.pet?2:0)+Math.floor(t/400)%2,P.x,P.y-165,2.2);
+  if(!RM&&IMG.fx_sparkle){const sh=R.hot.find(h=>h.id==='chest'&&SV.st.length>=NEED&&!SV.chest||h.id==='secret'&&SV.chest&&!SV.secret);if(sh)sprFoot(cx,'fx_sparkle',Math.floor(t/140)%4,sh.x+10,sh.y,2.4)}
+  if(tapMark&&t-tapMark.t<700&&IMG.ui_tap_marker)sprFoot(cx,'ui_tap_marker',Math.floor((t-tapMark.t)/180)%2,tapMark.x-R.ox,tapMark.y-R.oy+20,2);
+  if(window.__dbg){cx.globalAlpha=.3;cx.fillStyle='#0f0';for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)if(GRID[j*GW+i])cx.fillRect(i*CS,j*CS,CS-1,CS-1);cx.globalAlpha=1}
+  cx.restore();
+  // 拖曳搖桿
+  if(DRAG&&DRAG.on){cx.setTransform(dpr,0,0,dpr,0,0);cx.globalAlpha=.35;cx.fillStyle='#fff';cx.beginPath();cx.arc(DRAG.sx,DRAG.sy,46,0,Math.PI*2);cx.fill();cx.globalAlpha=.75;cx.beginPath();cx.arc(DRAG.sx+(JOY?JOY[0]:0)*46,DRAG.sy+(JOY?JOY[1]:0)*46,20,0,Math.PI*2);cx.fill();cx.globalAlpha=1}
+  const hint=$('hint');const lab=tg?tg.lab:'';hint.hidden=!lab||busy();hint.textContent=lab?(lab+(COARSE?'（點 A）':'（空白鍵／點一下）')):'';
+  requestAnimationFrame(frame)}
+/* ---------- 小地圖 ---------- */
+function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d');g.clearRect(0,0,132,148);
+  g.fillStyle='rgba(27,20,16,.72)';g.beginPath();g.roundRect(0,0,132,148,14);g.fill();g.fillStyle='#fff3e3';g.font='900 18px "Noto Sans TC",sans-serif';g.textAlign='center';g.fillText(fl+'F',66,22);
+  for(const [k,r] of Object.entries(ROOMS)){if(r.floor!==fl)continue;const x=8+r.col*40,y=30+r.row*38;
+    g.fillStyle=k===RID?'#ffd34d':SV.st.includes(k)?'#e98a5f':SV.seen.includes(k)?'#a08d7a':'#5b4e45';g.fillRect(x,y,36,34);
+    if(SV.st.includes(k)&&k!==RID){g.fillStyle='#fff3e3';g.beginPath();g.arc(x+18,y+17,5,0,Math.PI*2);g.fill()}}
+  if(fl===1){g.fillStyle='#3b6b4a';g.fillRect(48,68,36,34)}else{g.strokeStyle='#8aa';g.setLineDash([3,3]);g.strokeRect(49,69,34,32);g.setLineDash([])}}}
+/* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
+const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+let JOY=null,DRAG=null;
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.quick,.note'))return;
+  if(KM[e.code]&&!busy()){held.add(KM[e.code]);e.preventDefault();return}
+  if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
+  if(e.code==='Escape')closeDlg()});
+addEventListener('keyup',e=>{if(KM[e.code])held.delete(KM[e.code])});
+addEventListener('blur',()=>{held.clear();JOY=null});
+const toWorld=e=>{const r=cv.getBoundingClientRect();return [camX+(e.clientX-r.left)/r.width*VW,camY+(e.clientY-r.top)/r.height*VH]};
+const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+function hitTarget(x,y){
+  for(const a of [...NPC].sort((p,q)=>q.y-p.y)){const h=a.pet?75:160,w=40;if(x>a.x-w&&x<a.x+w&&y>a.y-h&&y<a.y+12)return actorTargets().find(t=>t.a===a)}
+  for(const t of doorTargets()){if(Math.hypot(x-t.x,y-(t.y-20))<60||((t.door==='N'||t.door==='W')&&Math.abs(x-t.x)<70&&y<t.y&&y>t.y-230))return t}
+  let best=null,bd=1e9;for(const h of R.hot){const d=Math.hypot(x-h.x,y-h.y);if(d<(h.hit||60)&&d<bd){bd=d;best=h}}if(best)return best;
+  // 點到隔壁房間：走到那邊的門
+  if(!inPoly(R.quad,x,y))for(const t of doorTargets()){const B=ROOMS[R.doors[t.door].to];if(inPoly(B.quad,x+R.ox-B.ox,y+R.oy-B.oy))return t}
+  return null}
+function tap(e){if(busy()){advance();return}if(fading||TR)return;const [wx,wy]=toWorld(e);const x=wx-R.ox,y=wy-R.oy;tapMark={x:wx,y:wy,t:performance.now()};
+  const tg=hitTarget(x,y);if(tg){if(tg.door){walkTo(tg.ax,tg.ay,()=>useDoor(tg.door));return}approach(tg.a?{...tg,x:tg.a.x,y:tg.a.y,fy:tg.a.y}:tg,()=>doTarget(tg));return}
+  const p=nearestPt(x,y);if(p)walkTo(p[0],p[1])}
+// 在畫面上按住拖曳＝浮動搖桿；沒拖就當點一下
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();DRAG={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX-r.left,sy:e.clientY-r.top,on:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(DRAG&&DRAG.id===e.pointerId){const dx=e.clientX-DRAG.x,dy=e.clientY-DRAG.y,d=Math.hypot(dx,dy);
+    if(!DRAG.on&&d>14&&!busy()&&!fading){DRAG.on=true;P.path=[];pendingAct=null}if(DRAG.on){const m=Math.min(1,d/46);JOY=d?[dx/d*m,dy/d*m]:null}return}
+  if(e.pointerType==='mouse'){const [wx,wy]=toWorld(e);const tg=hitTarget(wx-R.ox,wy-R.oy);cv.title=tg?tg.lab:''}});
+const endDrag=e=>{if(!DRAG||DRAG.id!==e.pointerId)return;const was=DRAG.on;DRAG=null;if(was){JOY=null;return}if(e.type==='pointerup')tap(e)};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+// 手機下方的固定搖桿
+const joy=$('joy'),knob=joy.querySelector('i');let jid=null;
+const joyMove=e=>{const r=joy.getBoundingClientRect(),cx0=r.left+r.width/2,cy0=r.top+r.height/2;let dx=e.clientX-cx0,dy=e.clientY-cy0;const d=Math.hypot(dx,dy),R0=r.width/2-14;
+  if(d>R0){dx*=R0/d;dy*=R0/d}knob.style.transform=`translate(${dx}px,${dy}px)`;const m=Math.min(1,d/R0);JOY=d>6&&!busy()?[dx/Math.hypot(dx,dy)*m,dy/Math.hypot(dx,dy)*m]:null;if(JOY){P.path=[];pendingAct=null}};
+joy.addEventListener('pointerdown',e=>{e.preventDefault();jid=e.pointerId;joy.setPointerCapture(jid);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
+const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;JOY=null;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+if(IMG.ui_btn_a){const abc=$('abc');paintTo(abc,'ui_btn_a',0);const ab=$('abtn');ab.addEventListener('pointerdown',()=>paintTo(abc,'ui_btn_a',1));ab.addEventListener('pointerup',()=>paintTo(abc,'ui_btn_a',0));ab.addEventListener('pointerleave',()=>paintTo(abc,'ui_btn_a',0))}
+$('abtn').addEventListener('click',interact);
+$('reset').addEventListener('click',()=>{SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
+const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
+function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
+  $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
+$('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
+await enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+140,'up');renderQuick();
+banner('博物館大廳','1F');
+window.__fw={doorCheck(){const out=[];for(const [k,r] of Object.entries(ROOMS)){const keep=R;R=r;buildGrid();const starts=[['c',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy]),...r.hot.filter(h=>/elev/.test(h.id)).map(h=>['elev',h.ax,h.ay+30])];for(const [d,o] of Object.entries(r.doors))for(const [sn,sx,sy] of starts){const pth=findPath(sx,sy,o.x,o.y);const e=pth&&pth.length?pth[pth.length-1]:[sx,sy];const miss=Math.hypot(e[0]-o.x,e[1]-o.y);if(!pth||miss>30)out.push([k,'from',sn,'to',d,pth?'miss '+(miss|0):'NOPATH'])}R=keep;buildGrid()}return out},get TR(){return TR},setJoy:v=>{JOY=v},P,get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}};
+if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
+if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
