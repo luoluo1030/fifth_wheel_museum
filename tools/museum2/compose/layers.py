@@ -50,7 +50,7 @@ def flatten(base,Ls):
   B=base.astype(np.float32)
   for o in Ls: B=o['L'][...,:3]+B*(1-o['L'][...,3:]/255)
   return B
-BASE={'中庭天井':'Gemini_Generated_Image_f6b3dc8ef108ffb1.jpeg','音樂館':'Gemini_Generated_Image (3).jpeg','遊戲館':'Gemini_Generated_Image (1).jpeg','博物館大廳':'Gemini_Generated_Image (1).jpeg','小夥伴起居室':'白天.jpeg','生活館':'白天.jpeg','旅途館':'白天.jpeg','影音館':'Gemini_Generated_Image (1).jpeg','創作工坊':'白天版本.jpeg','實驗室':'白天版本.jpeg','藏書閣':'白天.jpeg','街機廳':'白天.jpeg','電梯廊廳':'白天.jpeg','預留空房 A（西北）':'房間空景 白天.jpeg','預留空房 B（北中）':'房間底圖 白天.jpeg','預留空房 C（東北）':'房間底圖 白天.jpeg'}
+BASE={'珍品館':'Gemini_Generated_Image.jpeg','中庭天井':'Gemini_Generated_Image_f6b3dc8ef108ffb1.jpeg','音樂館':'Gemini_Generated_Image (3).jpeg','遊戲館':'Gemini_Generated_Image (1).jpeg','博物館大廳':'Gemini_Generated_Image (1).jpeg','小夥伴起居室':'白天.jpeg','生活館':'白天.jpeg','旅途館':'白天.jpeg','影音館':'Gemini_Generated_Image (1).jpeg','創作工坊':'白天版本.jpeg','實驗室':'白天版本.jpeg','藏書閣':'白天.jpeg','街機廳':'白天.jpeg','電梯廊廳':'白天.jpeg','預留空房 A（西北）':'房間空景 白天.jpeg','預留空房 B（北中）':'房間底圖 白天.jpeg','預留空房 C（東北）':'房間底圖 白天.jpeg'}
 if __name__=='__main__':
   for room in (sys.argv[1:] or BASE):
     b=np.array(Image.open(G+room+'/'+BASE[room]).convert('RGB').resize((W,H),Image.LANCZOS))

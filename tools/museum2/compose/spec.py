@@ -52,6 +52,21 @@ SKIP_AUTO_ROOMS={'預留空房 A（西北）','預留空房 B（北中）','預�
 
 # 拆件擺放（掛畫、盆栽、燈等小東西）：(檔案, 第幾塊, 縮放, 左上角 x, y)；第幾塊＝locate.py 拆出來的編號
 PIECES={
+ '珍品館':[
+  ('珍品館/Gemini_Generated_Image (2).png',9,0.24,306,225),
+  ('珍品館/Gemini_Generated_Image (2).png',9,0.23,536,150),
+  ('珍品館/Gemini_Generated_Image (2).png',11,0.24,922,176),
+  ('珍品館/Gemini_Generated_Image (2).png',12,0.24,161,260),
+  ('珍品館/Gemini_Generated_Image (2).png',19,0.2,316,333),
+  ('珍品館/Gemini_Generated_Image (2).png',17,0.15,537,248),
+  ('珍品館/Gemini_Generated_Image (2).png',18,0.13,940,308),
+  ('珍品館/Gemini_Generated_Image (2).png',20,0.13,970,322),
+  ('珍品館/Gemini_Generated_Image (2).png',8,0.2,609,129),
+  ('珍品館/Gemini_Generated_Image (2).png',12,0.17,662,92),
+  ('珍品館/Gemini_Generated_Image (2).png',13,0.24,936,235),
+  ('珍品館/Gemini_Generated_Image (2).png',14,0.22,1138,324),
+  ('珍品館/Gemini_Generated_Image (2).png',16,0.23,759,232),
+ ],
  '街機廳':[
   ('街機廳/Gemini_Generated_Image_7da322af5875c681.png',2,0.2106,255,223),
   ('街機廳/Gemini_Generated_Image_7da322af5875c681.png',3,0.1971,218,266),

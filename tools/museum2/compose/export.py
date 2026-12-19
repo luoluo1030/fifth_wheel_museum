@@ -9,10 +9,11 @@ from layers import layers,G,W,H
 from foot import footprint
 import cv2,json
 OUT=sys.argv[1]; os.makedirs(OUT,exist_ok=True)
-TAG={'遊戲館':'game','音樂館':'music','中庭天井':'atrium','博物館大廳':'lobby','小夥伴起居室':'pets','生活館':'life','旅途館':'travel','影音館':'cinema','創作工坊':'studio','實驗室':'lab','藏書閣':'library','街機廳':'arcade','電梯廊廳':'hall2','預留空房 A（西北）':'e1','預留空房 B（北中）':'e2','預留空房 C（東北）':'e3'}
+TAG={'遊戲館':'game','音樂館':'music','中庭天井':'atrium','博物館大廳':'lobby','珍品館':'curio','小夥伴起居室':'pets','生活館':'life','旅途館':'travel','影音館':'cinema','創作工坊':'studio','實驗室':'lab','藏書閣':'library','街機廳':'arcade','電梯廊廳':'hall2','預留空房 A（西北）':'e1','預留空房 B（北中）':'e2','預留空房 C（東北）':'e3'}
 STD=['白天.jpeg','傍晚.jpeg','晚上.jpeg','凌晨.jpeg']
 # 白天、傍晚、晚上、凌晨（新四間的檔名沒標時段，依亮度和色調判斷）
-BASES={'中庭天井':['Gemini_Generated_Image_f6b3dc8ef108ffb1.jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (1).jpeg','Gemini_Generated_Image (2).jpeg'],
+BASES={'珍品館':['Gemini_Generated_Image.jpeg','Gemini_Generated_Image (2).jpeg','Gemini_Generated_Image (3).jpeg','Gemini_Generated_Image (1).jpeg'],
+'中庭天井':['Gemini_Generated_Image_f6b3dc8ef108ffb1.jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (1).jpeg','Gemini_Generated_Image (2).jpeg'],
 '音樂館':['Gemini_Generated_Image (3).jpeg','Gemini_Generated_Image (2).jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (1).jpeg'],
 '遊戲館':['Gemini_Generated_Image (1).jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (2).jpeg','Gemini_Generated_Image (3).jpeg'],
 '博物館大廳':['Gemini_Generated_Image (1).jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (2).jpeg','Gemini_Generated_Image (3).jpeg'],'影音館':['Gemini_Generated_Image (1).jpeg','Gemini_Generated_Image.jpeg','Gemini_Generated_Image (2).jpeg','Gemini_Generated_Image (3).jpeg'],

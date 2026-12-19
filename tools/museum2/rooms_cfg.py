@@ -48,11 +48,11 @@ ROOMS = {
         hot=[['stage', 1150, 590, '小舞台'], ['vinyl', 580, 190, '黑膠牆'], ['phono', 700, 420, '黑膠唱盤'],
              ['mbox', 765, 280, '點唱機']],
         npc=[['noreen', 960, 600, 'left']]),
-    'curio': dict(name='珍品館', img='r_curio', doors={'W': [420, 490]},
-        walk=[[[700, 360], [900, 420], [1250, 560], [1400, 630], [1220, 700], [1180, 640], [820, 560], [650, 470]]],   # 展示櫃前走道
-        block=[[[820, 520], [1060, 490], [1190, 640], [1180, 760], [960, 780], [820, 640]]],
-        hot=[['gacha', 230, 430, '扭蛋機'], ['cabinet', 1050, 300, '公仔展示櫃'], ['cards', 1000, 580, '卡牌展示台'],
-             ['wish', 1330, 360, '許願櫃']]),
+    'curio': dict(name='珍品館', img='r_curio', doors={'W': [445, 430]},
+        walk=[[[454, 586], [564, 493], [817, 636], [707, 729]]],   # 中央展示櫃下的地毯
+        block=[[[536, 471], [564, 436], [793, 457], [814, 614], [714, 657], [536, 600]]],   # 中央展示櫃
+        hot=[['cards', 190, 440, '卡牌展示櫃'], ['cabinet', 630, 340, '公仔展示櫃'], ['gacha', 735, 335, '扭蛋機'],
+             ['wish', 1270, 560, '許願櫃']]),
     'pets': dict(name='小夥伴起居室', img='r_pets', shrink=4, doors={'N': [1165, 480]},
         hot=[['terra', 740, 230, '守宮造景箱'], ['fish', 930, 300, '大魚缸'], ['lotus', 770, 620, '紫藤蓮花池'],
              ['cattree', 440, 575, '貓窩'], ['beds', 1100, 520, '狗狗地毯'], ['bowls', 300, 620, '下午茶桌']],
@@ -113,8 +113,9 @@ FX = {
              dict(t='glow', x=1040, y=255, r=45), dict(t='glow', x=735, y=230, r=75, c='255,220,120'), dict(t='motes', r=[300, 350, 1100, 700])],
     'music': [dict(t='notes', x=765, y=230), dict(t='notes', x=700, y=390, s=1), dict(t='glow', x=520, y=650, r=45),
               dict(t='glow', x=765, y=760, r=45), dict(t='glow', x=510, y=200, r=40), dict(t='glow', x=1150, y=560, r=90, c='255,210,240')],
-    'curio': [dict(t='glow', x=745, y=112, r=55), dict(t='glow', x=795, y=150, r=55), dict(t='shimmer', r=[862, 540, 1125, 690]),
-              dict(t='twinkle', r=[880, 150, 1250, 480], n=8)],
+    'curio': [dict(t='glow', x=330, y=255, r=45), dict(t='glow', x=556, y=178, r=45), dict(t='glow', x=945, y=205, r=45),
+              dict(t='twinkle', r=[545, 440, 810, 560], n=6), dict(t='twinkle', r=[840, 330, 1100, 470], n=6), dict(t='twinkle', r=[640, 210, 700, 330], n=4),
+              dict(t='motes', r=[300, 350, 1100, 700])],
     'pets': [dict(t='anim', src='img/fx/pets_tank_0', x=690, y=183, w=126, h=77, n=30, ms=100), dict(t='anim', src='img/fx/pets_tank_1', x=873, y=242, w=128, h=118, n=30, ms=100), dict(t='anim', src='img/fx/pets_tank_2', x=845, y=259, w=28, h=46, n=30, ms=100), dict(t='anim', src='img/fx/pets_tank_3', x=767, y=269, w=32, h=25, n=30, ms=100), dict(t='anim', src='img/fx/pets_pond_0', x=596, y=392, w=403, h=246, n=30, ms=100), dict(t='anim', src='img/fx/pets_pond_1', x=697, y=568, w=157, h=139, n=30, ms=100), dict(t='anim', src='img/fx/pets_pond_2', x=619, y=600, w=33, h=32, n=30, ms=100),
                dict(t='koi', x=770, y=640, rx=85, ry=30, n=3),
              dict(t='glow', x=185, y=530, r=55), dict(t='glow', x=1270, y=355, r=50), dict(t='glow', x=1010, y=230, r=45)],

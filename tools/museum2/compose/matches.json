@@ -5375,5 +5375,587 @@
 "ty": -232.88942284563703,
 "ok": false,
 "src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (1).png",
+"box": [
+293,
+40,
+624,
+851
+],
+"label": 1,
+"dil": 9,
+"inl": 37,
+"sc": 0.3852567163968345,
+"rot": -0.16011901663696063,
+"tx": 82.75592629913568,
+"ty": 257.9095826050411,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (1).png",
+"box": [
+1398,
+124,
+432,
+685
+],
+"label": 2,
+"dil": 9,
+"inl": 9,
+"sc": 0.3773718314232414,
+"rot": 0.16213455838899116,
+"tx": 546.8785004130559,
+"ty": 158.23832324041004,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (1).png",
+"box": [
+1831,
+254,
+201,
+455
+],
+"label": 3,
+"dil": 9,
+"inl": 16,
+"sc": 0.3749274163657342,
+"rot": -0.6980475927801416,
+"tx": 702.7200164845804,
+"ty": 196.08842416355702,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (1).png",
+"box": [
+190,
+937,
+942,
+741
+],
+"label": 4,
+"dil": 9,
+"inl": 31,
+"sc": 0.3798551714983215,
+"rot": 0.039724503834710136,
+"tx": 814.2164388397133,
+"ty": 299.50734466909546,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (1).png",
+"box": [
+1427,
+938,
+615,
+744
+],
+"label": 5,
+"dil": 9,
+"inl": 40,
+"sc": 0.37540764769101204,
+"rot": 0.2319358200786936,
+"tx": 1188.8569886089708,
+"ty": 402.8088436057743,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+67,
+85,
+510,
+537
+],
+"label": 1,
+"dil": 9,
+"inl": 3,
+"sc": 0.27825545877433244,
+"rot": -0.42841827573349234,
+"tx": 167.48635592112564,
+"ty": 162.78057904598816,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1210,
+105,
+287,
+580
+],
+"label": 2,
+"dil": 9,
+"inl": 2,
+"sc": 3.354242803915625,
+"rot": -94.98789343479362,
+"tx": -690.3914389370516,
+"ty": 914.5588888865532,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+630,
+109,
+460,
+580
+],
+"label": 3,
+"dil": 9,
+"inl": 5,
+"sc": 2.310066633495241e-19,
+"rot": 153.52673192181152,
+"tx": 1306.0340576171875,
+"ty": 585.07421875,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1917,
+108,
+328,
+434
+],
+"label": 4,
+"dil": 9,
+"inl": 2,
+"sc": 155.3788689495568,
+"rot": -138.7726774318014,
+"tx": 3856.3872131294415,
+"ty": 31482.218651819145,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1544,
+222,
+397,
+493
+],
+"label": 5,
+"dil": 9,
+"inl": 4,
+"sc": 0.2569312985748625,
+"rot": 0.058635044346655854,
+"tx": 1155.6019325705795,
+"ty": 225.2429288089423,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1984,
+647,
+198,
+272
+],
+"label": 6,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1226,
+695,
+243,
+400
+],
+"label": 7,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+880,
+701,
+195,
+267
+],
+"label": 8,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+137,
+717,
+202,
+272
+],
+"label": 9,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+373,
+717,
+201,
+271
+],
+"label": 10,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1735,
+717,
+198,
+272
+],
+"label": 11,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+608,
+767,
+240,
+335
+],
+"label": 12,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1510,
+819,
+225,
+381
+],
+"label": 13,
+"dil": 9,
+"inl": 3,
+"sc": 3.063649717270457,
+"rot": -139.06002716659367,
+"tx": 941.2065877112215,
+"ty": 1493.7039759136287,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1966,
+913,
+232,
+414
+],
+"label": 14,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+943,
+946,
+130,
+225
+],
+"label": 15,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+93,
+1020,
+325,
+649
+],
+"label": 16,
+"dil": 9,
+"inl": 3,
+"sc": 39.95051766970925,
+"rot": -65.57965397801186,
+"tx": -16273.64283202097,
+"ty": 4579.334118255945,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+789,
+1021,
+130,
+224
+],
+"label": 17,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1222,
+1026,
+141,
+225
+],
+"label": 18,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1778,
+1049,
+133,
+212
+],
+"label": 19,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1393,
+1118,
+134,
+209
+],
+"label": 20,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+427,
+1221,
+361,
+444
+],
+"label": 21,
+"dil": 9,
+"inl": 2,
+"sc": 4.091755828347598,
+"rot": 81.88971908952796,
+"tx": 2420.8425952227894,
+"ty": -565.948985646037,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+832,
+1317,
+244,
+346
+],
+"label": 22,
+"dil": 9,
+"inl": 2,
+"sc": 71.05579912411713,
+"rot": -108.68525287319487,
+"tx": -11701.95429877029,
+"ty": 14395.722259193064,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1493,
+1380,
+255,
+282
+],
+"label": 23,
+"dil": 9,
+"inl": 2,
+"sc": 9.454156407843355,
+"rot": -137.58992837556895,
+"tx": 621.6069503841107,
+"ty": 2258.298000144334,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1118,
+1391,
+269,
+272
+],
+"label": 24,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+1779,
+1420,
+188,
+240
+],
+"label": 25,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image (2).png",
+"box": [
+2018,
+1453,
+162,
+207
+],
+"label": 26,
+"dil": 9,
+"inl": 0,
+"ok": false,
+"src": null
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image.png",
+"box": [
+458,
+108,
+1396,
+910
+],
+"label": 1,
+"dil": 9,
+"inl": 34,
+"sc": 0.3363279083508727,
+"rot": 0.056625181684183123,
+"tx": 439.7912877753375,
+"ty": 430.31651790350764,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image.png",
+"box": [
+104,
+864,
+1025,
+775
+],
+"label": 2,
+"dil": 9,
+"inl": 39,
+"sc": 0.33348474159430314,
+"rot": -0.02422847693264734,
+"tx": 200.3890343138489,
+"ty": 527.0516554566383,
+"ok": true,
+"src": "own"
+},
+{
+"room": "珍品館",
+"file": "珍品館/Gemini_Generated_Image.png",
+"box": [
+1370,
+889,
+839,
+772
+],
+"label": 3,
+"dil": 9,
+"inl": 54,
+"sc": 0.33361001947714625,
+"rot": -0.11403251133657384,
+"tx": 864.7479360907206,
+"ty": 578.9268283863021,
+"ok": true,
+"src": "own"
 }
 ]
