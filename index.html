@@ -60,6 +60,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .it{display:block;height:72px;margin:4px 0}
 .ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
 @media (max-width:600px){.ofp{height:92px}}
+.bkp{aspect-ratio:2/3}
 .fmp{aspect-ratio:2/3}
 .toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
 .toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
@@ -1225,6 +1226,26 @@ async function closetDaily(){const L=await loadOF();
   const its=(o.items||[]).filter(i=>i&&i.n).slice(0,6).map(i=>(OFI[i.c]||'✨')+' '+i.n).join('\n');
   const head=o.d===today?`衣櫃門上夾著今天（${md}）的穿搭卡`:`今天的還沒掛上來，門上夾著最新一張（${md}）`;
   say('sys',[head+(o.no?`（LOOK ${o.no}）`:'')+(o.t?`：「${o.t}」`:'。')+(o.sub?`\n${o.sub}`:'')+(o.occ?`\n場合：${o.occ}`:'')+((o.colors||[]).length?`\n配色：${o.colors.filter(c=>c&&c.n).map(c=>c.n).join('、')}`:''),its?'今天的單品：\n'+its:'這套還沒列單品。'],{extra:ofPic(o),choices:[go('看穿搭和單品連結','#closet'),['先不用',null]]})}
+/* 藏書閣的書牆和閱讀椅＝網站「📚 萬象藏書閣」。
+   資料由 fifth_wheel_data 匯出到網站的 books/bk.json：[{id,n,au,st(reading/done/want),who,sd,ed,rate,one,quote,tags,img},...]，讀完的依日期新的在前 */
+let BKL=null;
+async function loadBK(){if(BKL)return BKL;try{const r=await fetch(SITE+'books/bk.json',{cache:'no-cache'});const j=r.ok?await r.json():[];BKL=Array.isArray(j)?j.filter(b=>b&&b.n):[]}catch(e){BKL=[]}return BKL}
+const BKW={l:'珞珞',n:'諾琳',b:'珞珞和諾琳'};
+function bkPic(b){if(!b.img)return null;const im=new Image();im.className='ofp bkp';im.alt=b.n+' 封面';im.decoding='async';
+  const u=SITE+b.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
+const bkStar=r=>r>0?'★'.repeat(Math.floor(r))+(r%1?'½':'')+`（${r}/5）`:'';
+const bkLine=b=>`《${b.n}》${b.au?`\n作者：${b.au}`:''}${b.who&&BKW[b.who]?`\n${BKW[b.who]}讀的`:''}${b.rate?`\n評分：${bkStar(b.rate)}`:''}${b.one?`\n「${b.one}」`:''}`;
+async function bookWall(){const L=await loadBK(),done=L.filter(b=>b.st==='done');
+  if(!done.length){const g=pickRnd(GAMES);say('sys',['書牆上的書，其實全是遊戲攻略本。','你抽出一本：'+(g?`《${g.n} 完全攻略》`:'封面掉了。')]);return}
+  const b=Math.random()<.5?done[0]:pickRnd(done.slice(0,12)),first=b===done[0];
+  say('sys',[first?'書牆最顯眼的位置立著一張小卡：「最近讀完」。':'你從書牆上抽出一本書：',bkLine(b),...(b.quote?[`書裡夾著一張書籤，抄著一句話：\n「${b.quote}」`]:[])],
+    {extra:bkPic(b),choices:[go('逛萬象藏書閣','#books'),['放回書架',null]]})}
+async function readingChair(){const L=await loadBK(),now=L.filter(b=>b.st==='reading'),want=L.filter(b=>b.st==='want');
+  if(!now.length){say('sys',['閱讀椅旁邊的小燈還亮著。','扶手上夾著一張書籤：「讀到這裡」。',...(want.length?[`椅子上放著一張待讀清單，第一本是《${want[0].n}》。`]:[])],
+    {choices:L.length?[go('逛萬象藏書閣','#books'),['坐一下就好',null]]:null});return}
+  const b=pickRnd(now);
+  say('sys',['閱讀椅上攤著一本讀到一半的書，書籤還夾在中間。',bkLine(b)+(b.sd?`\n從 ${b.sd.slice(5).replace('-','/').replace(/^0/,'')} 開始讀`:''),...(now.length>1?[`旁邊還疊著 ${now.length-1} 本也在讀的書。`]:[])],
+    {extra:bkPic(b),choices:[go('看伍輪在讀什麼','#books'),['不打擾了',null]]})}
 /* 影音館老電視＝網站「🎬 時光映畫館」最近看完的片（2026-12-19）。
    資料由 fifth_wheel_data 匯出到網站的 films/fm.json：[{id,n,on,k,yr,sea,st,ed,who,rate,plat,one,tags,img,...}]（note 心得太長，電視不播） */
 let FML=null;
@@ -1341,9 +1362,9 @@ const ACT={
   chalk(){say('sys',['數據看板上的折線一路往上。','標題寫著：「買遊戲速度 ＞ 破關速度」。'])},
   lost(){say('sys',['公告欄上釘著失物招領：一支手把、一頂毛帽、半包零食。','還有一張紙條：「豆包的玩具，請還給豆包」。'])},
   /* 藏書閣 */
-  books(){const g=pickRnd(GAMES);say('sys',['書牆上的書，其實全是遊戲攻略本。','你抽出一本：'+(g?`《${g.n} 完全攻略》`:'封面掉了。')])},
+  books:bookWall,
   secret,
-  armchair(){say('sys',['閱讀椅旁邊的小燈還亮著。','扶手上夾著一張書籤：「讀到這裡」。'])},
+  armchair:readingChair,
   tablets(){link(['閱覽桌上攤著一本粉絲留言簿，翻開的那頁畫滿了愛心。'],'看粉絲專區','#fans')},
   nook(){say('sys',['地墊閱讀角堆著大抱枕和一疊漫畫。','最上面那本的書籤，夾在最後一頁的前一頁。'])},
   scrolls(){link(['年鑑書架上收著每一年的紀錄。'],'看年度回顧','#wrapped')},
@@ -1691,7 +1712,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get fading(){return fading}
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading}
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
