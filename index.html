@@ -21,6 +21,16 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900}
 .fade{position:absolute;inset:0;background:#1b1410;opacity:0;pointer-events:none;transition:opacity .22s}
 .fade.on{opacity:1}
+/* 隨機傳送門：骰子按鈕＋漩渦轉場 */
+.dice{position:absolute;right:10px;top:92px;z-index:3;width:46px;height:46px;padding:0;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.dice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.dice:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
+.dice.roll span{animation:roll .42s cubic-bezier(.3,.7,.4,1)}
+@keyframes roll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(380deg) scale(1.4)}100%{transform:rotate(720deg) scale(1)}}
+.warp{position:absolute;left:50%;top:50%;z-index:4;width:260%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#1b1410 0 16%,transparent 17%),repeating-conic-gradient(#2c2142 0 12deg,#6b4a8f 12deg 24deg,#1b1410 24deg 36deg);
+  transform:translate(-50%,-50%) scale(0) rotate(0);transition:transform .38s ease-in,opacity .2s}
+.warp.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(540deg)}
 .banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(27,20,16,.82);color:#fff3e3;border-radius:14px;padding:8px 22px;font-weight:900;font-size:clamp(18px,3vw,26px);text-align:center;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 .banner small{display:block;font-size:13px;font-weight:700;opacity:.8}
 .banner.on{opacity:1}
@@ -41,7 +51,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
 .pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
 .it{display:block;height:72px;margin:4px 0}
-.toast{position:absolute;right:10px;top:92px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
+.toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
 .toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
 .toast.on{opacity:1}
 .pad{display:none;justify-content:space-between;align-items:center;margin-top:14px;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -50,13 +60,13 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .ab{position:relative;width:96px;height:96px;border:0;background:transparent;padding:0;touch-action:none}
 .ab canvas{width:96px;height:96px;display:block;image-rendering:pixelated}
 @media (pointer:coarse),(max-width:760px){.pad{display:flex}}
-@media (max-width:600px){.dlg{min-height:100px;padding-left:82px;border-width:18px}.dlg .face{width:78px;height:78px;left:-8px;top:-6px}.dlg .tx{font-size:15px}.mini canvas{width:50px;height:56px}.toast{top:76px}}
+@media (max-width:600px){.dlg{min-height:100px;padding-left:82px;border-width:18px}.dlg .face{width:78px;height:78px;left:-8px;top:-6px}.dlg .tx{font-size:15px}.mini canvas{width:50px;height:56px}.toast{top:128px}.dice{top:74px}}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--soft)}
 .note{margin-top:22px;padding:14px 16px;border:2px dashed var(--ink);border-radius:12px;background:#fff3c4;font-size:14px}
 .note b{display:block;margin-bottom:4px}
 .note a{color:inherit}
 kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
-@media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}}
+@media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}.dice.roll span{animation:none}}
 body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1100px;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
 </style>
 </head>
@@ -73,6 +83,8 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="hint" id="hint" hidden></div>
     <div class="banner" id="banner"></div>
     <div class="toast" id="toast" role="status"></div>
+    <button type="button" class="dice" id="dice" title="隨機傳送門（R）" aria-label="隨機傳送門：傳送到隨機一間展間"><span aria-hidden="true">🎲</span></button>
+    <div class="warp" id="warp" aria-hidden="true"></div>
     <div class="fade" id="fade"></div>
     <div class="dlg" id="dlg" hidden role="dialog" aria-live="polite"><canvas class="face" id="face" width="208" height="208"></canvas><span class="nm" id="dnm"><span></span></span><div class="tx" id="dtx"></div><div class="ch" id="dch"></div><i class="nx" id="dnx"></i></div>
   </div>
@@ -80,7 +92,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="joy" id="joy" role="application" aria-label="搖桿：按住往任何方向拖"><i></i></div>
     <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
   </div>
-  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
+  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>R</kbd> 或右上角 🎲 隨機傳送。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
   <div class="note"><b>試玩版</b>1F 九間、2F 六間（最後面三間是預留空房）。展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
 </div>
 <script>
@@ -365,7 +377,7 @@ const paintTo=(canvas,name,f)=>{if(!canvas.dataset.k){canvas.width*=4;canvas.hei
 const KEY='fw-museum-v2';
 const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
 const NEED=10;
-const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0});
+const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[]});
 let SV=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===2)SV={...SV,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
@@ -637,9 +649,31 @@ function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎
 const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
 function actorTargets(){return NPC.map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
-function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);const f=ACT[actId(t)];f&&f()}
+function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const f=ACT[actId(t)];f&&f()}
+/* ---------- 隨機傳送門 ---------- */
+// 記錄看過哪些展品（房間:展品），傳送時七成機率優先挑還沒看過的
+let warpFocus=null;// 剛傳送到的展品：還沒移動前，調查鍵就對準它
+const NOT_EXHIBIT=new Set(['elev','elev2','exit','empty']);
+const hsKey=(rid,id)=>rid+':'+id;
+function markHs(id){if(!Array.isArray(SV.hs))SV.hs=[];const k=hsKey(RID,id);if(!SV.hs.includes(k)){SV.hs.push(k);save()}}
+function warpPick(){
+  const all=[];for(const [rid,r] of Object.entries(ROOMS)){if(r.reserved||rid===RID)continue;for(const h of r.hot)if(!NOT_EXHIBIT.has(h.id))all.push([rid,h])}
+  const seen=new Set(SV.hs||[]),unseen=all.filter(([rid,h])=>!seen.has(hsKey(rid,h.id)));
+  return pickRnd(unseen.length&&Math.random()<.7?unseen:all)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function warp(){
+  if(fading||TR)return;if(busy())closeDlg();const pk=warpPick();if(!pk)return;const [rid,h]=pk;
+  fading=true;held.clear();JOY=null;P.path=[];pendingAct=null;
+  const dice=$('dice'),cover=$(RM?'fade':'warp');
+  dice.classList.remove('roll');void dice.offsetWidth;dice.classList.add('roll');
+  await wait(RM?0:420);cover.classList.add('on');await wait(RM?0:400);
+  roomNav(ROOMS[rid]);// 先把展品站位吸附到可走範圍
+  await enter(rid,h.ax,h.ay,'up');[P.x,P.y]=[h.ax,h.ay];warpFocus=h;P.dir=dirOf(h.x-P.x,(h.fy??h.y)-P.y);
+  cover.classList.remove('on');dice.classList.remove('roll');
+  banner(`咻！傳送到${R.name}`,`${R.floor}F・眼前是${h.lab}`);
+  setTimeout(()=>{fading=false},RM?0:360)}
 function doorTargets(){return Object.entries(R.doors).map(([d,o])=>({door:d,x:o.x,y:o.y,ax:o.x,ay:o.y,r:40,lab:`往 ${ROOMS[o.to].name}`}))}
-function nearestTarget(){let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
+function nearestTarget(){if(warpFocus&&R.hot.includes(warpFocus)&&Math.hypot(P.x-warpFocus.ax,P.y-warpFocus.ay)<6)return warpFocus;warpFocus=null;let best=null,bd=1e9;for(const t of [...actorTargets(),...R.hot]){const d=t.a?Math.hypot(P.x-t.a.x,P.y-t.a.y):Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y));const lim=t.a?95:(t.r||70);if(d<lim&&d<bd){bd=d;best=t}}return best}
 function interact(){if(busy()){advance();return}if(fading||TR)return;const t=nearestTarget();if(!t)return;P.dir=dirOf((t.a?t.a.x:t.x)-P.x,(t.a?t.a.y:(t.fy??t.y))-P.y);doTarget(t)}
 /* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
 let fading=false,entryDoor=null,TR=null;
@@ -868,7 +902,8 @@ let JOY=null,DRAG=null;
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('.quick,.note'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
-  if(e.code==='Escape')closeDlg()});
+  if(e.code==='Escape')closeDlg();
+  if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!busy()){e.preventDefault();warp()}});
 addEventListener('keyup',e=>{if(KM[e.code])held.delete(KM[e.code])});
 addEventListener('blur',()=>{held.clear();JOY=null});
 const toWorld=e=>{const r=cv.getBoundingClientRect();return [camX+(e.clientX-r.left)/r.width*VW,camY+(e.clientY-r.top)/r.height*VH]};
@@ -899,6 +934,7 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
 const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;JOY=null;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 if(IMG.ui_btn_a){const abc=$('abc');paintTo(abc,'ui_btn_a',0);const ab=$('abtn');ab.addEventListener('pointerdown',()=>paintTo(abc,'ui_btn_a',1));ab.addEventListener('pointerup',()=>paintTo(abc,'ui_btn_a',0));ab.addEventListener('pointerleave',()=>paintTo(abc,'ui_btn_a',0))}
 $('abtn').addEventListener('click',interact);
+$('dice').addEventListener('click',e=>{e.currentTarget.blur();warp()});
 $('reset').addEventListener('click',()=>{SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
