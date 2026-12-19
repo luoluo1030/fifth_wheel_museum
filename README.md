@@ -83,3 +83,15 @@ TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
 - 門票含台北時區的日期、隨機票號、復古票根與即時預覽；可匯出為 1200 × 620 PNG。
 - 最近下載的門票保存在本機瀏覽器 `fw-museum-ticket-v1`，無需登入或傳送個人資料，也不影響原有集章及成就。
 - 票號是紀念用途的本機隨機編號，無需伺服器驗證。換新票號會保留已選擇的暱稱、頭像和配色。
+
+
+## 物件配置工作室（Object Editor）
+
+開啟 GitHub Pages 的 **[物件配置工作室](https://luoluo1030.github.io/fifth_wheel_museum/object-editor/)**，或下載專案後開啟 `object-editor/index.html`。
+
+- 17 間日間底圖、277 個原始配置物件，依原先 compose/spec.py 和 matches.json 還原。素材經遊戲尺寸縮放、裁切、透明 WebP 圖集封裝，未上傳原始高解析素材。創作工坊已改名的畫架套組使用相同原始圖案對應。
+- 可點擊／拖曳物件及素材，使用控制點縮放與旋轉；具水平與垂直鏡像、自由角度、複製、非破壞式裁切、精確位置、透明度、圖層前後順序、鎖定、隱藏、格線吸附、原圖比較與跨房複製。
+- 支援 PNG/JPEG/WebP 自訂素材、背景替換、復原／重做、草稿儲存、配置 JSON 匯入/匯出，以及當前房間透明 PNG 成品。
+- 布置工作區獨立於遊戲與碰撞編輯器；匯出圖不包含角色、動畫、光效或 UI。移動物件後須重新校正碰撞、深度、門口、展品互動位置及其他日夜美術，不能直接把配置 JSON 當成 scene_overrides.json 套用。
+- 重建原始圖集（需要原始素材資料夾及 Pillow、numpy、scipy）：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。執行 `node tools/museum2/tests/object_editor.test.cjs` 驗證配置模型。
+
