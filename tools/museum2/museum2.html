@@ -58,6 +58,8 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
 .pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
 .it{display:block;height:72px;margin:4px 0}
+.ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
+@media (max-width:600px){.ofp{height:92px}}
 .toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
 .toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
 .toast.on{opacity:1}
@@ -506,6 +508,19 @@ function drawGuideMarker(){
 }
 
 /* ---------- 展品 ---------- */
+/* 生活館衣櫃＝網站「👗 穿搭大衣櫃」的每日穿搭（ChatGPT 每天搭一套）。
+   資料由 fifth_wheel_data 匯出到網站的 outfits/of.json：[{id,d,img,t,occ,note,items:[{c,n,u}]}]，新的在前 */
+let OFL=null;
+async function loadOF(){if(OFL)return OFL;try{const r=await fetch(SITE+'outfits/of.json',{cache:'no-cache'});const j=r.ok?await r.json():[];OFL=Array.isArray(j)?j.filter(o=>o&&/^\d{4}-\d{2}-\d{2}$/.test(o.d)):[]}catch(e){OFL=[]}return OFL}
+const OFI={top:'👚',outer:'🧥',bottom:'👖',dress:'👗',shoes:'👟',bag:'👜',acc:'💍',other:'✨'};
+function ofPic(o){if(!o.img)return null;const im=new Image();im.className='ofp';im.alt=(o.t||o.d)+' 的穿搭';im.decoding='async';
+  const u=SITE+o.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
+async function closetDaily(){const L=await loadOF();
+  if(!L.length){link(['衣櫃門上貼著一張紙：「每日穿搭整理中」。','ChatGPT 搭好的衣服很快就會掛進來。'],'看穿搭大衣櫃','#closet');return}
+  const o=L.find(x=>x.d===today)||L[0],md=o.d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/');
+  const its=(o.items||[]).filter(i=>i&&i.n).slice(0,6).map(i=>(OFI[i.c]||'✨')+' '+i.n).join('\n');
+  const head=o.d===today?`衣櫃門上夾著今天（${md}）的穿搭卡`:`今天的還沒掛上來，門上夾著最新一張（${md}）`;
+  say('sys',[head+(o.t?`：「${o.t}」`:'。')+(o.occ?`\n場合：${o.occ}`:''),its?'今天的單品：\n'+its:'這套還沒列單品。'],{extra:ofPic(o),choices:[go('看穿搭和單品連結','#closet'),['先不用',null]]})}
 function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
 const gameLine=g=>g?`《${g.n}》${hrs(g)?`，館長已遊玩 ${hrs(g)} 小時`:'，典藏等級「買了還沒玩」'}`:'……標籤掉了，看不出是哪一片。';
@@ -567,7 +582,7 @@ const ACT={
   popcorn(){say('sys',['爆米花車還熱熱的，香到不行。','牌子上寫：「館長專用，偷吃要繳一場直播」。'])},
   seats(){say('sys',['紅絨座椅坐起來很舒服。','扶手上有幾根貓毛。'])},
   /* 生活館 */
-  closet(){say('sys',['衣櫃裡掛著直播時穿過的衣服。','每一件都貼了日期標籤。'])},
+  closet(){closetDaily()},
   perfume(){say('sys',['香氛架上排著一瓶瓶小香水。','有一瓶的標籤寫著「下雨天的博物館」。'])},
   desk2(){const g=pickDay(GAMES,'g'),r=pickDay(RV,'r');say('sys',[`點心櫃上夾著今天的菜單，背面是館藏目錄（${today}）`,[g?`🎮 館藏：《${g.n}》`:'',r?`🏆 鑑定：《${GN[r.id]}》糞作指數 ${r.f*2}/10（${r.who}）`:''].filter(Boolean).join('\n')||'今天的目錄是空白的。'])},
   kitchen(){say('sys',['壁爐上的鍋子咕嘟咕嘟冒著煙。','旁邊的杯子上寫著「館長專用」。'])},
