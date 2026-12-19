@@ -1,6 +1,6 @@
 /* Run: node tools/museum2/tests/navigation.test.cjs (no packages required). */
 const assert=require('node:assert/strict');
-const N=require('../navigation.js'),D=require('../depth.js');
+const N=require('../navigation.js'),D=require('../depth.js'),M=require('../editor_model.js');
 const rooms=require('../rooms.json'),overrides=require('../scene_overrides.json');
 const opposite={N:'S',S:'N',W:'E',E:'W'};
 const stats={rooms:0,edges:0,roomPaths:0,doors:0,hotspots:0,actors:0,movementSteps:0,transitionSamples:0,occluders:0,legacyIsolatedGridPoints:0};
@@ -25,8 +25,9 @@ function validPath(n,start,end,tag){
   return route;
 }
 const nav={};
-for(const [id,r] of Object.entries(rooms)){
-  const o=overrides[id],n=new N.Room(r.mask,o?.collision);nav[id]=n;stats.rooms++;
+for(const [id,raw] of Object.entries(rooms)){
+  // Test the same positions the game uses: rooms.json plus editor point overrides.
+  const o=overrides[id],r=M.roomFor(raw,o),n=new N.Room(r.mask,o?.collision);nav[id]=n;stats.rooms++;
   assert.ok(n.main>0,id+' no main component');
   stats.legacyIsolatedGridPoints+=n.nodes.length-n.groups[n.main].length;
   for(const k of n.nodes)for(const [q] of n.neighbors(k))if(q>k){
