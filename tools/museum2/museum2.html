@@ -296,7 +296,17 @@ const W=1500,H=1000,MW=375,MH=250,MK=4;
 /* ---------- 素材 ---------- */
 const IMG={},PIC={};
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
-const pic=src=>PIC[src]||(PIC[src]=loadImg(src));
+// User-authored room layouts use one transparent daytime composite, with
+// palette-based lighting for the three alternative time periods. Legacy room
+// art continues to use the original period-specific WebP images.
+const pic=src=>PIC[src]||(PIC[src]=(async()=>{
+  const m=src.match(/^(img\/rooms\/layout-[a-z0-9]+)_([123])\.webp$/);
+  if(!m)return loadImg(src);
+  const im=await pic(m[1]+'.webp');if(!im)return null;
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const g=c.getContext('2d');g.filter=['none','brightness(.79) sepia(.22) saturate(1.10)','brightness(.56) sepia(.24) hue-rotate(174deg) saturate(.8)','brightness(.67) sepia(.18) hue-rotate(155deg) saturate(.78)'][+m[2]];
+  g.drawImage(im,0,0);g.filter='none';return c;
+})());
 const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
