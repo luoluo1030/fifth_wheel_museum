@@ -296,16 +296,17 @@ const W=1500,H=1000,MW=375,MH=250,MK=4;
 /* ---------- 素材 ---------- */
 const IMG={},PIC={};
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
-// User-authored room layouts use one transparent daytime composite, with
-// palette-based lighting for the three alternative time periods. Legacy room
-// art continues to use the original period-specific WebP images.
+// Keep original authored lighting for the new furniture layouts. The three
+// original-background composites are stacked vertically in one WebP per room.
+// Only the current period's 1500x1000 slice stays in the game image cache.
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{
   const m=src.match(/^(img\/rooms\/layout-[a-z0-9]+)_([123])\.webp$/);
   if(!m)return loadImg(src);
-  const im=await pic(m[1]+'.webp');if(!im)return null;
-  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
-  const g=c.getContext('2d');g.filter=['none','brightness(.79) sepia(.22) saturate(1.10)','brightness(.56) sepia(.24) hue-rotate(174deg) saturate(.8)','brightness(.67) sepia(.18) hue-rotate(155deg) saturate(.78)'][+m[2]];
-  g.drawImage(im,0,0);g.filter='none';return c;
+  const atlas=await loadImg(m[1]+'-periods.webp');
+  if(!atlas||atlas.width!==1500||atlas.height!==3000)return pic(m[1]+'.webp');
+  const canvas=document.createElement('canvas');canvas.width=1500;canvas.height=1000;
+  canvas.getContext('2d').drawImage(atlas,0,(+m[2]-1)*1000,1500,1000,0,0,1500,1000);
+  return canvas;
 })());
 const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
 const SP={};// SP[name]=[img,...]
