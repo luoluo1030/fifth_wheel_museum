@@ -1,0 +1,30 @@
+name: 測試
+# 每個 PR（和推到 main）都跑一次 npm test：場景資料、文字目錄、音樂、版面、光影、遊戲開機與走完所有門口。
+# 改房間、碰撞或編輯器時，壞掉的地方會在合併前被擋下來。
+# 註：npm run test:nav（逐格碰撞路徑）目前在 main 上就有一處中庭出生點偏移，修好後再加進來。
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 遊戲頁是最新的（改了 tools/museum2 要重跑 build.py）
+        run: |
+          python3 tools/museum2/build.py
+          git diff --exit-code index.html || { echo "::error::index.html 不是最新的：請執行 python3 tools/museum2/build.py 再提交"; exit 1; }
+      - run: npm test
+      - run: REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs

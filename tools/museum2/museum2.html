@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>伍輪奇物博物館</title>
+<meta name="description" content="伍輪 FIFTH WHEEL 的像素博物館小遊戲：兩層樓、十四個展間，走進每一間蓋章，集滿開寶箱，還能做一張數位紀念門票。">
+<link rel="canonical" href="https://luoluo1030.github.io/fifth_wheel_v2/museum/">
+<link rel="icon" href="https://luoluo1030.github.io/fifth_wheel_v2/icon-192.png">
+<link rel="apple-touch-icon" href="https://luoluo1030.github.io/fifth_wheel_v2/apple-touch-icon.png">
+<meta name="theme-color" content="#3c594e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="伍輪 FIFTH WHEEL">
+<meta property="og:title" content="伍輪奇物博物館">
+<meta property="og:description" content="兩層樓、十四個展間的像素博物館：走進每一間蓋章，集滿開寶箱，還能做一張數位紀念門票。">
+<meta property="og:url" content="https://luoluo1030.github.io/fifth_wheel_v2/museum/">
+<meta property="og:image" content="https://luoluo1030.github.io/fifth_wheel_v2/museum/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:light;--ink:#1b1410;--bg:#fff8ea;--card:#fff;--soft:#6b5d52}
 *{box-sizing:border-box}
@@ -261,7 +275,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
   </div>
   <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
-  <div class="note"><b>試玩版</b>1F 九間、2F 六間（最後面三間是預留空房）。展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
+  <div class="note"><b>試玩版</b><span id="roomcount">1F 9 間、2F 5 間可以蓋章，另有 3 間預留空房。</span>展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
 </div>
 <script>
 const DATA=%%DATA%%;
@@ -330,6 +344,9 @@ const paintTo=(canvas,name,f)=>{if(!canvas.dataset.k){canvas.width*=4;canvas.hei
 const KEY=PREVIEW?'fw-museum-preview':'fw-museum-v2';
 const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
 const NEED=10;
+// 頁尾的房間數照房間設定算（可蓋章的間數、預留空房、開寶箱要幾章）
+{const by=f=>ST_ROOMS.filter(k=>ROOMS[k].floor===f).length,rs=Object.keys(ROOMS).filter(k=>ROOMS[k].reserved).length,el=document.getElementById('roomcount');
+  if(el)el.textContent=`1F ${by(1)} 間、2F ${by(2)} 間可以蓋章${rs?`，另有 ${rs} 間預留空房`:''}。蓋滿 ${NEED} 章開大廳寶箱，${ST_ROOMS.length} 章全收集。`}
 const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[]});
 let SV=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===2)SV={...SV,...o}}catch(e){}
@@ -880,7 +897,9 @@ const ACT={
   stage(){ach('月下知音');link(['小舞台上的麥克風還留著一點溫度。','歌單板上寫著諾琳唱過的歌。'],'看歌單','#songs')},
   vinyl(){link(['黑膠牆上整整齊齊排著唱片。','每一張都是伍輪自己收的。'],'看黑膠收藏','#vinyl')},
   phono(){link(['留聲機的唱針輕輕落下，傳出沙沙的聲音。'],'聽伍輪的歌單','#spotify')},
-  mbox(){const q=(DATA.RQ||[])[0];link(['點唱機轉了幾圈。',q?`點歌池目前最熱門的是〈${q.t}〉${q.a?'／'+q.a:''}。`:'點歌池現在空空的。'],'去點歌','#songform')},
+  mbox(){// 點歌池讀網站的 rq.json（每次網站資料更新時產生）；讀不到就不報歌名，免得講到過期的資料
+    fetch(SITE+'rq.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{const q=Array.isArray(j?.top)?j.top[0]:null;
+      link(['點唱機轉了幾圈。',q?`點歌池目前票數最高的是〈${q.t}〉${q.a?'／'+q.a:''}。`:j?'點歌池現在空空的。':'點唱機的歌單暫時讀不到，去網站看看吧。'],'去點歌','#songform')})},
   /* 珍品館 */
   gacha(){const g=pickRnd(GAMES);link(['你投了一枚伍輪代幣，扭蛋喀啦喀啦掉下來。','裡面是：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
   cabinet(){say('sys',['玻璃櫃裡站著一排小公仔。','名牌上寫：「伍輪手作，請勿觸摸」。'])},
