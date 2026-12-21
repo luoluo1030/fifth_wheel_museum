@@ -1,0 +1,972 @@
+/* 伍輪博物館｜場景編輯器（底圖、擺物件、光源、碰撞、前後圖層、門與位置、試走）
+   資料：tools/museum2/rooms_base.json（房間原始資料）＋ tools/museum2/scene.json（場景）
+   共用核心：scene_core.js（碰撞、遮擋、綁定、打光都和遊戲重建用同一份程式） */
+(()=>{
+'use strict';
+const C=MuseumSceneCore,W=1500,H=1000,$=id=>document.getElementById(id);
+const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','遊戲館',1],['music','音樂館',1],['curio','珍品館',1],['pets','小夥伴起居室',1],['cinema','影音館',1],['life','生活館',1],['travel','旅途館',1],['hall2','電梯廊廳',2],['studio','創作工坊',2],['lab','實驗室',2],['library','藏書閣',2],['arcade','街機廳',2],['e1','預留空房 A',2],['e2','預留空房 B',2],['e3','預留空房 C',2]];
+const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
+const DB_NAME='fw-museum-scene-v2';
+const cv=$('cv'),g=cv.getContext('2d');
+let BASE=null,REPO=null,REPO_TEXTS='{}',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
+let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
+const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
+let actor={x:0,y:0,path:[]},held=new Set();
+
+/* ================= 小工具 ================= */
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n};
+const btn=(text,fn,cls='small')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b};
+const img=src=>new Promise((res,rej)=>{const i=new Image;i.onload=()=>res(i);i.onerror=()=>rej(Error('圖片讀取失敗：'+String(src).slice(0,60)));i.src=src});
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const env={canvas,image:img};
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+function say(t,err=false){const n=$('toast');n.textContent=t;n.className='toast'+(err?' error':'');n.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>n.hidden=true,4200)}
+function field(label,value,fn,{type='number',min,max,step=1}={}){const l=el('label',label,'field'),i=el('input');i.type=type;i.value=value;if(min!==undefined)i.min=min;if(max!==undefined)i.max=max;if(type==='number')i.step=step;
+  i.onchange=()=>{const v=type==='number'?Number(i.value):i.value;if(type==='number'&&!Number.isFinite(v)){i.value=value;return}fn(type==='number'&&min!==undefined?C.clamp(v,min,max):v)};l.append(i);return l}
+function range(label,value,fn,min=0,max=1,step=.05){const l=el('label',label+'：'+Math.round(value*100)/100,'field'),i=el('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=value;i.oninput=()=>{l.firstChild.textContent=label+'：'+i.value};i.onchange=()=>fn(Number(i.value));l.append(i);return l}
+function choice(opts,cur,fn){const d=el('div',null,'choice');for(const [v,t] of opts)d.append(btn(t,()=>fn(v),'small'+(v===cur?' active':'')));return d}
+function card(title,text){const c=el('div',null,'card');c.append(el('strong',title),document.createTextNode(text));return c}
+function section(title,...kids){const s=el('section',null,'panel'),h=el('div',null,'panel-head');h.append(el('h3',title));s.append(h,...kids.filter(Boolean));return s}
+
+/* ================= 資料：載入、草稿、復原 ================= */
+function room(){return project.rooms[rid]??={layers:[],binds:{hot:{},fx:{}},collision:{},add:[],points:{},lights:[]}}
+function base(){return BASE[rid]}
+function editable(){return !room().legacy}
+function snap(){return JSON.stringify({r:project.rooms,t:project.texts||{},a:project.actors,m:project.music})}
+function restore(x){const v=JSON.parse(x);project.rooms=v.r;project.texts=v.t||{};if(v.a)project.actors=v.a;if(v.m)project.music=v.m}
+function mutate(fn,{soft=false}={}){const before=snap();fn();if(before===snap())return refresh();history.push(before);if(history.length>60)history.shift();future=[];changed(soft)}
+function changed(soft){syncMusic();scheduleSave();invalidate(soft);if(tab==='base')prepareDay();refresh()}
+function stepHistory(from,to){if(!from.length)return;to.push(snap());restore(from.pop());sel=null;draft=[];drag=null;changed();say('已'+(from===history?'復原':'重做'))}
+function idb(){return new Promise(res=>{try{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('versions',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+function dbOp(store,mode,fn){return new Promise((res,rej)=>{if(!db)return rej(Error('瀏覽器不能儲存草稿'));const tx=db.transaction(store,mode),s=tx.objectStore(store),r=fn(s);tx.oncomplete=()=>res(r?.result);tx.onerror=()=>rej(tx.error)})}
+function scheduleSave(){$('saveState').textContent='儲存中…';clearTimeout(saveTimer);saveTimer=setTimeout(saveDraft,400)}
+async function saveDraft(){try{await dbOp('kv','readwrite',s=>s.put({project,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
+async function loadRepo(){
+  const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
+  BASE=b;const sc=JSON.parse(s);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_HASH=hash(s);
+  CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
+}
+
+/* ================= 素材 ================= */
+const packs=new Map(),packLoads=new Map(),assets=new Map(),bases=new Map(),luts=new Map();
+const assetOf=id=>assets.get(id);
+function packOf(id){return id.startsWith('upload-')?null:id.replace(/-\d+$/,'')}
+async function pixelsOf(im){const c=canvas(im.naturalWidth||im.width,im.naturalHeight||im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);return {image:im,pixels:x.getImageData(0,0,c.width,c.height).data,pixelWidth:c.width}}
+function loadPack(id){
+  if(packs.has(id))return Promise.resolve(packs.get(id));if(packLoads.has(id))return packLoads.get(id);
+  const p=(async()=>{
+    if(!window.MuseumObjectPacks?.[id])await new Promise((res,rej)=>{const s=el('script');s.src='assets/packs/'+id+'.js';s.onload=res;s.onerror=()=>rej(Error('這間房的家具素材還沒上傳：'+roomName(id)));document.head.append(s)});
+    const pk=window.MuseumObjectPacks[id],atlas=await img(pk.atlas),px=await pixelsOf(atlas);
+    for(const o of pk.objects)assets.set(o.id,{...px,rect:o.rect,name:o.name,z:o.z,room:id});
+    packs.set(id,pk);return pk;
+  })();packLoads.set(id,p);p.catch(()=>packLoads.delete(id));return p;
+}
+async function loadUpload(id){
+  const u=project.uploads[id];if(!u)return null;const src=u.data||'../'+u.src,a=assets.get(id);if(a&&a.src===src)return a;
+  const im=await img(src),px=await pixelsOf(im),v={...px,rect:[0,0,px.pixelWidth,im.naturalHeight],name:u.name,room:'uploads',src};assets.set(id,v);return v;
+}
+async function ensureAssets(r){
+  const ids=new Set((r.layers||[]).map(o=>o.asset));for(const b of r.background?.periods||[])if(b)ids.add(b);
+  await Promise.all([...ids].map(id=>id.startsWith('upload-')?loadUpload(id):loadPack(packOf(id)).catch(()=>null)));
+}
+function baseImg(id,p){const k=id+'_'+p;if(!bases.has(k))bases.set(k,img('assets/bases/'+k+'.webp'));return bases.get(k)}
+async function lutFor(id,p){const k=id+'_'+p;if(!luts.has(k))luts.set(k,(async()=>{const [D,T]=await Promise.all([baseImg(id,0),baseImg(id,p)]);const d=x=>{const c=canvas(W,H),q=c.getContext('2d');q.drawImage(x,0,0,W,H);return q.getImageData(0,0,W,H).data};return C.lutFrom(d(D),d(T))})());return luts.get(k)}
+// 和 build_scene.cjs 的 baseImages 相同規則
+async function baseInfo(id,r,p){
+  const bg=r.background||{},per=bg.periods||[],up=async u=>u?(await loadUpload(u))?.image||null:null;
+  const out={day:(await up(per[0]))||await baseImg(id,0),dayTf:per[0]?bg.tf?.[0]||null:null};
+  if(!p)return out;
+  const own=await up(per[p]);
+  if(own){out.periodImg=own;out.periodTf=bg.tf?.[p]||null}
+  else if(!per[0])out.periodImg=await baseImg(id,p);
+  else{out.periodImg=null;out.tintOnly=true;out.lut=await lutFor(id,p)}
+  return out;
+}
+
+/* ================= 衍生資料（遮罩、遮擋、位置） ================= */
+function invalidate(soft){clearTimeout(derivedTimer);if(soft){derivedTimer=setTimeout(()=>{derive();refresh()},250)}else derive()}
+function derive(){
+  const r=room(),b=base();
+  let baked;
+  if(r.legacy)baked=C.clone(b);else baked=C.bakeRoom(rid,b,r,assetOf);
+  if(window.MuseumText)MuseumText.roomTexts(baked,b,project.texts);
+  const nav=new MuseumNav.Room(baked.mask,{});
+  const occ=MuseumDepth.room(baked,{});
+  derived={baked,nav,occ,mask:nav.mask};
+  const a=nav.safePoint(actor.x,actor.y)||nav.safePoint(...baked.center);if(a){actor.x=a[0];actor.y=a[1]}actor.path=[];
+}
+
+/* ================= 畫面 ================= */
+let renderQueued=false;
+function requestDraw(){if(!renderQueued){renderQueued=true;requestAnimationFrame(draw)}}
+function litKey(){const r=room();return rid+'|'+period+'|'+hash(JSON.stringify([r.layers,r.lights,r.background]))}
+function scheduleLit(){
+  if(!period)return;const key=litKey();if(litCache.has(key)||litPending===key)return;litPending=key;$('busy').hidden=false;
+  const id=rid,r=C.clone(room()),p=period;
+  setTimeout(async()=>{try{await ensureAssets(r);const info=await baseInfo(id,r,p);const c=C.compose(env,info,r.layers||[],assetOf,r.lights,p);if(litCache.size>24)litCache.delete(litCache.keys().next().value);litCache.set(key,c)}catch(e){say(e.message,true)}
+    if(litPending===key)litPending=null;$('busy').hidden=!litPending;requestDraw()},drag?400:60);
+}
+const dayInfo={};
+async function prepareDay(){const r=room();dayInfo[rid]=await baseInfo(rid,r,0);requestDraw()}
+function drawRoom(ctx,{live=false}={}){
+  const r=room();ctx.clearRect(0,0,W,H);
+  if(period&&!live&&!drag){const c=litCache.get(litKey());if(c){ctx.drawImage(c,0,0);return true}scheduleLit()}
+  const info=dayInfo[rid];if(info)C.drawBase(ctx,info.day,info.dayTf);
+  if(tab==='base'&&baseSlot&&period===baseSlot&&r.background?.periods?.[baseSlot]){const a=assetOf(r.background.periods[baseSlot]);if(a){ctx.clearRect(0,0,W,H);C.drawBase(ctx,a.image,curTf())}}
+  if(r.legacy){const im=legacyImg[rid];if(im)ctx.drawImage(im,0,0,W,H);return}
+  for(const o of r.layers||[])C.drawObject(ctx,o,assetOf(o.asset));
+  C.drawLights(ctx,r.lights,period);
+  if(period){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fillStyle=['#fff','#e7c7a8','#6f7aa6','#a6a3c2'][period];ctx.globalAlpha=.6;ctx.fillRect(0,0,W,H);ctx.restore()}
+}
+const legacyImg={};
+function poly(ctx,p,close=true){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(close)ctx.closePath()}
+function R(){return 5*W/(cv.getBoundingClientRect().width||W)}
+function dot(ctx,p,r,fill,stroke='#2a2015'){ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=Math.max(1,r/3);ctx.strokeStyle=stroke;ctx.stroke()}
+const maskCanvas=canvas(C.MW,C.MH);
+function drawMask(ctx,mask,color=[40,225,125,90]){const x=maskCanvas.getContext('2d'),d=x.createImageData(C.MW,C.MH);for(let k=0;k<mask.length;k++)if(mask[k]){d.data[k*4]=color[0];d.data[k*4+1]=color[1];d.data[k*4+2]=color[2];d.data[k*4+3]=color[3]}x.putImageData(d,0,0);ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas,0,0,W,H);ctx.restore()}
+function draw(){
+  renderQueued=false;if(!project||!derived)return;
+  drawRoom(g);
+  const r=room(),rr=R();g.lineJoin='round';
+  if(view.grid){g.save();g.strokeStyle='rgba(255,255,255,.14)';g.beginPath();for(let x=0;x<W;x+=20){g.moveTo(x,0);g.lineTo(x,H)}for(let y=0;y<H;y+=20){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();g.restore()}
+  if(tab==='base'){
+    if(showOnion&&baseImgCache.onion){g.save();g.globalAlpha=onionAlpha;g.drawImage(baseImgCache.onion,0,0,W,H);g.restore()}
+    if(showFloor){const q=r.quad||base().quad;drawMask(g,C.floorMask(base(),r),[120,200,255,70]);g.save();g.lineWidth=rr/2.5;g.strokeStyle='#7fd0ff';g.setLineDash([rr*2,rr]);poly(g,q);g.stroke();g.restore();if(editQuad)q.forEach(p=>dot(g,p,rr*1.6,'#7fd0ff'))}
+    const tf=curTf();if(tf&&r.background?.periods?.[baseSlot]){g.save();g.strokeStyle='#ffdcaa';g.lineWidth=rr/2.5;g.setLineDash([rr*2,rr]);g.strokeRect(tf.x,tf.y,tf.w,tf.h);g.restore();dot(g,[tf.x+tf.w,tf.y+tf.h],rr*1.5,'#ffdcaa')}
+  }
+  if(tab==='collision'||(view.mask&&tab==='preview')){
+    if(view.mask)drawMask(g,derived.mask);
+    if(view.shapes){for(const [cat,col] of [['walk','#4ed191'],['solid','#ff6676']])(r.collision?.[cat]||[]).forEach((p,i)=>{const on=sel?.type==='shape'&&sel.cat===cat&&sel.i===i;g.save();poly(g,p);g.fillStyle=col+(on?'55':'2e');g.fill();g.lineWidth=rr/(on?2:3);g.strokeStyle=col;g.stroke();g.restore();if(on)p.forEach(q=>dot(g,q,rr,'#fff'))})}
+    const o=selObj();if(o&&tab==='collision'){const a=assetOf(o.asset);if(a){const cells=C.blockCells(o,a),m=new Uint8Array(C.MW*C.MH);for(const k of cells)m[k]=1;drawMask(g,m,[255,90,110,130]);
+      if(o.col==='custom')for(const p of o.colPoly||[]){const w=p.map(n=>C.fromNorm(o,n));g.save();poly(g,w);g.lineWidth=rr/2.5;g.strokeStyle='#ffb0b8';g.stroke();g.restore();w.forEach(q=>dot(g,q,rr,'#fff'))}}}
+  }
+  if(tab==='depth'||view.occ){
+    for(const [i,o] of derived.occ.entries()){const s=sel?.type==='obj'&&derived.baked.occ[i]&&occOwner(i)===sel.id||sel?.type==='add'&&addIndex(i)===sel.i;g.save();poly(g,o.p);g.fillStyle=s?'rgba(244,189,109,.32)':'rgba(244,189,109,.10)';g.fill();g.lineWidth=rr/(s?2:3.5);g.strokeStyle=o.front?'#c396ff':'#f4bd6d';g.stroke();
+      if(o.depth&&!o.front){g.beginPath();o.depth.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=rr/(s?1.6:3);g.strokeStyle='#77d5f0';g.stroke();if(s)o.depth.forEach(q=>dot(g,q,rr*.8,'#77d5f0'))}
+      g.restore()}
+    const s=sel?.type==='add'&&r.add?.[sel.i];if(s)s.p.forEach(q=>dot(g,q,rr,'#fff'));
+  }
+  if(tab==='positions'||view.markers)drawMarkers(rr);
+  if(tab==='lights')for(const l of r.lights||[]){const on=sel?.type==='light'&&sel.id===l.id;g.save();g.setLineDash([rr*2,rr]);g.lineWidth=rr/(on?2:3);g.strokeStyle=l.color||'#ffd68c';g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*(l.flat??.55),0,0,Math.PI*2);g.stroke();g.restore();dot(g,[l.x,l.y],rr*1.4,l.color||'#ffd68c');if(on)dot(g,[l.x+l.r,l.y],rr*1.2,'#fff')}
+  if(tab==='objects'){const o=selObj();if(o&&!o.hidden&&view.handles){const {c,top,rot}=handles(o);g.save();g.lineWidth=Math.max(1,rr/3);g.strokeStyle=o.locked?'#8da697':'#ffddad';g.setLineDash(o.locked?[rr,rr]:[]);poly(g,c);g.stroke();g.setLineDash([]);if(!o.locked){g.beginPath();g.moveTo(...top);g.lineTo(...rot);g.stroke();for(const p of [...c,rot])dot(g,p,rr,'#ffddad')}g.restore()}
+    for(const [kind,map] of [['hot',r.binds?.hot],['fx',r.binds?.fx]])if(o)for(const [k,b] of Object.entries(map||{}))if(b.obj===o.id){const m=kind==='hot'?derived.baked.hot.find(h=>h.id===k):null;if(m)dot(g,[m.x,m.y],rr*1.1,'#fff2cb')}}
+  if(tab==='actors'||tab==='preview')drawActors(rr);
+  if(tab==='preview')drawActor();
+  if(tab==='preview'&&actor.path.length){g.save();g.strokeStyle='#77d5f0';g.lineWidth=rr/2;g.setLineDash([rr*1.5,rr]);g.beginPath();g.moveTo(actor.x,actor.y);actor.path.forEach(p=>g.lineTo(...p));g.stroke();g.restore()}
+  if(draft.length||drag?.kind==='box'){g.save();g.lineWidth=rr/2.5;g.strokeStyle='#fff';g.setLineDash([rr*1.5,rr]);if(drag?.kind==='box'){const p=rectPts(drag.a,drag.b);poly(g,p);g.stroke()}else{poly(g,draft,tool!=='depthLine');g.stroke();draft.forEach(q=>dot(g,q,rr*.9,'#fff'))}g.restore()}
+}
+function curTf(){const r=room(),id=r.background?.periods?.[baseSlot];if(!id)return null;return r.background.tf?.[baseSlot]||{x:0,y:0,w:W,h:H}}
+const baseImgCache={};
+function occOwner(i){return derived.baked.occOwner?.[i]}
+function addIndex(i){return i-(derived.occ.length-(room().add||[]).length)}
+function markerList(){
+  const b=derived.baked,out=[{key:'center',cat:'center',id:'center',kind:'x',label:'房間中心（出生點）',p:b.center,color:'#c396ff'}];
+  for(const [d,v] of Object.entries(b.doors))out.push({key:'door:'+d+':x',cat:'doors',id:d,kind:'x',label:d+' 門口 → '+roomName(v.to),p:[v.x,v.y],color:'#77d5f0'},{key:'door:'+d+':sx',cat:'doors',id:d,kind:'sx',label:d+' 進房落點',p:[v.sx,v.sy],color:'#4fb6d6'});
+  for(const h of b.hot)out.push({key:'hot:'+h.id+':x',cat:'hot',id:h.id,kind:'x',label:h.lab+'（展品）',p:[h.x,h.y],color:'#fff2cb'},{key:'hot:'+h.id+':a',cat:'hot',id:h.id,kind:'a',label:h.lab+'（站位）',p:[h.ax,h.ay],color:'#ffd27a'});
+  for(const n of b.npc)out.push({key:'npc:'+n.id,cat:'npc',id:n.id,kind:'x',label:n.id+' 出生點',p:[n.x,n.y],color:'#ff9ecb'});
+  for(const n of b.pets)out.push({key:'pets:'+n.name,cat:'pets',id:n.name,kind:'x',label:n.name+' 出生點',p:[n.x,n.y],color:'#ffb37a'});
+  (b.fx||[]).forEach((f,i)=>{const fi=fxIndex(i);out.push({key:'fx:'+fi,cat:'fx',id:fi,kind:'x',label:fxLabel(base().fx[fi]),p:C.fxCenter(f).map(Math.round),color:'#9ae6b4',fx:f})});
+  return out;
+}
+// baked.fx 會拿掉綁在已刪家具上的特效，所以要對回原始索引
+function fxIndex(i){return derived.baked.fxIndex?.[i]??i}
+function fxLabel(f){return ({anim:'動畫',sway:'搖擺',koi:'錦鯉',tv:'電視',arcade:'街機螢幕',film:'投影',scope:'示波器',leds:'燈號',glow:'光暈'}[f?.t]||'特效')+(f?.src?' '+f.src.split('/').pop():'')}
+function drawMarkers(rr){
+  for(const m of markerList()){const on=sel?.type==='marker'&&sel.key===m.key;
+    if(m.cat==='fx'){const f=m.fx;g.save();g.strokeStyle='#9ae6b4';g.lineWidth=rr/(on?2:3.5);g.setLineDash([rr,rr]);if(f.poly){poly(g,f.poly);g.stroke()}else if(Array.isArray(f.r)){g.strokeRect(f.r[0],f.r[1],f.r[2]-f.r[0],f.r[3]-f.r[1])}else if(f.t==='anim')g.strokeRect(f.x,f.y,f.dw||f.w,f.dh||f.h);g.restore()}
+    if(m.cat==='hot'&&m.kind==='a'){const h=derived.baked.hot.find(x=>x.id===m.id);g.save();g.strokeStyle='#ffd27a88';g.lineWidth=rr/4;g.beginPath();g.moveTo(h.x,h.y);g.lineTo(h.ax,h.ay);g.stroke();g.restore()}
+    if(m.cat==='doors'&&m.kind==='sx'){const v=derived.baked.doors[m.id];g.save();g.strokeStyle='#77d5f088';g.lineWidth=rr/4;g.beginPath();g.moveTo(v.x,v.y);g.lineTo(v.sx,v.sy);g.stroke();g.restore()}
+    dot(g,m.p,rr*(on?1.6:1.15),m.color,on?'#fff':'#2a2015');
+  }
+}
+function selObj(){return sel?.type==='obj'?(room().layers||[]).find(o=>o.id===sel.id)||null:null}
+function handles(o){const c=C.corners(o),top=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2],cx=(c[0][0]+c[2][0])/2,cy=(c[0][1]+c[2][1])/2,dx=top[0]-cx,dy=top[1]-cy,L=Math.hypot(dx,dy)||1,rr=R()*4;return {c,top,rot:[top[0]+dx/L*rr,top[1]+dy/L*rr]}}
+const sprite=new Image();sprite.src='../img/spr/c_visitor_0.webp';sprite.onload=requestDraw;
+const actorCv=canvas(10,10),ax=actorCv.getContext('2d');
+function drawActor(){
+  if(!sprite.complete||!sprite.naturalWidth)return;const k=.55,w=sprite.naturalWidth*k,h=sprite.naturalHeight*k,b=[Math.floor(actor.x-w/2-18),Math.floor(actor.y-h-24),Math.ceil(actor.x+w/2+18),Math.ceil(actor.y+18)];
+  const occ=derived.occ.filter(o=>MuseumDepth.occludes(o,actor,b));
+  g.save();g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(actor.x,actor.y,16,6,0,0,Math.PI*2);g.fill();g.restore();
+  const bw=b[2]-b[0],bh=b[3]-b[1];actorCv.width=bw;actorCv.height=bh;ax.clearRect(0,0,bw,bh);ax.drawImage(sprite,actor.x-w/2-b[0],actor.y-h+6-b[1],w,h);
+  if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
+  g.drawImage(actorCv,b[0],b[1]);
+}
+
+/* ================= 分頁、工具列、左側面板、屬性 ================= */
+const TABS={
+  base:{title:'底圖',hint:'每個時段可以換一張空房底圖。只換白天時，其他時段會先自動調色。可以疊上原本的底圖對位，也能調整地板的四個角。',legend:[['#7fd0ff','地板範圍']]},
+  objects:{title:'擺物件',hint:'點家具拖曳移動，角點縮放，上方圓點旋轉。從左邊素材庫點一下或拖進畫面就能新增。',legend:[]},
+  lights:{title:'光源',hint:'在傍晚、晚上、凌晨會亮的局部光（檯燈、窗光）。選「＋放一盞燈」再點畫面。',legend:[]},
+  collision:{title:'碰撞',hint:'綠色是可以走的地方。點家具可以看它擋住的範圍（紅色），在右邊改擋路方式；也可以手動加阻擋區或通行區。',legend:[['#68d49c','可走'],['#ff7883','阻擋區'],['#4ed191','通行區']]},
+  depth:{title:'前後圖層',hint:'金色是家具輪廓，人物腳底在青色接地線後面時會被家具擋住。點家具可以改遮擋方式或重畫接地線。',legend:[['#f4bd6d','家具輪廓'],['#77d5f0','接地線'],['#c396ff','永遠在前面']]},
+  positions:{title:'門與位置',hint:'拖曳圓點調整門口、進房落點、展品、站位、出生點與特效位置。綁在家具上的互動點會跟著家具走。',legend:[['#77d5f0','門'],['#fff2cb','展品'],['#ffd27a','站位'],['#9ae6b4','特效'],['#c396ff','中心']]},
+  actors:{title:'人物',hint:'左邊選角色，右邊排時間表（台北時間）。上方拖時間看幾點每間房有誰。選到的時段在這間房時，可以直接在畫面上拖站位、畫閒晃範圍或點出路線。',legend:[['#ff9ecb','站位'],['#9ae6b4','閒晃範圍'],['#77d5f0','路線']]},
+  music:{title:'音樂',hint:'左邊選房間或曲子。每間房可以指定一首歌，也能讓傍晚、晚上、凌晨換別首；內建的合成曲可以調速度、調性、樂器音量，或複製成新歌；也可以上傳 mp3／m4a／ogg 循環播放。按「▶ 試聽」聽目前時段。',legend:[]},
+  texts:{title:'文字',hint:'遊戲裡所有的文字：房間和展品名稱、對話、角色台詞、按鈕與提示。改完右邊會預覽對話框。⟨1⟩ 這類記號是程式會自動填入的內容，請保留。',legend:[]},
+  preview:{title:'試走',hint:'點地板讓人物走過去，或用 WASD／方向鍵。想看真正的遊戲畫面，按上方「📱 手機預覽」。',legend:[]}
+};
+function setTab(t){if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors)[0],slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
+function setTool(t){tool=t;draft=[];drag=null;refresh()}
+function toolbar(){
+  const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
+  const sep=()=>el('span',null,'sep');
+  if(tab==='objects'){tb.append(T('select','↖ 選取'),sep(),btn('↔ 水平鏡像',()=>editObj(o=>o.flipX=!o.flipX)),btn('↕ 垂直鏡像',()=>editObj(o=>o.flipY=!o.flipY)),btn('↶ 轉 90°',()=>editObj(o=>o.rotation=(o.rotation+270)%360)),btn('▣ 裁切',openCrop),btn('＋ 複製',duplicate),btn('刪除',removeObj,'small danger'),sep(),btn('套用其他房間配置…',applyRoomDialog))}
+  if(tab==='base'){tb.append(btn(editQuad?'✓ 調整地板四個角中':'調整地板四個角',()=>{editQuad=!editQuad;refresh()},'small'+(editQuad?' active':'')),lbl('顯示地板範圍',showFloor,v=>{showFloor=v;requestDraw()}),lbl('疊上原本底圖',showOnion,v=>{showOnion=v;loadOnion()}),(()=>{const i=el('input');i.type='range';i.min=.1;i.max=.9;i.step=.05;i.value=onionAlpha;i.style.width='110px';i.oninput=()=>{onionAlpha=+i.value;requestDraw()};return i})())}
+  if(tab==='lights')tb.append(T('select','↖ 選取'),T('addLight','＋ 放一盞燈'));
+  if(tab==='collision'){tb.append(T('select','↖ 選取'),sep(),T('solid','＋ 阻擋區'),T('walk','＋ 通行區'),drawStyleBtns(),sep(),lbl('可走範圍',view.mask,v=>{view.mask=v;requestDraw()}),lbl('手畫區域',view.shapes,v=>{view.shapes=v;requestDraw()}))}
+  if(tab==='depth'){tb.append(T('select','↖ 選取'),sep(),T('occ','＋ 底圖遮擋'),T('front','＋ 固定前景'),drawStyleBtns())}
+  if(tab==='positions')tb.append(lbl('顯示遮擋',view.occ,v=>{view.occ=v;requestDraw()}));
+  if(tab==='preview'){tb.append(T('walk','點擊移動'),T('place','放置人物'),btn('回到中心',()=>{const p=derived.nav.safePoint(...derived.baked.center);if(p){actor.x=p[0];actor.y=p[1];actor.path=[];requestDraw()}}),sep(),lbl('可走範圍',view.mask,v=>{view.mask=v;requestDraw()}),lbl('遮擋輪廓',view.occ,v=>{view.occ=v;requestDraw()}),lbl('門與位置',view.markers,v=>{view.markers=v;requestDraw()}))}
+  tb.append(el('span',null,'grow'),lbl('格線',view.grid,v=>{view.grid=v;requestDraw()}));
+}
+function drawStyleBtns(){const d=el('span',null,'row');d.append(btn('矩形框',()=>{drawStyle='rect';draft=[];refresh()},'small'+(drawStyle==='rect'?' active':'')),btn('多邊形',()=>{drawStyle='poly';draft=[];refresh()},'small'+(drawStyle==='poly'?' active':'')));return d}
+function lbl(text,v,fn){const l=el('label',null,'row'),i=el('input');i.type='checkbox';i.checked=v;i.onchange=()=>fn(i.checked);l.append(i,document.createTextNode(text));l.style.fontSize='12px';return l}
+function guidance(){
+  const info=TABS[tab];$('opTitle').textContent=tool==='select'||tool==='walk'?info.title:{solid:'新增阻擋區',walk:'新增通行區',occ:'新增底圖遮擋',front:'新增固定前景',depthLine:'畫接地線',addLight:'放一盞燈',place:'放置人物',colPoly:'畫自訂碰撞'}[tool]||info.title;
+  $('hint').textContent=['solid','walk','occ','front','colPoly'].includes(tool)?(drawStyle==='rect'&&tool!=='colPoly'?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著家具貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
+  const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
+  const lg=$('legend');lg.replaceChildren();for(const [c,t] of info.legend){const s=el('span'),d=el('i',null,'sw');d.style.background=c;s.append(d,document.createTextNode(t));lg.append(s)}
+  if(tab==='music'){$('roomStat').textContent=`${roomLabel(rid)}・${C.PERIODS[period]}：♪ ${songName(roomSong(rid,period))}`;return}
+  if(tab==='actors'){const n=actorsAt(rid).length;$('roomStat').textContent=`${clockLabel()} 這間房有 ${n} 位`;return}
+  if(tab==='texts'){$('roomStat').textContent=`共 ${CATALOG?.items.length||0} 句・改過 ${Object.keys(project.texts||{}).length} 句`;return}
+  const r=room();$('roomStat').textContent=r.legacy?'素材未齊，暫時只能檢視':`${(r.layers||[]).length} 件家具 · ${(r.lights||[]).length} 盞燈 · ${derived.occ.length} 個遮擋`;
+  cv.dataset.cursor=['select'].includes(tool)?'move':'draw';
+}
+function refresh(){if(!project||!derived)return;toolbar();guidance();renderLeft();if(tab==='texts')renderTexts();renderInspector();runValidation();$('undo').disabled=!history.length;$('redo').disabled=!future.length;requestDraw()}
+
+/* ---------- 左側面板 ---------- */
+function renderLeft(){
+  const L=$('left');L.replaceChildren();const r=room();if(tab==='texts')return textLeft(L);if(tab==='actors')return actorLeft(L);if(tab==='music')return musicLeft(L);
+  if(r.legacy){L.append(el('div','這間房的家具素材檔還沒上傳到 repo，暫時沿用現在遊戲裡的房間，只能檢視。補上素材後就能編輯。','banner'));return}
+  if(tab==='objects'){L.append(libraryPanel(),layersPanel())}
+  else if(tab==='base')L.append(basePanel());
+  else if(tab==='lights'){const list=el('div',null,'list');for(const l of r.lights||[]){const b=btn('',()=>{sel={type:'light',id:l.id};refresh()},'item'+(sel?.id===l.id?' active':''));const d=el('i',null,'sw');d.style.background=l.color;b.append(d,el('span',l.name||'燈'),el('small','半徑 '+Math.round(l.r)));list.append(b)}
+    if(!(r.lights||[]).length)list.append(el('p','還沒有燈。按上方「＋ 放一盞燈」再點畫面。','sub'));L.append(section('光源',list))}
+  else if(tab==='collision'||tab==='depth'){const list=el('div',null,'list');
+    for(const o of [...(r.layers||[])].reverse()){const tagTxt=tab==='collision'?{auto:'自動底座',full:'整個輪廓',none:'不擋路',custom:'自訂'}[o.col||'auto']:{auto:'自動',front:'永遠在前',none:'不遮擋'}[o.occ||'auto'];
+      const b=btn('',()=>{sel={type:'obj',id:o.id};refresh()},'item'+(sel?.id===o.id?' active':'')+(o.hidden?' dim':''));b.append(thumb(assetOf(o.asset)),el('span',o.name),el('small',tagTxt));list.append(b)}
+    L.append(section('家具',list));
+    const list2=el('div',null,'list');
+    if(tab==='collision')for(const cat of ['solid','walk'])(r.collision?.[cat]||[]).forEach((p,i)=>{const b=btn((cat==='solid'?'阻擋區 ':'通行區 ')+(i+1),()=>{sel={type:'shape',cat,i};refresh()},'item'+(sel?.type==='shape'&&sel.cat===cat&&sel.i===i?' active':''));list2.append(b)});
+    else (r.add||[]).forEach((a,i)=>list2.append(btn((a.name||(a.front?'固定前景 ':'底圖遮擋 ')+(i+1)),()=>{sel={type:'add',i};refresh()},'item'+(sel?.type==='add'&&sel.i===i?' active':''))));
+    if(!list2.children.length)list2.append(el('p',tab==='collision'?'沒有手畫區域。':'沒有手畫遮擋（畫在底圖上的柱子、欄杆可以用這個）。','sub'));
+    L.append(section(tab==='collision'?'手畫區域':'手畫遮擋',list2));
+  }
+  else if(tab==='positions'){const list=el('div',null,'list');for(const m of markerList()){const b=btn('',()=>{sel={type:'marker',key:m.key};refresh()},'item'+(sel?.key===m.key?' active':''));const d=el('i',null,'sw');d.style.background=m.color;b.append(d,el('span',m.label));const bd=bindingOf(m);if(bd)b.append(el('small','🔗'));list.append(b)}L.append(section('位置',list))}
+  else if(tab==='preview')L.append(section('試走',card('怎麼用','點地板，人物會用遊戲的尋路走過去；WASD／方向鍵可以直接走。人物走到家具後面時會被擋住，可以檢查前後圖層。'),card('真正的遊戲','上方「📱 手機預覽」會用目前的草稿開一個真正的遊戲畫面，有搖桿、按鈕、對話框。')));
+}
+function thumb(a,w=34,h=28){const c=canvas(w*2,h*2);if(a){const x=c.getContext('2d'),[sx,sy,sw,sh]=a.rect,s=Math.min((c.width-4)/sw,(c.height-4)/sh);x.drawImage(a.image,sx,sy,sw,sh,(c.width-sw*s)/2,(c.height-sh*s)/2,sw*s,sh*s)}return c}
+let libRoom=null,libQuery='';
+function libraryPanel(){
+  const s=section('素材庫');libRoom??=rid;
+  const sel2=el('select');for(const [id,n,f] of ROOMS){const o=el('option',f+'F · '+n);o.value=id;sel2.append(o)}const ou=el('option','自訂上傳素材');ou.value='uploads';sel2.append(ou);sel2.value=libRoom;sel2.onchange=()=>{libRoom=sel2.value;renderLeft()};
+  const q=el('input');q.type='search';q.placeholder='搜尋素材';q.value=libQuery;q.oninput=()=>{libQuery=q.value;fillLib()};
+  const grid=el('div',null,'assets');
+  const up=btn('＋ 匯入圖片',()=>$('fileImage').click(),'small primary');
+  s.append(el('div',null,'row'),up,lbl('自動去除綠幕（#00FF00）',greenKey,v=>greenKey=v),sel2,q,grid);
+  async function fillLib(){grid.replaceChildren(el('p','載入中…','sub'));let list=[];
+    try{if(libRoom==='uploads')list=await Promise.all(Object.keys(project.uploads).map(id=>loadUpload(id).then(a=>a&&{id,a})));else{const pk=await loadPack(libRoom);list=pk.objects.map(o=>({id:o.id,a:assetOf(o.id)}))}}catch(e){grid.replaceChildren(el('p',e.message,'sub'));return}
+    list=list.filter(x=>x&&x.a&&(!libQuery||(x.a.name||'').toLowerCase().includes(libQuery.toLowerCase())));grid.replaceChildren();
+    for(const {id,a} of list){const b=btn('',()=>addAsset(id),'asset');b.title=a.name+'（點一下加入，或拖進畫面）';b.draggable=true;b.ondragstart=e=>e.dataTransfer.setData('text/x-museum-asset',id);b.append(thumb(a,68,52),el('span',a.name));grid.append(b)}
+    if(!list.length)grid.append(el('p','沒有符合的素材。','sub'))}
+  fillLib();return s;
+}
+function layersPanel(){
+  const r=room(),list=el('div',null,'list');
+  for(const o of [...(r.layers||[])].reverse()){const row=el('div',null,'layer-row'),b=btn('',()=>{sel={type:'obj',id:o.id};refresh()},'item'+(sel?.id===o.id?' active':'')+(o.hidden?' dim':''));b.append(thumb(assetOf(o.asset)),el('span',o.name));
+    const eye=btn(o.hidden?'隱':'顯',()=>mutate(()=>o.hidden=!o.hidden),'tiny'+(o.hidden?' on':''));eye.title=o.hidden?'顯示':'隱藏';const lk=btn(o.locked?'🔒':'🔓',()=>mutate(()=>o.locked=!o.locked),'tiny'+(o.locked?' on':''));lk.title=o.locked?'解除鎖定':'鎖定';row.append(b,eye,lk);list.append(row)}
+  if(!(r.layers||[]).length)list.append(el('p','這間房還沒有家具。可以從素材庫加，或用上方「套用其他房間配置」。','sub'));
+  const s=section('圖層（上面的在最前）',list);const ord=el('div',null,'grid4');ord.append(btn('置頂',()=>reorder('front')),btn('上移',()=>reorder('up')),btn('下移',()=>reorder('down')),btn('置底',()=>reorder('back')));s.insertBefore(ord,list);return s;
+}
+function basePanel(){
+  const r=room(),wrap=el('div'),grid=el('div',null,'grid2');
+  for(const p of [0,1,2,3]){const id=r.background?.periods?.[p],s=el('div',null,'slot'+(baseSlot===p?' active':'')),c=canvas(300,200);s.append(el('strong',C.PERIODS[p]),c);
+    const mode=id?'自訂底圖':p&&r.background?.periods?.[0]?'自動調色（依白天）':'原本的底圖';s.append(el('small',mode));
+    (async()=>{try{const info=await baseInfo(rid,r,p);const x=c.getContext('2d');if(p&&!id&&info.tintOnly){const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);const d=tx.getImageData(0,0,W,H);C.applyLut(d.data,info.lut);tx.putImageData(d,0,0);x.drawImage(t,0,0,300,200)}else{const t=canvas(W,H);C.drawBase(t.getContext('2d'),p?info.periodImg:info.day,p?info.periodTf:info.dayTf);x.drawImage(t,0,0,300,200)}}catch(e){}})();
+    const row=el('div',null,'row');row.append(btn('換圖',()=>{baseSlot=p;setPeriod(p);$('fileBase').click()}),btn('調整',()=>{baseSlot=p;setPeriod(p);refresh()},'small'+(baseSlot===p?' active':'')));if(id)row.append(btn('還原',()=>mutate(()=>{r.background.periods[p]=null;if(r.background.tf)r.background.tf[p]=null}),'small danger'));s.append(row);grid.append(s)}
+  wrap.append(section('四個時段的底圖',grid,el('p','底圖要是同一個角度的空房間（沒有家具）。換了白天、沒換其他時段時，傍晚／晚上／凌晨會用原本底圖的色調自動調色。','sub')));
+  const knock=lbl('匯入時去掉房間外的底色（讓房間能接在一起）',baseKnock,v=>baseKnock=v);
+  wrap.append(section('匯入設定',knock));
+  const q=section('地板範圍',el('p',r.quad?'目前用四個角圍出地板（再扣掉家具）。':'目前用原本房間的地板範圍。換了底圖、地板形狀不一樣時，按上方「調整地板四個角」。','sub'));
+  if(r.quad)q.append(btn('改回原本的地板範圍',()=>mutate(()=>delete r.quad),'small danger'));wrap.append(q);
+  return wrap;
+}
+let baseKnock=true;
+
+/* ---------- 右側屬性 ---------- */
+function renderInspector(){
+  const box=$('inspector');box.replaceChildren();const r=room();if(tab==='texts')return textInspector(box);if(tab==='actors')return actorInspector(box);if(tab==='music')return musicInspector(box);
+  if(r.legacy){box.append(section(roomName(rid),card('素材未齊','這間房的家具素材檔（assets/packs/'+rid+'.js）還沒進 repo。補上之後重新轉換，就能在這裡編輯。')));return}
+  if(tab==='objects'){const o=selObj();if(!o){box.append(section('物件屬性',card('選取家具','點畫面上的家具，或左邊圖層清單。可以拖曳、縮放、旋轉；方向鍵微調，Shift＋方向鍵一次 10px。')));return}
+    const s=section('物件屬性');s.append(field('名稱',o.name,v=>editObj(x=>x.name=String(v).slice(0,150)||'未命名'),{type:'text'}));
+    const g1=el('div',null,'grid2');g1.append(field('X',Math.round(o.x),v=>editObj(x=>x.x=v),{min:-500,max:2000}),field('Y',Math.round(o.y),v=>editObj(x=>x.y=v),{min:-500,max:1500}),field('寬',Math.round(o.w),v=>editObj(x=>{if(lockAspect)x.h=x.h*v/x.w;x.w=v}),{min:4,max:4500}),field('高',Math.round(o.h),v=>editObj(x=>{if(lockAspect)x.w=x.w*v/x.h;x.h=v}),{min:4,max:4500}),field('旋轉 °',Math.round(o.rotation*10)/10,v=>editObj(x=>x.rotation=((v%360)+360)%360),{min:-3600,max:3600}),field('不透明度 %',Math.round((o.opacity??1)*100),v=>editObj(x=>x.opacity=v/100),{min:0,max:100}));
+    s.append(g1,lbl('等比例縮放',lockAspect,v=>lockAspect=v));
+    const g2=el('div',null,'grid2');g2.append(btn(o.flipX?'✓ 水平鏡像':'水平鏡像',()=>editObj(x=>x.flipX=!x.flipX)),btn(o.flipY?'✓ 垂直鏡像':'垂直鏡像',()=>editObj(x=>x.flipY=!x.flipY)),btn('重設變形',()=>editObj(x=>{const a=assetOf(x.asset);if(a){x.w=a.rect[2];x.h=a.rect[3]}x.rotation=0;x.flipX=x.flipY=false;x.opacity=1})),btn('裁切',openCrop),btn(o.locked?'解除鎖定':'鎖定',()=>mutate(()=>o.locked=!o.locked)),btn(o.hidden?'顯示':'隱藏',()=>mutate(()=>o.hidden=!o.hidden)),btn('複製到其他房間',copyToRoomDialog),btn('刪除',removeObj,'small danger'));s.append(g2);
+    const bound=boundTo(o);s.append(el('h4','跟著這件家具走的東西'));
+    if(!bound.length)s.append(el('p','沒有。可以在「門與位置」把展品或特效綁到這件家具。','sub'));
+    for(const b of bound){const row=el('div',null,'row');row.append(el('span',b.label,'sub'),el('span',null,'grow'),btn('解除',()=>unbind(b.kind,b.key)));s.append(row)}
+    s.append(el('p',`碰撞：${{auto:'自動底座',full:'整個輪廓',none:'不擋路',custom:'自訂形狀'}[o.col||'auto']}・遮擋：${{auto:'自動',front:'永遠在前',none:'不遮擋'}[o.occ||'auto']}（在「碰撞」「前後圖層」分頁修改）`,'sub'));
+    box.append(s);return}
+  if(tab==='base'){const tf=curTf(),id=r.background?.periods?.[baseSlot];const s=section(C.PERIODS[baseSlot]+'底圖');
+    if(!id){s.append(card('使用原本的底圖','按左邊「換圖」選一張同角度的空房間圖片。換完可以在這裡調整位置和大小。'))}
+    else{s.append(el('p','拖曳畫面上的底圖移動，拖右下角圓點縮放（保持比例）。打開「疊上原本底圖」對齊牆角和地板。','sub'));const g1=el('div',null,'grid2');
+      const set=(k,v)=>mutate(()=>{r.background.tf??=[null,null,null,null];const t=r.background.tf[baseSlot]??{x:0,y:0,w:W,h:H};t[k]=v;r.background.tf[baseSlot]=t});
+      g1.append(field('X',Math.round(tf.x),v=>set('x',v),{min:-1500,max:1500}),field('Y',Math.round(tf.y),v=>set('y',v),{min:-1000,max:1000}),field('寬',Math.round(tf.w),v=>set('w',v),{min:100,max:4500}),field('高',Math.round(tf.h),v=>set('h',v),{min:100,max:3000}));s.append(g1,btn('重設成整張',()=>mutate(()=>{if(r.background.tf)r.background.tf[baseSlot]=null})));
+      if(baseSlot>0)s.append(btn('套用白天的位置',()=>mutate(()=>{r.background.tf??=[null,null,null,null];r.background.tf[baseSlot]=C.clone(r.background.tf[0])})))}
+    box.append(s);return}
+  if(tab==='lights'){const l=sel?.type==='light'&&(r.lights||[]).find(x=>x.id===sel.id);if(!l){box.append(section('光源',card('放一盞燈','選上方「＋ 放一盞燈」再點畫面。燈只會在你設定的時段亮，白天預設不亮。')));return}
+    const s=section('燈');const E=fn=>mutate(()=>fn(l));
+    s.append(field('名稱',l.name||'',v=>E(x=>x.name=String(v).slice(0,40)),{type:'text'}));const c=el('label','顏色','field'),ci=el('input');ci.type='color';ci.value=l.color||'#ffd68c';ci.onchange=()=>E(x=>x.color=ci.value);c.append(ci);s.append(c);
+    const g1=el('div',null,'grid2');g1.append(field('X',Math.round(l.x),v=>E(x=>x.x=v),{min:0,max:W}),field('Y',Math.round(l.y),v=>E(x=>x.y=v),{min:0,max:H}),field('半徑',Math.round(l.r),v=>E(x=>x.r=v),{min:10,max:900}));s.append(g1);
+    s.append(range('亮度',l.strength??.7,v=>E(x=>x.strength=v)),range('扁平（等角地面）',l.flat??.55,v=>E(x=>x.flat=v),.2,1));
+    s.append(el('h4','各時段亮度'));const per=l.periods||[0,.55,1,.8];for(const p of [0,1,2,3])s.append(range(C.PERIODS[p],per[p],v=>E(x=>{x.periods=[...(x.periods||[0,.55,1,.8])];x.periods[p]=v}),0,1.5));
+    s.append(btn('複製這盞燈',()=>mutate(()=>{const n={...C.clone(l),id:C.uid('light'),x:l.x+30,y:l.y+20};r.lights.push(n);sel={type:'light',id:n.id}})),btn('刪除',()=>mutate(()=>{r.lights=r.lights.filter(x=>x!==l);sel=null}),'small danger'));
+    box.append(s);return}
+  if(tab==='collision'){const o=selObj();
+    if(o){const s=section(o.name);s.append(el('p','這件家具怎麼擋路：','sub'),choice([['auto','自動底座'],['full','整個輪廓'],['none','不擋路'],['custom','自訂形狀']],o.col||'auto',v=>mutate(()=>{if(v==='custom'&&!o.colPoly?.length)o.colPoly=C.autoPoly(o,assetOf(o.asset));o.col=v})));
+      s.append(el('p',{auto:'從家具的去背輪廓推算踩在地上的範圍，家具移動、縮放時自動重算。',full:'整個家具的輪廓都不能走（適合很矮、很寬的家具）。',none:'可以踩過去（地毯、地板上的圖案）。',custom:'用白色頂點自己調形狀。形狀跟著家具移動、縮放、旋轉。拖曳頂點修改，雙擊邊線加頂點。'}[o.col||'auto'],'sub'));
+      if(o.col==='custom'){s.append(btn('重新從自動底座開始',()=>mutate(()=>o.colPoly=C.autoPoly(o,assetOf(o.asset)))),btn('＋ 多畫一塊',()=>{setTool('colPoly');drawStyle='poly'}));}
+      const cells=C.blockCells(o,assetOf(o.asset)).length;s.append(el('p','擋住 '+cells+' 格（一格 4×4px）','sub'));box.append(s);return}
+    if(sel?.type==='shape'){const p=r.collision[sel.cat][sel.i];if(!p){sel=null;return renderInspector()}const s=section(sel.cat==='solid'?'阻擋區':'通行區');s.append(choice([['solid','阻擋'],['walk','通行']],sel.cat,v=>mutate(()=>{if(v===sel.cat)return;r.collision[sel.cat].splice(sel.i,1);(r.collision[v]??=[]).push(p);sel={type:'shape',cat:v,i:r.collision[v].length-1}})),el('p','手畫區域不會跟著家具走，適合畫在底圖上的東西（柱子、樓梯口）或門口通道。拖曳框內移動，拖曳白點改形狀，雙擊邊線加頂點。','sub'),btn('刪除',()=>mutate(()=>{r.collision[sel.cat].splice(sel.i,1);sel=null}),'small danger'));box.append(s);return}
+    box.append(section('碰撞',card('怎麼修正卡住？','點家具看它擋住的範圍（紅色）。太大就改「自訂形狀」縮小，地毯改「不擋路」。門口或通道被擋住時，也可以用「＋ 通行區」直接打開。')));return}
+  if(tab==='depth'){const o=selObj();
+    if(o){const s=section(o.name);s.append(el('p','人物和這件家具的前後關係：','sub'),choice([['auto','依腳底前後'],['front','永遠在人物前面'],['none','不遮擋']],o.occ||'auto',v=>mutate(()=>o.occ=v)));
+      if((o.occ||'auto')==='auto'){s.append(el('p',o.depthLine?.length?'接地線是你畫的，會跟著家具移動。':'接地線是自動算的（家具貼地的下緣）。人物腳底在這條線後面時會被家具擋住。','sub'),btn(o.depthLine?.length?'重畫接地線':'自己畫接地線',()=>setTool('depthLine'),'small primary'));if(o.depthLine?.length)s.append(btn('改回自動',()=>mutate(()=>delete o.depthLine)))}
+      box.append(s);return}
+    if(sel?.type==='add'){const a=r.add[sel.i];if(!a){sel=null;return renderInspector()}const s=section(a.name||'手畫遮擋');s.append(field('名稱',a.name||'',v=>mutate(()=>a.name=String(v).slice(0,60)),{type:'text'}),choice([[false,'依腳底前後'],[true,'永遠在前面']],!!a.front,v=>mutate(()=>a.front=v)));
+      if(!a.front)s.append(field('接地 Y',a.y,v=>mutate(()=>a.y=v),{min:0,max:H}));s.append(btn('刪除',()=>mutate(()=>{r.add.splice(sel.i,1);sel=null}),'small danger'));box.append(s);return}
+    box.append(section('前後圖層',card('家具會自己處理','每件家具都會自動產生遮擋輪廓和接地線。畫在底圖上的東西（柱子、欄杆）才需要用「＋ 底圖遮擋」手畫。')));return}
+  if(tab==='positions'){const m=sel?.type==='marker'&&markerList().find(x=>x.key===sel.key);if(!m){box.append(section('門與位置',card('拖曳圓點','門口、進房落點、展品、站位、NPC 與寵物出生點、特效都可以拖。展品和特效可以綁在家具上，家具搬家時一起走。')));return}
+    const s=section(m.label);const [x,y]=m.p;
+    if(['center','doors','npc','pets'].includes(m.cat)||(m.cat==='hot'&&m.kind==='a')){const ok=derived.nav.localNode(x,y)>=0;s.append(el('p',ok?'✓ 站得到':'⚠ 站不到，遊戲會吸附到最近能走的地方',ok?'good':'bad'))}
+    if(m.cat==='hot'&&CATALOG)s.append(btn('📝 編輯這個展品的文字',()=>{tv.room=rid;tv.q='';tv.group='room';tv.jump=m.id;setTab('texts')},'small primary'));
+    if(m.cat==='hot'||m.cat==='fx'){const kind=m.cat,key=m.id,bd=room().binds?.[kind]?.[key],objs=(r.layers||[]).filter(o=>!o.hidden);
+      const se=el('select');const n0=el('option','不綁定（固定位置）');n0.value='';se.append(n0);for(const o of objs){const op=el('option',o.name);op.value=o.id;se.append(op)}se.value=bd?.obj||'';se.onchange=()=>bindTo(kind,key,se.value,m);
+      const l=el('label','跟著哪件家具走','field');l.append(se);s.append(l,btn('自動找所在的家具',()=>{const o=C.objectAt(r,m.p,assetOf)||C.objectAt(r,m.p,assetOf,{opaque:false});if(!o)return say('這個位置沒有家具',true);bindTo(kind,key,o.id,m)}))}
+    const g1=el('div',null,'grid2');g1.append(field('X',Math.round(x),v=>moveMarker(m,[v,y],true),{min:0,max:W}),field('Y',Math.round(y),v=>moveMarker(m,[x,v],true),{min:0,max:H}));s.append(g1,btn('還原原本位置',()=>resetMarker(m)));
+    box.append(s);return}
+  if(tab==='preview'){box.append(section('試走',el('p',`人物在 (${Math.round(actor.x)}, ${Math.round(actor.y)})`,'sub'),btn('📱 手機預覽',()=>openPhone('390x844'),'small primary'),btn('🖥 用遊戲試玩',()=>openPhone('1280x800'))))}
+}
+let lockAspect=true;
+function boundTo(o){const r=room(),out=[];for(const [k,b] of Object.entries(r.binds?.hot||{}))if(b.obj===o.id){const h=base().hot.find(x=>x.id===k);out.push({kind:'hot',key:k,label:'互動點：'+(h?.lab||k)})}
+  for(const [k,b] of Object.entries(r.binds?.fx||{}))if(b.obj===o.id)out.push({kind:'fx',key:k,label:'特效：'+fxLabel(base().fx[k])});return out}
+function bindingOf(m){return (m.cat==='hot'||m.cat==='fx')&&room().binds?.[m.cat]?.[m.id]}
+function absHot(id){return derived.baked.hot.find(h=>h.id===id)}
+function bindTo(kind,key,objId,m){mutate(()=>{const r=room();r.binds??={hot:{},fx:{}};r.binds[kind]??={};
+  if(kind==='hot'){const h=absHot(key);if(!objId){delete r.binds.hot[key];(r.points??={}).hot??={};r.points.hot[key]={x:h.x,y:h.y,ax:h.ax,ay:h.ay};return}
+    const o=r.layers.find(x=>x.id===objId);r.binds.hot[key]={obj:o.id,ref:C.refOf(o),pts:{x:C.toNorm(o,[h.x,h.y]),a:C.toNorm(o,[h.ax,h.ay])}};if(r.points?.hot)delete r.points.hot[key];return}
+  // 特效：綁定後以「綁定時」家具的位置為準
+  const j=derived.baked.fx.findIndex((x,i)=>fxIndex(i)==key),f=j>=0?derived.baked.fx[j]:base().fx[key];const bf=base().fx[key];
+  if(!objId){const c=C.fxCenter(f),c0=C.fxCenter(bf);delete r.binds.fx[key];(r.points??={}).fx??={};r.points.fx[key]={dx:Math.round(c[0]-c0[0]),dy:Math.round(c[1]-c0[1])};return}
+  const o=r.layers.find(x=>x.id===objId);const c=C.fxCenter(f),c0=C.fxCenter(bf);
+  // 讓目前位置不跳：ref 取「把原始特效移到目前位置」時家具應有的位置
+  r.binds.fx[key]={obj:o.id,ref:{...C.refOf(o),x:o.x-(c[0]-c0[0]),y:o.y-(c[1]-c0[1])}};if(r.points?.fx)delete r.points.fx[key]})}
+function unbind(kind,key){const m=markerList().find(x=>x.cat===kind&&String(x.id)===String(key));bindTo(kind,key,'',m)}
+function moveMarker(m,p,commit){const r=room(),P=p.map(v=>Math.round(C.clamp(v,0,v===p[0]?W:H)));
+  const apply=()=>{r.points??={};
+    if(m.cat==='center')r.points.center=P;
+    else if(m.cat==='doors'){(r.points.doors??={})[m.id]??={};const q=r.points.doors[m.id];if(m.kind==='x'){q.x=P[0];q.y=P[1]}else{q.sx=P[0];q.sy=P[1]}}
+    else if(m.cat==='npc'||m.cat==='pets'){(r.points[m.cat]??={})[m.id]={x:P[0],y:P[1]}}
+    else if(m.cat==='hot'){const bd=r.binds?.hot?.[m.id],o=bd&&r.layers.find(x=>x.id===bd.obj);if(o){bd.pts??={};const h=absHot(m.id);bd.pts.x??=C.toNorm(o,[h.x,h.y]);bd.pts.a??=C.toNorm(o,[h.ax,h.ay]);bd.pts[m.kind==='a'?'a':'x']=C.toNorm(o,P)}
+      else{(r.points.hot??={})[m.id]??={};const q=r.points.hot[m.id];if(m.kind==='a'){q.ax=P[0];q.ay=P[1]}else{q.x=P[0];q.y=P[1]}}}
+    else if(m.cat==='fx'){(r.points.fx??={})[m.id]??={dx:0,dy:0};const q=r.points.fx[m.id];q.dx+=P[0]-m.p[0];q.dy+=P[1]-m.p[1]}};
+  if(commit)mutate(apply);else{apply();invalidate(true);requestDraw()}}
+function resetMarker(m){mutate(()=>{const r=room(),p=r.points||{};
+  if(m.cat==='center')delete p.center;else if(m.cat==='doors'){const q=p.doors?.[m.id];if(q){for(const k of m.kind==='x'?['x','y']:['sx','sy'])delete q[k]}}
+  else if(m.cat==='npc'||m.cat==='pets')delete p[m.cat]?.[m.id];
+  else if(m.cat==='hot'){const bd=r.binds?.hot?.[m.id];if(bd?.pts)delete bd.pts[m.kind==='a'?'a':'x'];else if(p.hot?.[m.id]){for(const k of m.kind==='a'?['ax','ay']:['x','y'])delete p.hot[m.id][k]}}
+  else if(m.cat==='fx')delete p.fx?.[m.id]})}
+
+/* ================= 物件操作 ================= */
+function editObj(fn){const o=selObj();if(o&&!o.locked)mutate(()=>fn(o))}
+function reorder(where){const o=selObj();if(!o)return;mutate(()=>{const L=room().layers,i=L.indexOf(o);L.splice(i,1);const to=where==='front'?L.length:where==='back'?0:C.clamp(i+(where==='up'?1:-1),0,L.length);L.splice(to,0,o)})}
+function newObj(id,p=[750,650]){const a=assetOf(id),[,,w,h]=a.rect,s=Math.min(1,550/Math.max(w,h));return {id:C.uid('obj'),asset:id,name:a.name||'物件',x:Math.round(p[0]),y:Math.round(p[1]),w:Math.max(4,Math.round(w*s)),h:Math.max(4,Math.round(h*s)),rotation:0,flipX:false,flipY:false,opacity:1,crop:[0,0,1,1],locked:false,hidden:false,col:'auto',occ:'auto'}}
+async function addAsset(id,p){if(!editable())return;try{if(id.startsWith('upload-'))await loadUpload(id);else await loadPack(packOf(id))}catch(e){return say(e.message,true)}
+  const o=newObj(id,p);mutate(()=>{room().layers.push(o);sel={type:'obj',id:o.id}});say('已加入 '+o.name)}
+function duplicate(){const o=selObj();if(!o)return;mutate(()=>{const d={...C.clone(o),id:C.uid('obj'),name:o.name+' 副本',x:o.x+25,y:o.y+25,locked:false};room().layers.push(d);sel={type:'obj',id:d.id}})}
+function removeObj(){const o=selObj();if(!o||o.locked)return;const b=boundTo(o);if(b.length&&!confirm(`這件家具綁了 ${b.length} 個互動點或特效。刪除後互動點會停在原地，綁定的特效會一起拿掉。確定刪除？`))return;
+  mutate(()=>{const r=room();for(const x of b)if(x.kind==='hot'){const h=absHot(x.key);delete r.binds.hot[x.key];(r.points??={}).hot??={};r.points.hot[x.key]={x:h.x,y:h.y,ax:h.ax,ay:h.ay}}r.layers=r.layers.filter(x=>x!==o);sel=null})}
+
+/* ================= 畫布操作 ================= */
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+const near=(a,b,r)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=r;
+function rectPts(a,b){const l=Math.min(a[0],b[0]),r=Math.max(a[0],b[0]),t=Math.min(a[1],b[1]),bo=Math.max(a[1],b[1]);return [[l,t],[r,t],[r,bo],[l,bo]].map(p=>p.map(Math.round))}
+function hitObj(p,list){const r=room();for(const o of [...(list||r.layers||[])].reverse()){if(o.hidden)continue;const a=assetOf(o.asset);if(!a)continue;const q=C.local(o,p),[l,t,rr,b]=C.cropBox(o);if(q[0]<l||q[0]>rr||q[1]<t||q[1]>b)continue;const u=q[0]/o.w+.5,v=q[1]/o.h+.5,[sx,sy,sw,sh]=a.rect;if((a.pixels[(Math.floor(sy+v*sh)*a.pixelWidth+Math.floor(sx+u*sw))*4+3]||0)>24)return o}return null}
+function vertexHit(p,pts,r){return pts.findIndex(q=>near(p,q,r))}
+function edgeHit(p,pts,r){for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=C.clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L,0,1);if(Math.hypot(a[0]+t*dx-p[0],a[1]+t*dy-p[1])<r)return i}return -1}
+cv.addEventListener('pointerdown',e=>{
+  if(!derived)return;const p=pt(e),rr=R()*1.8,r=room();
+  if(space||e.button===1){const v=$('viewport');drag={kind:'pan',id:e.pointerId,c:[e.clientX,e.clientY],l:v.scrollLeft,t:v.scrollTop};cv.setPointerCapture(e.pointerId);return}
+  if(e.button!==0)return;
+  if(tab==='preview'){if(tool==='place'){const q=derived.nav.safePoint(...p);if(q){actor.x=q[0];actor.y=q[1];actor.path=[]}}else{const path=derived.nav.path(actor.x,actor.y,...p);actor.path=path||[];if(!path)say('走不到那裡',true)}requestDraw();return}
+  const start=(o)=>{drag={...o,pointer:e.pointerId,before:snap(),start:p,changed:false};cv.setPointerCapture(e.pointerId)};
+  if(tab==='actors')return actorPointer(p,rr,start);
+  if(r.legacy)return;
+  // 繪圖工具
+  if(['solid','walk','occ','front'].includes(tool)){if(drawStyle==='rect'){drag={kind:'box',a:p,b:p,pointer:e.pointerId};cv.setPointerCapture(e.pointerId)}else{if(draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh()}return}
+  if(tool==='depthLine'||tool==='colPoly'){if(tool==='colPoly'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
+  if(tool==='addLight'){const l={id:C.uid('light'),name:'燈 '+((r.lights||[]).length+1),x:Math.round(p[0]),y:Math.round(p[1]),r:120,color:'#ffd68c',strength:.7,flat:.55,periods:[0,.55,1,.8]};mutate(()=>{(r.lights??=[]).push(l);sel={type:'light',id:l.id}});setTool('select');return}
+  if(tab==='objects'){let o=selObj(),kind=null,corner=-1;
+    if(o&&!o.locked&&!o.hidden){const h=handles(o);if(near(p,h.rot,rr))kind='rotate';else{corner=h.c.findIndex(q=>near(p,q,rr));if(corner>=0)kind='scale'}}
+    if(!kind){o=hitObj(p);sel=o?{type:'obj',id:o.id}:null;refresh();if(!o||o.locked)return;kind='move'}
+    start({kind,id:o.id,orig:C.clone(o),corner,angle:Math.atan2(p[1]-o.y,p[0]-o.x)});return}
+  if(tab==='base'){
+    if(editQuad){const q=r.quad||base().quad,i=vertexHit(p,q,rr*1.2);if(i>=0){start({kind:'quad',i});return}}
+    const tf=curTf();if(tf){if(near(p,[tf.x+tf.w,tf.y+tf.h],rr*1.2)){start({kind:'bgScale',orig:{...tf}});return}if(p[0]>=tf.x&&p[0]<=tf.x+tf.w&&p[1]>=tf.y&&p[1]<=tf.y+tf.h){start({kind:'bgMove',orig:{...tf}});return}}return}
+  if(tab==='lights'){const l=sel?.type==='light'&&(r.lights||[]).find(x=>x.id===sel.id);if(l&&near(p,[l.x+l.r,l.y],rr)){start({kind:'lightR',id:l.id});return}
+    const hit=[...(r.lights||[])].reverse().find(x=>near(p,[x.x,x.y],rr*1.5));sel=hit?{type:'light',id:hit.id}:null;refresh();if(hit)start({kind:'light',id:hit.id,orig:{x:hit.x,y:hit.y}});return}
+  if(tab==='collision'){
+    const o=selObj();if(o?.col==='custom')for(const [pi,pp] of (o.colPoly||[]).entries()){const w=pp.map(n=>C.fromNorm(o,n)),i=vertexHit(p,w,rr);if(i>=0){start({kind:'colV',pi,i});return}}
+    if(sel?.type==='shape'){const pp=r.collision[sel.cat][sel.i],i=vertexHit(p,pp,rr);if(i>=0){start({kind:'shapeV',i});return}if(C.inPoly(pp,...p)){start({kind:'shapeMove',orig:C.clone(pp)});return}}
+    for(const cat of ['solid','walk']){const i=(r.collision?.[cat]||[]).findIndex(pp=>C.inPoly(pp,...p));if(i>=0&&view.shapes){sel={type:'shape',cat,i};refresh();start({kind:'shapeMove',orig:C.clone(r.collision[cat][i])});return}}
+    const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
+  if(tab==='depth'){
+    if(sel?.type==='add'){const a=r.add[sel.i],i=vertexHit(p,a.p,rr);if(i>=0){start({kind:'addV',i});return}if(C.inPoly(a.p,...p)){start({kind:'addMove',orig:C.clone(a)});return}}
+    const ai=(r.add||[]).findIndex(a=>C.inPoly(a.p,...p));if(ai>=0){sel={type:'add',i:ai};refresh();start({kind:'addMove',orig:C.clone(r.add[ai])});return}
+    const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
+  if(tab==='positions'){const ms=markerList().filter(m=>m.cat!=='npc'&&m.cat!=='pets');const m=[...ms].reverse().find(x=>near(p,x.p,rr*1.2));sel=m?{type:'marker',key:m.key}:null;refresh();if(m)start({kind:'marker',m});return}
+});
+cv.addEventListener('pointermove',e=>{
+  const p=pt(e);$('coord').textContent='X '+Math.round(p[0])+'　Y '+Math.round(p[1]);
+  if(!drag)return;if(drag.kind==='pan'){if(drag.id!==e.pointerId)return;const v=$('viewport');v.scrollLeft=drag.l-(e.clientX-drag.c[0]);v.scrollTop=drag.t-(e.clientY-drag.c[1]);return}
+  if(drag.pointer!==e.pointerId)return;const r=room(),dx=p[0]-drag.start?.[0],dy=p[1]-drag.start?.[1],sn=v=>view.grid?Math.round(v/20)*20:Math.round(v*10)/10;
+  if(drag.kind==='box'){drag.b=p;requestDraw();return}
+  drag.changed=true;
+  switch(drag.kind){
+    case 'move':{const o=r.layers.find(x=>x.id===drag.id);o.x=sn(drag.orig.x+dx);o.y=sn(drag.orig.y+dy);break}
+    case 'scale':{const o=r.layers.find(x=>x.id===drag.id),d=drag.orig,q=C.local(d,p),[l,t,rr,b]=C.cropBox(d),[cx,cy]=[[l,t],[rr,t],[rr,b],[l,b]][drag.corner];let sx=Math.abs(cx)>1?C.clamp(q[0]/cx,.05,20):1,sy=Math.abs(cy)>1?C.clamp(q[1]/cy,.05,20):1;if(lockAspect!==e.shiftKey){const s=C.clamp((q[0]*cx+q[1]*cy)/(cx*cx+cy*cy||1),.05,20);sx=sy=s}o.w=Math.round(C.clamp(d.w*sx,4,4500)*10)/10;o.h=Math.round(C.clamp(d.h*sy,4,4500)*10)/10;break}
+    case 'rotate':{const o=r.layers.find(x=>x.id===drag.id);let a=drag.orig.rotation+(Math.atan2(p[1]-drag.orig.y,p[0]-drag.orig.x)-drag.angle)*180/Math.PI;if(e.shiftKey)a=Math.round(a/15)*15;o.rotation=Math.round((((a%360)+360)%360)*10)/10;break}
+    case 'quad':{r.quad??=C.clone(base().quad);r.quad[drag.i]=p.map(Math.round);break}
+    case 'bgMove':{const t=bgTf();t.x=Math.round(drag.orig.x+dx);t.y=Math.round(drag.orig.y+dy);break}
+    case 'bgScale':{const t=bgTf(),s=Math.max(.1,(p[0]-drag.orig.x)/drag.orig.w);t.w=Math.round(drag.orig.w*s);t.h=Math.round(drag.orig.h*s);break}
+    case 'light':{const l=r.lights.find(x=>x.id===drag.id);l.x=Math.round(drag.orig.x+dx);l.y=Math.round(drag.orig.y+dy);break}
+    case 'lightR':{const l=r.lights.find(x=>x.id===drag.id);l.r=Math.round(C.clamp(Math.hypot(p[0]-l.x,(p[1]-l.y)/(l.flat??.55)),10,900));break}
+    case 'colV':{const o=selObj();o.colPoly[drag.pi][drag.i]=C.toNorm(o,p).map(n=>Math.round(n*10000)/10000);break}
+    case 'shapeV':{r.collision[sel.cat][sel.i][drag.i]=p.map(Math.round);break}
+    case 'shapeMove':{r.collision[sel.cat][sel.i]=drag.orig.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);break}
+    case 'addV':{r.add[sel.i].p[drag.i]=p.map(Math.round);break}
+    case 'addMove':{const a=r.add[sel.i];a.p=drag.orig.p.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);a.y=Math.round(drag.orig.y+dy);if(drag.orig.depth)a.depth=drag.orig.depth.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);break}
+    case 'actPt':{const s=curSlot();if(!s)break;const q=p.map(Math.round);if(drag.what==='stand'){s.x=q[0];s.y=q[1]}else if(drag.what==='area')s.area[drag.i]=q;else s.route[drag.i]=[q[0],q[1],s.route[drag.i][2]||0];break}
+    case 'marker':{const m=drag.m;drag.last=p;drag.preview=true;moveMarkerLive(m,p);break}
+  }
+  if(drag.kind!=='marker')invalidate(true);requestDraw();
+});
+function bgTf(){const r=room();r.background.tf??=[null,null,null,null];return r.background.tf[baseSlot]??=({x:0,y:0,w:W,h:H})}
+let markerSnap=null;
+function moveMarkerLive(m,p){restore(drag.before);const r=room();sel={type:'marker',key:m.key};moveMarker(m,p,false)}
+function endDrag(e,cancel){
+  if(!drag)return;if(drag.kind==='pan'){if(drag.id===e.pointerId)drag=null;return}if(drag.pointer!==e.pointerId)return;const d=drag;drag=null;
+  if(d.kind==='box'){const pts=rectPts(d.a,d.b);if(Math.abs(d.a[0]-d.b[0])<6||Math.abs(d.a[1]-d.b[1])<6){say('框太小了，再拖大一點',true);return requestDraw()}draft=pts;finishDraft();return}
+  if(cancel){restore(d.before);invalidate();refresh();return}
+  if(d.changed&&d.before!==snap()){history.push(d.before);if(history.length>60)history.shift();future=[];changed()}else requestDraw();
+}
+cv.addEventListener('pointerup',e=>endDrag(e));cv.addEventListener('pointercancel',e=>endDrag(e,true));
+cv.addEventListener('dblclick',e=>{const p=pt(e),rr=R()*1.4,r=room();
+  if(tab==='collision'&&sel?.type==='shape'){const pp=r.collision[sel.cat][sel.i],i=edgeHit(p,pp,rr);if(i>=0)mutate(()=>pp.splice(i+1,0,p.map(Math.round)))}
+  if(tab==='collision'){const o=selObj();if(o?.col==='custom')for(const pp of o.colPoly||[]){const w=pp.map(n=>C.fromNorm(o,n)),i=edgeHit(p,w,rr);if(i>=0){mutate(()=>pp.splice(i+1,0,C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)));break}}}
+  if(tab==='depth'&&sel?.type==='add'){const a=r.add[sel.i],i=edgeHit(p,a.p,rr);if(i>=0)mutate(()=>a.p.splice(i+1,0,p.map(Math.round)))}});
+cv.addEventListener('dragover',e=>e.preventDefault());
+cv.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/x-museum-asset');if(id)addAsset(id,pt(e));else if(e.dataTransfer.files.length)importImages(e.dataTransfer.files,pt(e))});
+$('viewport').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15))}},{passive:false});
+function finishDraft(){
+  const r=room(),pts=draft.slice();
+  if(tool==='area'){const s=curSlot();if(!s||pts.length<3){say('至少要三個點',true);return}mutate(()=>{s.mode='wander';s.area=pts});draft=[];setTool('select');return}
+  if(tool==='depthLine'){const o=selObj();const q=pts.sort((a,b)=>a[0]-b[0]).filter((p,i,a)=>i===0||p[0]!==a[i-1][0]);if(!o||q.length<2){say('接地線至少要兩個不同 X 的點',true);return}mutate(()=>o.depthLine=q.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)));setTool('select');return}
+  if(pts.length<3){say('至少要三個點',true);return}
+  if(tool==='colPoly'){const o=selObj();if(o)mutate(()=>{o.col='custom';(o.colPoly??=[]).push(pts.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)))});setTool('select');return}
+  if(tool==='solid'||tool==='walk'){mutate(()=>{r.collision??={};(r.collision[tool]??=[]).push(pts);sel={type:'shape',cat:tool,i:r.collision[tool].length-1}})}
+  if(tool==='occ'||tool==='front'){mutate(()=>{(r.add??=[]).push({name:tool==='front'?'固定前景':'底圖遮擋',p:pts,y:Math.round(Math.max(...pts.map(q=>q[1]))),...(tool==='front'?{front:true}:{})});sel={type:'add',i:r.add.length-1}})}
+  draft=[];tool='select';refresh();
+}
+
+
+
+/* ================= 人物 ================= */
+let actSel=null;const clock={h:14,weekend:false};
+const HOURS=[...Array(49).keys()].map(i=>i/2);
+const hh=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return String(H).padStart(2,'0')+':'+String(M).padStart(2,'0')};
+const clockLabel=()=>(clock.weekend?'週末 ':'平日 ')+hh(clock.h);
+const DAYS=[['all','每天'],['weekday','平日'],['weekend','週末']],MODES=[['stand','站定'],['wander','閒晃'],['route','照路線走']],DIRS=[['down','面向前'],['left','面向左'],['right','面向右'],['up','面向後']];
+function actorName(id){const a=project.actors[id];if(!a)return id;if(a.builtin){const n=a.name;return project.texts?.[n]??n}return a.name||id}
+function slotLabel(s){return (DAYS.find(d=>d[0]===(s.days||'all'))||DAYS[0])[1]+' '+hh(s.from)+'–'+hh(s.to)}
+function curActor(){return actSel&&project.actors[actSel.id]}
+function curSlot(){const a=curActor();return a?.slots?.[actSel.slot]||null}
+function actorsAt(room){const out=[];for(const [id,a] of Object.entries(project.actors||{})){const s=C.slotAt(a,clock.h,clock.weekend);if(s&&s.room===room)out.push([id,a,s])}return out}
+// 角色圖：內建用 img/spr，自訂用上傳圖
+const sprCache=new Map();
+function sprImg(id,dirIdx){const a=project.actors[id];if(!a)return null;
+  const up=a.sprites&&(a.pet?[a.sprites.idle,a.sprites.walk,a.sprites.sleep]:[a.sprites.down,a.sprites.left,a.sprites.right,a.sprites.up]);
+  if(up&&up.some(Boolean)){let u=up[dirIdx],flip=false;if(!u&&!a.pet&&dirIdx===1&&up[2]){u=up[2];flip=true}if(!u&&!a.pet&&dirIdx===2&&up[1]){u=up[1];flip=true}if(!u)u=up.find(Boolean);const as=assetOf(u);if(!as){loadUpload(u).then(requestDraw);return null}return {im:as.image,flip,h:a.pet?200:300}}
+  if(!a.spr&&!a.builtin)return null;
+  const k=(a.spr||'c_'+id)+'_'+(a.pet?0:dirIdx);if(!sprCache.has(k)){const im=new Image;im.onload=requestDraw;im.src='../img/spr/'+k+'.webp';sprCache.set(k,im)}const im=sprCache.get(k);return im.complete&&im.naturalWidth?{im,flip:false,h:im.naturalHeight}:null}
+const DIRI={down:0,left:1,right:2,up:3};
+function drawActorSprite(id,x,y,dir,alpha=1){const a=project.actors[id],sp=sprImg(id,DIRI[dir]??0);
+  g.save();g.globalAlpha=alpha*.5;g.fillStyle='#000';g.beginPath();g.ellipse(x,y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();g.restore();if(!sp)return;
+  const k=(a.pet?.36:.5)*(a.scale||1),h=sp.h*k,w=sp.im.naturalWidth*h/sp.im.naturalHeight;
+  g.save();g.globalAlpha=alpha;g.translate(x,y);if(sp.flip)g.scale(-1,1);g.drawImage(sp.im,-w/2,-h+6,w,h);g.restore()}
+function drawActors(rr){
+  for(const [id,a,s] of actorsAt(rid)){const p=C.slotPos(s),on=actSel?.id===id;drawActorSprite(id,p[0],p[1],s.dir||'down',tab==='preview'||on?1:.85);
+    g.save();g.font=`bold ${Math.round(rr*2.4)}px sans-serif`;g.textAlign='center';g.lineWidth=rr/1.4;g.strokeStyle='#1b1712';g.fillStyle=on?'#ffe2b4':'#fff';const ty=p[1]+rr*4.5;g.strokeText(actorName(id),p[0],ty);g.fillText(actorName(id),p[0],ty);g.restore()}
+  if(tab!=='actors')return;const s=curSlot();if(!s||s.room!==rid)return;
+  g.save();g.lineWidth=rr/2.5;
+  if(s.mode==='wander'){if(s.area?.length>2){poly(g,s.area);g.fillStyle='rgba(154,230,180,.15)';g.fill();g.strokeStyle='#9ae6b4';g.setLineDash([rr*1.5,rr]);g.stroke();g.setLineDash([]);s.area.forEach(q=>dot(g,q,rr,'#9ae6b4'))}
+    else{g.strokeStyle='#9ae6b4';g.setLineDash([rr*1.5,rr]);g.strokeRect(s.x-130,s.y-80,260,160);g.setLineDash([]);dot(g,[s.x,s.y],rr*1.3,'#ff9ecb')}}
+  else if(s.mode==='route'){const pts=s.route||[];if(pts.length){g.strokeStyle='#77d5f0';g.setLineDash([rr*1.5,rr]);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(s.loop!=='pingpong'&&pts.length>2)g.closePath();g.stroke();g.setLineDash([]);
+      pts.forEach((q,i)=>{dot(g,q,rr*1.5,'#77d5f0');g.font=`bold ${Math.round(rr*2)}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#10202a';g.fillText(String(i+1),q[0],q[1])})}}
+  else dot(g,[s.x,s.y],rr*1.5,'#ff9ecb');
+  g.restore();
+}
+function actorPointer(p,rr,start){
+  const s=curSlot();
+  if(tool==='route'&&s&&s.room===rid){mutate(()=>{s.mode='route';(s.route??=[]).push([Math.round(p[0]),Math.round(p[1]),0])});return}
+  if(tool==='area'){if(draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
+  if(s&&s.room===rid){
+    if(s.mode==='route'){const i=(s.route||[]).findIndex(q=>near(p,q,rr*1.3));if(i>=0)return start({kind:'actPt',what:'route',i})}
+    else if(s.mode==='wander'&&s.area?.length>2){const i=s.area.findIndex(q=>near(p,q,rr*1.3));if(i>=0)return start({kind:'actPt',what:'area',i})}
+    else if(near(p,[s.x,s.y],rr*1.6))return start({kind:'actPt',what:'stand'})}
+  // 點角色選取
+  const hit=actorsAt(rid).reverse().find(([id,a,sl])=>{const q=C.slotPos(sl);return Math.abs(p[0]-q[0])<40*(a.scale||1)&&p[1]<q[1]+15&&p[1]>q[1]-(a.pet?80:160)*(a.scale||1)});
+  if(hit){actSel={id:hit[0],slot:hit[1].slots.indexOf(hit[2])};refresh();if(hit[2].mode!=='route'&&!(hit[2].mode==='wander'&&hit[2].area?.length>2))start({kind:'actPt',what:'stand'})}
+}
+function actorToolbar(tb){
+  const r=el('input');r.type='range';r.min=0;r.max=23.5;r.step=.5;r.value=clock.h;r.style.width='240px';const lab=el('strong',clockLabel());
+  r.oninput=()=>{clock.h=+r.value;lab.textContent=clockLabel();renderLeft();guidance();requestDraw()};r.onchange=()=>refresh();
+  tb.append(el('span','時間','sub'),r,lab,choice([[false,'平日'],[true,'週末']],clock.weekend,v=>{clock.weekend=v;refresh()}),btn('現在',()=>{const n=new Date(),f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeric',minute:'numeric',weekday:'short',hourCycle:'h23'}).formatToParts(n),gp=k=>f.find(x=>x.type===k).value;clock.h=Math.floor(((+gp('hour'))%24+(+gp('minute'))/60)*2)/2;clock.weekend=['Sat','Sun'].includes(gp('weekday'));refresh()}));
+  const s=curSlot();if(s&&s.room===rid){tb.append(el('span',null,'sep'));
+    if(s.mode==='route')tb.append(btn(tool==='route'?'✓ 點畫面加路線點':'＋ 加路線點',()=>setTool(tool==='route'?'select':'route'),'small'+(tool==='route'?' active':'')),btn('清空路線',()=>mutate(()=>s.route=[]),'small danger'));
+    if(s.mode==='wander')tb.append(btn(tool==='area'?'✓ 點出範圍中':'畫閒晃範圍',()=>setTool(tool==='area'?'select':'area'),'small'+(tool==='area'?' active':'')),s.area?.length?btn('改回自動範圍',()=>mutate(()=>delete s.area),'small'):el('span'))}
+}
+function actorLeft(L){
+  const list=el('div',null,'list');
+  for(const [id,a] of Object.entries(project.actors)){const s=C.slotAt(a,clock.h,clock.weekend),b=btn('',()=>{actSel={id,slot:Math.max(0,a.slots?.indexOf(s)??0)};if(s&&s.room!==rid)chooseRoom(s.room);else refresh()},'item'+(actSel?.id===id?' active':''));
+    const c=canvas(56,56),sp=sprImg(id,0);if(sp){const x=c.getContext('2d'),k=Math.min(52/sp.im.naturalWidth,52/sp.im.naturalHeight);x.drawImage(sp.im,(56-sp.im.naturalWidth*k)/2,(56-sp.im.naturalHeight*k)/2,sp.im.naturalWidth*k,sp.im.naturalHeight*k)}
+    b.append(c,el('span',actorName(id)+(/^guest\d$/.test(id)?' '+id.slice(5):'')+(a.pet?' 🐾':'')),el('small',s?roomLabel(s.room):'不在館內'));list.append(b)}
+  const add=el('div',null,'grid2');add.append(btn('＋ 新增人物',()=>newActor(false),'small primary'),btn('＋ 新增寵物',()=>newActor(true),'small'));
+  L.append(section('角色（'+clockLabel()+'）',add,list));
+  const who=el('div',null,'list');for(const [id,,f] of ROOMS){const n=actorsAt(id);if(n.length)who.append(btn(f+'F・'+roomLabel(id)+'：'+n.map(x=>actorName(x[0])).join('、'),()=>chooseRoom(id),'item'+(id===rid?' active':'')))}
+  if(!who.children.length)who.append(el('p','這個時間館內沒有人。','sub'));L.append(section('這個時間每間房有誰',who));
+}
+function newActor(pet){const id=(pet?'pet_':'npc_')+Math.random().toString(36).slice(2,7),c=base().center;
+  mutate(()=>{project.actors[id]={name:pet?'新寵物':'新角色',pet,scale:1,speed:pet?65:70,talk:true,sprites:{},lines:pet?[]:[['你好！']],slots:[{days:'all',from:9,to:18,room:rid,mode:'wander',x:Math.round(c[0]),y:Math.round(c[1]),dir:'down'}]};actSel={id,slot:0}});say('已新增，右邊上傳角色圖')}
+function actorInspector(box){
+  const a=curActor();if(!a){box.append(section('人物',card('選一個角色','左邊點角色，或在畫面上點人物。')));return}
+  const id=actSel.id,E=fn=>mutate(()=>fn(a)),s=section(actorName(id));
+  // 名字
+  if(a.builtin)s.append(field('名字',actorName(id),v=>mutate(()=>{project.texts??={};const t=String(v).trim();if(!t||t===a.name)delete project.texts[a.name];else project.texts[a.name]=t}),{type:'text'}));
+  else s.append(field('名字',a.name||'',v=>E(x=>x.name=String(v).slice(0,20)||'角色'),{type:'text'}));
+  // 圖片
+  const slots=a.pet?[['idle','平常'],['walk','走路'],['sleep','睡覺']]:[['down','前'],['left','左'],['right','右'],['up','後']];
+  const pics=el('div',null,'grid4');for(const [k,lab] of slots){const cell=el('div',null,'spr-slot'),c=canvas(60,80),i=slots.findIndex(x=>x[0]===k),sp=sprImg(id,i);
+    if(sp){const x=c.getContext('2d'),q=Math.min(56/sp.im.naturalWidth,76/sp.im.naturalHeight);x.save();x.translate(30,40);if(sp.flip)x.scale(-1,1);x.drawImage(sp.im,-sp.im.naturalWidth*q/2,-sp.im.naturalHeight*q/2,sp.im.naturalWidth*q,sp.im.naturalHeight*q);x.restore()}
+    cell.append(c,el('small',lab),btn('換圖',()=>pickSprite(id,k),'tiny'));if(a.sprites?.[k])cell.append(btn('移除',()=>E(x=>delete x.sprites[k]),'tiny'));pics.append(cell)}
+  s.append(el('h4','角色圖'),pics,el('p',a.pet?'三張：平常、走路、睡覺。沒給的用「平常」。':'前後左右四張；只給左或右會自動鏡像，只給一張就四個方向都用它。綠幕（#00FF00）會自動去背。','sub'));
+  s.append(range('大小',a.scale||1,v=>E(x=>x.scale=v),.4,2,.05),range('走路速度',a.speed||70,v=>E(x=>x.speed=v),20,220,5));
+  s.append(lbl(a.pet?'可以摸':'可以說話',a.talk!==false,v=>E(x=>x.talk=v)));
+  if(a.pet)s.append(lbl('怕生（人靠近會躲開）',!!a.shy,v=>E(x=>x.shy=v)));
+  else s.append(field('Twitch 帳號（直播中會說直播台詞）',a.twitch||'',v=>E(x=>{const t=String(v).trim();if(t)x.twitch=t;else delete x.twitch}),{type:'text'}));
+  if(!a.pet&&!a.builtin){const ta=el('textarea');ta.rows=6;ta.value=(a.lines||[]).map(d=>d.join('\n')).join('\n\n');ta.onchange=()=>E(x=>x.lines=ta.value.split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(d=>d.length));
+    const l=el('label','台詞（每段是一次對話，段落之間空一行；每次隨機選一段）','field');l.append(ta);s.append(l)}
+  else if(a.builtin)s.append(btn('📝 編輯台詞（文字分頁）',()=>{tv.q='';tv.group='角色台詞';setTab('texts')},'small'));
+  box.append(s);
+  // 時間表
+  const t=section('時間表（台北時間）');t.append(timeline(a,false),timeline(a,true));
+  (a.slots||[]).forEach((sl,i)=>{const on=actSel.slot===i,row=el('div',null,'slot-card'+(on?' active':''));row.onclick=e=>{if(e.target.closest('select,input,button'))return;actSel.slot=i;if(sl.room!==rid)chooseRoom(sl.room);else refresh()};
+    const sel2=(opts,v,fn)=>{const x=el('select');for(const [k,lab] of opts){const o=el('option',lab);o.value=k;x.append(o)}x.value=v;x.onchange=()=>fn(x.value);return x};
+    const S=fn=>mutate(()=>fn(sl));
+    const hours=HOURS.map(h=>[String(h),hh(h)]);
+    const r1=el('div',null,'row');r1.append(sel2(DAYS,sl.days||'all',v=>S(x=>x.days=v)),sel2(hours.slice(0,48),String(sl.from),v=>S(x=>x.from=+v)),el('span','到'),sel2(hours.slice(1),String(sl.to),v=>S(x=>x.to=+v)));
+    const r2=el('div',null,'row');r2.append(sel2(ROOMS.map(([k])=>[k,roomLabel(k)]),sl.room,v=>S(x=>{x.room=v;const c=BASE[v].center;x.x=Math.round(c[0]);x.y=Math.round(c[1]);delete x.area;x.route=[]})),sel2(MODES,sl.mode||'stand',v=>S(x=>{x.mode=v;if(v==='route'&&!x.route?.length)x.route=[[x.x,x.y,2]]})));
+    const r3=el('div',null,'row');
+    if((sl.mode||'stand')==='stand')r3.append(sel2(DIRS,sl.dir||'down',v=>S(x=>x.dir=v)));
+    if(sl.mode==='route'){r3.append(sel2([['loop','繞圈'],['pingpong','來回']],sl.loop||'loop',v=>S(x=>x.loop=v)));
+      (sl.route||[]).forEach((q,k)=>{const w=el('input');w.type='number';w.min=0;w.max=600;w.value=q[2]||0;w.title='第 '+(k+1)+' 點停留秒數';w.style.width='56px';w.onchange=()=>S(x=>x.route[k][2]=Math.max(0,+w.value||0));const lab=el('span',(k+1)+'停','sub');r3.append(lab,w)})}
+    r3.append(el('span',null,'grow'),btn('刪除',()=>mutate(()=>{a.slots.splice(i,1);actSel.slot=Math.max(0,Math.min(actSel.slot,a.slots.length-1))}),'tiny'));
+    row.append(r1,r2,r3);t.append(row)});
+  t.append(btn('＋ 新增時段',()=>mutate(()=>{const last=a.slots?.at(-1),from=last?last.to%24:9,c=base().center;(a.slots??=[]).push({days:'all',from,to:Math.min(24,from+3),room:rid,mode:'stand',x:Math.round(c[0]),y:Math.round(c[1]),dir:'down'});actSel.slot=a.slots.length-1}),'small primary'));
+  if(!a.slots?.length)t.append(el('p','沒有時段的角色不會出現在館內。','sub'));
+  box.append(t);
+  if(!a.builtin||a.pet)box.append(section('刪除',btn('刪除這個角色',()=>{if(confirm('刪除「'+actorName(id)+'」？可以用復原找回。'))mutate(()=>{delete project.actors[id];actSel={id:Object.keys(project.actors)[0],slot:0}})},'small danger')));
+}
+// 24 小時時間軸：拖曳時段兩端改時間
+const SLOT_COLORS=['#d7a75a','#77d5f0','#9ae6b4','#ff9ecb','#c396ff','#ffb37a'];
+function timeline(a,weekend){
+  const wrap=el('div',null,'tl'),bar=el('div',null,'tl-bar');wrap.append(el('small',weekend?'週末':'平日','tl-lab'),bar);
+  for(let h=0;h<=24;h+=6){const m=el('i',null,'tl-tick');m.style.left=(h/24*100)+'%';m.dataset.h=h;bar.append(m)}
+  const now=el('i',null,'tl-now');now.style.left=(clock.h/24*100)+'%';if(clock.weekend===weekend)bar.append(now);
+  (a.slots||[]).forEach((s,i)=>{if(!(!s.days||s.days==='all'||s.days===(weekend?'weekend':'weekday')))return;
+    const segs=s.from<=s.to?[[s.from,s.to]]:[[s.from,24],[0,s.to]];
+    for(const [f,t] of segs){const d=el('div',null,'tl-seg'+(actSel.slot===i?' active':''));d.style.left=(f/24*100)+'%';d.style.width=((t-f)/24*100)+'%';d.style.background=SLOT_COLORS[i%SLOT_COLORS.length];d.title=roomLabel(s.room)+' '+slotLabel(s);d.textContent=roomLabel(s.room);
+      d.onclick=()=>{actSel.slot=i;if(s.room!==rid)chooseRoom(s.room);else refresh()};
+      for(const side of ['from','to']){if((side==='from'&&f!==s.from)||(side==='to'&&t!==s.to))continue;const hd=el('b',null,'tl-h '+side);d.append(hd);
+        hd.onpointerdown=e=>{e.stopPropagation();e.preventDefault();hd.setPointerCapture(e.pointerId);const before=snap(),rb=bar.getBoundingClientRect();
+          hd.onpointermove=ev=>{let h=Math.round(C.clamp((ev.clientX-rb.left)/rb.width*24,0,24)*2)/2;if(side==='from')h=Math.min(h,23.5);else h=Math.max(h,.5);s[side]=h;d.title=slotLabel(s);clockTip.textContent=hh(h);clockTip.style.left=(h/24*100)+'%'};
+          hd.onpointerup=()=>{hd.onpointermove=null;if(before!==snap()){history.push(before);future=[];scheduleSave();refresh()}}}}
+      bar.append(d)}});
+  const clockTip=el('span',null,'tl-tip');bar.append(clockTip);
+  return wrap;
+}
+function pickSprite(id,k){const inp=el('input');inp.type='file';inp.accept='image/png,image/webp,image/jpeg';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+  try{const u=await prepImage(f,{key:true,max:800});const uid='upload-'+C.uid('spr').slice(4);project.uploads[uid]={name:actorName(id)+' '+k,w:u.w,h:u.h,data:u.data};await loadUpload(uid);mutate(()=>{const a=project.actors[id];(a.sprites??={})[k]=uid});say(u.keyed?'已去除綠幕並換圖':'已換圖')}catch(e){say(e.message,true)}};inp.click()}
+function actorValidation(box){
+  const bad=[],warn=[];
+  for(const [id,a] of Object.entries(project.actors||{})){
+    const ov=C.slotOverlaps(a);if(ov.length){const [wk,h]=ov[0];bad.push(actorName(id)+'：'+(wk?'週末':'平日')+' '+hh(h)+' 同時排在兩個地方')}
+    for(const s of a.slots||[]){if(s.room!==rid)continue;const nav=derived.nav;
+      const pts=s.mode==='route'?(s.route||[]).map(q=>q.slice(0,2)):s.mode==='wander'&&s.area?.length>2?[C.slotPos(s)]:[[s.x,s.y]];
+      pts.forEach((q,k)=>{const sp=nav.safePoint(...q);if(!sp||Math.hypot(sp[0]-q[0],sp[1]-q[1])>40)bad.push(actorName(id)+' '+slotLabel(s)+(s.mode==='route'?' 第 '+(k+1)+' 點':'')+'：站不到')});
+      if(s.mode==='route'&&(s.route||[]).length<2)warn.push(actorName(id)+' '+slotLabel(s)+'：路線至少要兩個點')}
+    if(!a.pet&&!a.builtin&&!a.sprites?.down&&!a.sprites?.left&&!a.sprites?.right&&!a.sprites?.up)warn.push(actorName(id)+'：還沒有角色圖')}
+  if(!Object.keys(derived.baked.doors||{}).length)warn.push('這間房沒有門，角色只能在時間到時直接出現');
+  box.className='message'+(bad.length?' error':warn.length?' warn':'');box.replaceChildren(el('strong',bad.length?`${bad.length} 個問題`:warn.length?`${warn.length} 個提醒`:'✓ 時間表沒有問題'));
+  for(const m of bad)box.append(el('div','✗ '+m));for(const m of warn)box.append(el('div','⚠ '+m));
+}
+// 手機預覽用：自訂角色圖轉成遊戲尺寸
+async function previewActors(urls){const out=C.clone(project.actors);
+  for(const [id,a] of Object.entries(out)){if(!a.sprites||!Object.values(a.sprites).some(Boolean)){delete a.sprites;continue}
+    const order=a.pet?['idle','walk','sleep']:['down','left','right','up'],H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,''),sizes=[];
+    for(const [i,k] of order.entries()){const sp=sprImg(id,i);if(!sp)continue;const w=Math.max(1,Math.round(sp.im.naturalWidth*H/sp.im.naturalHeight)),c=canvas(w,H),x=c.getContext('2d');if(sp.flip){x.translate(w,0);x.scale(-1,1)}x.drawImage(sp.im,0,0,w,H);
+      urls['img/spr/'+name+'_'+i+'.webp']=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/webp',.9));sizes.push([w,H])}
+    a.spr=name;a.sizes=sizes;delete a.sprites}
+  return out}
+
+
+/* ================= 音樂 ================= */
+const MA=()=>typeof MuseumAudio!=='undefined'?MuseumAudio:null;let BUILTIN_SONGS=null;let musSel={song:null};let musicKey='';
+const MUS_INSTR={box:'音樂盒',boxlo:'低音音樂盒',celesta:'鋼片琴',piano:'鋼琴',keys:'電鋼琴',organ:'風琴',flute:'長笛',pluck:'撥弦',uke:'烏克麗麗',sq:'方波（電玩）',pulse:'脈衝波',tri8:'三角波',vibe:'顫音琴',marimba:'木琴',bleep:'嗶嗶聲',bass:'貝斯',upright:'低音提琴',sub:'重低音',pad:'鋪底和聲'};
+const MUS_AMB={birds:'鳥叫',water:'水聲',rain:'雨聲',crackle:'黑膠沙沙聲',hum:'低鳴'};
+const MUS_SFX={step:'腳步',stamp:'蓋章',chest:'開寶箱',warp:'隨機傳送',ding:'電梯叮',ach:'成就解鎖',talk:'對話嗶嗶'};
+const MUS_KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const MUS_SCALES={major:'大調',minor:'小調',harm:'和聲小調',pent:'五聲音階',dor:'多利安'};
+function builtinSongs(){return BUILTIN_SONGS||=(MA()?.builtin||{})}
+function allSongs(){return {...builtinSongs(),...(project.music?.songs||{})}}
+function songName(id){return allSongs()[id]?.name||id}
+function roomSong(r,p){const c=project.music?.rooms?.[r]||{};const def={e1:'empty',e2:'empty',e3:'empty'}[r]||r;return (p!=null&&c.periods?.[p])||c.song||def}
+function editSong(id,fn){mutate(()=>{const M=project.music;M.songs??={};if(!M.songs[id])M.songs[id]=C.clone(builtinSongs()[id]);fn(M.songs[id])})}
+function roomC(r=rid){const M=project.music;M.rooms??={};return M.rooms[r]??={}}
+function cleanMusic(){const m=C.clone(project.music||{});for(const [k,v] of Object.entries(m.rooms||{})){if(v.periods&&!v.periods.some(Boolean))delete v.periods;if(!Object.keys(v).length)delete m.rooms[k]}for(const [k,v] of Object.entries(m.sfx||{}))if(!v.off&&(v.v??1)===1)delete m.sfx[k];return m}
+function previewMusic(){return cleanMusic()}
+function syncMusic(){const A=MA();if(!A||!project?.music)return;const k=JSON.stringify(project.music);if(k===musicKey)return;musicKey=k;const playing=A.playing,forced=musSel.forced;A.configure(cleanMusic(),{base:'../'});if(playing){if(forced)A.preview(forced,period);else{A.preview(null,period);A.room(rid,period)}}}
+function musicToolbar(tb){const A=MA();
+  tb.append(btn('▶ 試聽這間房（'+C.PERIODS[period]+'）',()=>{syncMusic();musSel.forced=null;A.preview(null,period);A.room(rid,period);refresh()},'small primary'),
+    musSel.song?btn('▶ 試聽「'+songName(musSel.song)+'」',()=>{syncMusic();musSel.forced=musSel.song;A.preview(musSel.song,period);refresh()},'small'):el('span'),
+    btn('■ 停止',()=>{A.stop();refresh()},'small'),el('span',null,'sep'),el('span',A?.playing?'正在播：'+songName(A.playing):'沒有在播','sub'));}
+function musicLeft(L){
+  const list=el('div',null,'list');
+  for(const [id,,f] of ROOMS){const c=project.music.rooms?.[id]||{},b=btn('',()=>{musSel.song=null;chooseRoom(id)},'item'+(id===rid&&!musSel.song?' active':''));
+    const extra=(c.periods||[]).some(Boolean)?'・分時段':'';b.append(el('span',f+'F・'+roomLabel(id)),el('small','♪ '+songName(roomSong(id))+extra+(c.vol!=null&&c.vol!==1?'・音量 '+Math.round(c.vol*100)+'%':'')));list.append(b)}
+  L.append(section('每間房的音樂',list));
+  const sl=el('div',null,'list'),S=allSongs(),B=builtinSongs();
+  for(const [id,sg] of Object.entries(S)){const b=btn('',()=>{musSel.song=id;refresh()},'item'+(musSel.song===id?' active':''));
+    b.append(el('span',(sg.file?'🎧 ':'🎹 ')+sg.name),el('small',(B[id]?(project.music.songs?.[id]?'內建・已調整':'內建'):'自訂')+(sg.file?'・音檔':'・'+sg.bpm+' BPM')));sl.append(b)}
+  const add=el('div',null,'grid2');add.append(btn('＋ 上傳音檔',()=>uploadSong(null),'small primary'),btn('＋ 新合成曲',()=>newSong(),'small'));
+  L.append(section('曲庫',add,sl));
+}
+function newSong(from){const base=C.clone(allSongs()[from||'lobby']);delete base.file;const id='s_'+Math.random().toString(36).slice(2,7);base.name=(from?songName(from)+' 複製':'新曲子');base.seed=base.seed||from||'lobby';
+  mutate(()=>{(project.music.songs??={})[id]=base;musSel.song=id})}
+function uploadSong(id){const inp=el('input');inp.type='file';inp.accept='audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,.mp3,.m4a,.ogg';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+  if(f.size>12e6)return say('音檔超過 12 MB，請先壓縮（建議 128 kbps mp3，3 MB 以內）',true);
+  const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+  let mime=/^data:([^;]+);/.exec(data)?.[1]||'';if(!/^audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg)$/.test(mime)){const ext=f.name.split('.').pop().toLowerCase(),m={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg'}[ext];if(!m)return say('請用 mp3、m4a 或 ogg',true);mime=m}
+  const file=data.replace(/^data:[^;]+;/,'data:'+mime+';');
+  mutate(()=>{const M=project.music;M.songs??={};const sid=id||'f_'+Math.random().toString(36).slice(2,7);M.songs[sid]={...(M.songs[sid]||{}),name:M.songs[sid]?.name||f.name.replace(/\.[^.]+$/,'').slice(0,40),file,vol:M.songs[sid]?.vol??1,size:f.size};musSel.song=sid});
+  say(f.size>3e6?'已加入，但檔案 '+(f.size/1e6).toFixed(1)+' MB 偏大，手機載入會比較慢':'已加入音檔')};inp.click()}
+function songSelect(v,fn,blank){const x=el('select');if(blank){const o=el('option',blank);o.value='';x.append(o)}for(const [id,sg] of Object.entries(allSongs())){const o=el('option',(sg.file?'🎧 ':'🎹 ')+sg.name);o.value=id;x.append(o)}x.value=v||'';x.onchange=()=>fn(x.value||null);return x}
+function musicInspector(box){
+  if(musSel.song&&allSongs()[musSel.song])return songInspector(box,musSel.song);
+  const c=project.music.rooms?.[rid]||{},s=section(roomLabel(rid)+' 的音樂');
+  const l1=el('label','這間房的歌','field');l1.append(songSelect(roomSong(rid),v=>mutate(()=>{const r=roomC();const def={e1:'empty',e2:'empty',e3:'empty'}[rid]||rid;if(!v||v===def)delete r.song;else r.song=v})));s.append(l1);
+  s.append(el('h4','不同時段換歌（沒選就用上面那首）'));
+  for(const p of [1,2,3]){const l=el('label',C.PERIODS[p],'field');l.append(songSelect(c.periods?.[p],v=>mutate(()=>{const r=roomC();r.periods??=[null,null,null,null];r.periods[p]=v}),'（不換，用上面那首）'));s.append(l)}
+  s.append(range('這間房的音量',c.vol??1,v=>mutate(()=>{roomC().vol=Math.round(v*100)/100}),0,1.5,.05),range('換房淡入淡出（秒）',c.fade??1.5,v=>mutate(()=>{roomC().fade=v}),0,6,.5));
+  s.append(btn('🎹 編輯「'+songName(roomSong(rid,period))+'」',()=>{musSel.song=roomSong(rid,period);refresh()},'small'));
+  box.append(s);
+  const fx=section('音效');for(const [k,lab] of Object.entries(MUS_SFX)){const cfg=project.music.sfx?.[k]||{},row=el('div',null,'row');
+    row.append(lbl(lab,!cfg.off,v=>mutate(()=>{const S=(project.music.sfx??={})[k]??={};S.off=!v})),el('span',null,'grow'));
+    const r=el('input');r.type='range';r.min=0;r.max=2;r.step=.1;r.value=cfg.v??1;r.style.width='110px';r.onchange=()=>mutate(()=>{((project.music.sfx??={})[k]??={}).v=+r.value});
+    row.append(r,btn('▶',()=>{const A=MA();A.unlock();syncMusic();A.sfx(k)},'tiny'));fx.append(row)}
+  box.append(fx);
+}
+function songInspector(box,id){
+  const sg=allSongs()[id],B=builtinSongs()[id],custom=!B,E=fn=>editSong(id,fn),s=section((sg.file?'🎧 ':'🎹 ')+sg.name);
+  s.append(btn('← 回到房間設定',()=>{musSel.song=null;refresh()},'small'));
+  s.append(field('曲名',sg.name,v=>E(x=>x.name=String(v).slice(0,40)||x.name),{type:'text'}));
+  s.append(range('整首音量',sg.vol??1,v=>E(x=>x.vol=v),0,1.5,.05));
+  if(sg.file){s.append(el('p','上傳的音檔，會一直循環播放。'+(sg.size?'大小 '+(sg.size/1e6).toFixed(1)+' MB。':'')+(sg.size>3e6?' 超過 3 MB，手機載入較慢。':''),sg.size>3e6?'bad':'sub'),btn('換檔案',()=>uploadSong(id),'small'))}
+  else{
+    const grid=el('div',null,'grid2');
+    grid.append(field('速度（BPM）',sg.bpm,v=>E(x=>x.bpm=v),{min:40,max:200}));
+    const kl=el('label','調性','field'),ks=el('select');MUS_KEYS.forEach((k,i)=>{const o=el('option',k);o.value=i;ks.append(o)});ks.value=sg.key;ks.onchange=()=>E(x=>x.key=+ks.value);kl.append(ks);grid.append(kl);
+    const sl=el('label','音階','field'),ss=el('select');for(const [k,v] of Object.entries(MUS_SCALES)){const o=el('option',v);o.value=k;ss.append(o)}ss.value=sg.scale;ss.onchange=()=>E(x=>x.scale=ss.value);sl.append(ss);grid.append(sl);
+    const bl=el('label','拍子','field'),bs=el('select');for(const [k,v] of [[3,'三拍（圓舞曲）'],[4,'四拍']]){const o=el('option',v);o.value=k;bs.append(o)}bs.value=sg.beats;bs.onchange=()=>E(x=>x.beats=+bs.value);bl.append(bs);grid.append(bl);
+    s.append(grid);
+    const part=(k,lab)=>{if(!sg[k])return;const row=el('div',null,'row'),is=el('select');for(const [n,t] of Object.entries(MUS_INSTR)){const o=el('option',t);o.value=n;is.append(o)}is.value=sg[k].i;is.onchange=()=>E(x=>x[k].i=is.value);
+      row.append(el('strong',lab),is);s.append(row,range(lab+'音量',sg[k].v,v=>E(x=>x[k].v=Math.round(v*100)/100),0,.8,.01))};
+    s.append(el('h4','樂器'));part('lead','主旋律');part('acc','伴奏');part('bass','低音');part('pad','鋪底');
+    if(sg.drums)s.append(range('鼓組音量',sg.dv??1,v=>E(x=>x.dv=v),0,2,.05));
+    if(sg.lead)s.append(range('旋律密度',sg.lead.den,v=>E(x=>x.lead.den=v),.2,.95,.01));
+    s.append(range('殘響',sg.rev??.2,v=>E(x=>x.rev=v),0,.8,.01));
+    s.append(el('h4','環境音'));const am=el('div',null,'row');for(const [k,t] of Object.entries(MUS_AMB))am.append(lbl(t,(sg.amb||[]).includes(k),v=>E(x=>{const a=new Set(x.amb||[]);v?a.add(k):a.delete(k);x.amb=[...a]})));s.append(am);
+    if(sg.amb?.length)s.append(range('環境音音量',sg.av??1,v=>E(x=>x.av=v),0,2,.05));
+    s.append(btn('🎲 換一段旋律',()=>E(x=>x.seed=Math.random().toString(36).slice(2,8)),'small'));
+  }
+  const used=ROOMS.filter(([r])=>[0,1,2,3].some(p=>roomSong(r,p)===id)).map(([r])=>roomLabel(r));
+  s.append(el('p',used.length?'用在：'+used.join('、'):'還沒有房間用這首。','sub'));
+  const act=el('div',null,'row');
+  act.append(btn('▶ 試聽',()=>{syncMusic();musSel.forced=id;MA().preview(id,period);refresh()},'small primary'));
+  if(!sg.file)act.append(btn('複製成新歌',()=>newSong(id),'small'));
+  act.append(btn('套用到這間房',()=>mutate(()=>{roomC().song=id}),'small'));
+  if(B&&project.music.songs?.[id])act.append(btn('還原內建',()=>mutate(()=>{delete project.music.songs[id]}),'small'));
+  if(custom)act.append(btn('刪除',()=>{if(!confirm('刪除「'+sg.name+'」？用到它的房間會改回原本的歌。'))return;mutate(()=>{delete project.music.songs[id];for(const r of Object.values(project.music.rooms||{})){if(r.song===id)delete r.song;if(r.periods)r.periods=r.periods.map(x=>x===id?null:x)}musSel.song=null})},'small danger'));
+  s.append(act);box.append(s);
+}
+function musicValidation(box){const warn=[],S=allSongs();
+  for(const [id,sg] of Object.entries(project.music.songs||{}))if(sg.file&&sg.size>3e6)warn.push('「'+sg.name+'」音檔 '+(sg.size/1e6).toFixed(1)+' MB，建議壓到 3 MB 以內');
+  for(const [r,c] of Object.entries(project.music.rooms||{}))for(const x of [c.song,...(c.periods||[])])if(x&&!S[x])warn.push(roomLabel(r)+'：找不到曲子 '+x);
+  if(!MA()?.supported)warn.push('這個瀏覽器不支援 Web Audio，無法試聽');
+  box.className='message'+(warn.length?' warn':'');box.replaceChildren(el('strong',warn.length?warn.length+' 個提醒':'✓ 音樂設定沒有問題'));for(const m of warn)box.append(el('div','⚠ '+m))}
+
+/* ================= 文字 ================= */
+const tv={group:'room',room:'lobby',q:'',onlyChanged:false,focus:null,jump:null};
+const T=window.MuseumText;
+const TEXT_GROUPS=['角色台詞','成就與護照','樓層導覽','數位門票','畫面與按鈕','系統與介面','像素塗鴉板'];
+const SUB_NAME={name:'房間名稱',guide:'樓層導覽介紹'};
+const curText=it=>project.texts?.[it.raw]??it.text;
+const isChanged=it=>project.texts?.[it.raw]!=null&&project.texts[it.raw]!==it.text;
+function textItems(){
+  if(!CATALOG)return [];let list=CATALOG.items;
+  if(tv.q){const q=tv.q.toLowerCase();list=list.filter(it=>it.text.toLowerCase().includes(q)||curText(it).toLowerCase().includes(q))}
+  else if(tv.group==='room')list=list.filter(it=>it.uses.some(u=>u.group==='room'&&u.room===tv.room));
+  else list=list.filter(it=>it.uses.some(u=>u.group===tv.group));
+  if(tv.onlyChanged)list=list.filter(isChanged);return list;
+}
+function useOf(it){return (tv.q?null:it.uses.find(u=>tv.group==='room'?u.group==='room'&&u.room===tv.room:u.group===tv.group))||it.uses[0]}
+function useLabel(u){if(u.group==='room'){const h=CATALOG.rooms[u.room];const t=s=>project.texts?.[s]??s;
+    return roomLabel(u.room)+'・'+(SUB_NAME[u.sub]||(h?.hot[u.sub]?'展品「'+t(h.hot[u.sub])+'」':u.sub))}
+  return u.group+(u.sub?'・'+u.sub:'')}
+function roomLabel(id){const n=CATALOG?.rooms[id]?.name||roomName(id);return project.texts?.[n]??n}
+function textToolbar(tb){
+  const q=el('input');q.type='search';q.placeholder='搜尋全部文字';q.value=tv.q;q.style.minWidth='220px';q.oninput=()=>{tv.q=q.value;renderTexts();renderLeft()};
+  const n=Object.keys(project.texts||{}).length;
+  tb.append(q,lbl('只看改過的',tv.onlyChanged,v=>{tv.onlyChanged=v;renderTexts()}),el('span',null,'grow'),el('span','改過 '+n+' 句','sub'),
+    btn('全部還原',()=>{if(n&&confirm('把改過的 '+n+' 句全部還原成原文？可以用復原找回。'))mutate(()=>project.texts={})},'small danger'));
+}
+function textLeft(L){
+  if(!CATALOG){L.append(el('div','讀不到文字清單（tools/museum2/texts_catalog.json）。','banner'));return}
+  const count=f=>CATALOG.items.filter(it=>it.uses.some(f)&&isChanged(it)).length;
+  const item=(label,on,fn,c)=>{const b=btn('',fn,'item'+(on?' active':''));b.append(el('span',label));if(c)b.append(el('small','改 '+c));return b};
+  const rooms=el('div',null,'list');
+  for(const [id,,f] of ROOMS)rooms.append(item(f+'F・'+roomLabel(id),!tv.q&&tv.group==='room'&&tv.room===id,()=>{tv.q='';tv.group='room';tv.room=id;refresh()},count(u=>u.group==='room'&&u.room===id)));
+  const others=el('div',null,'list');
+  for(const g of TEXT_GROUPS)if(CATALOG.items.some(it=>it.uses.some(u=>u.group===g)))others.append(item(g,!tv.q&&tv.group===g,()=>{tv.q='';tv.group=g;refresh()},count(u=>u.group===g)));
+  L.append(section('房間（名稱、展品、對話）',rooms),section('其他文字',others));
+}
+let textBefore=null;
+function renderTexts(){
+  const P=$('textPane');if(!P||P.hidden)return;P.replaceChildren();
+  const list=textItems();
+  const title=tv.q?'搜尋「'+tv.q+'」':tv.group==='room'?roomLabel(tv.room):tv.group;
+  P.append(el('h2',title+'（'+list.length+' 句）','text-title'));
+  if(!list.length){P.append(el('p',tv.onlyChanged?'這裡還沒有改過的文字。':'沒有符合的文字。','sub'));return}
+  // 依小標分段
+  const order=tv.group==='room'&&!tv.q?['name','guide',...Object.keys(CATALOG.rooms[tv.room]?.hot||{})]:[];
+  const groups=new Map();for(const it of list){const u=useOf(it),k=tv.q?useLabel(u):u.sub||'';(groups.get(k)||groups.set(k,[]).get(k)).push(it)}
+  const keys=[...groups.keys()].sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)});
+  for(const k of keys){const sec=el('section',null,'text-sec');sec.dataset.sub=k;
+    const h=tv.group==='room'&&!tv.q?(SUB_NAME[k]||('展品「'+(project.texts?.[CATALOG.rooms[tv.room].hot[k]]??CATALOG.rooms[tv.room].hot[k]??k)+'」')):k||'';
+    if(h)sec.append(el('h3',h));for(const it of groups.get(k))sec.append(textCard(it));P.append(sec)}
+  if(tv.jump){const t=P.querySelector(`[data-sub="${CSS.escape(tv.jump)}"]`);tv.jump=null;if(t){t.scrollIntoView({block:'start'});t.classList.add('flash')}}
+}
+const KIND={data:'名稱',html:'畫面',attr:'提示',tpl:'含自動內容',str:'文字'};
+function textCard(it){
+  const c=el('div',null,'text-card'+(isChanged(it)?' changed':'')+(tv.focus===it.raw?' focus':''));
+  const head=el('div',null,'text-head');head.append(el('span',KIND[it.kind]||'文字','tag'));
+  if(it.uses.length>1){const u=el('span','共用 '+it.uses.length+' 處','tag warn');u.title='這句原文出現在：\n'+it.uses.map(useLabel).join('\n')+'\n改一處會一起改';head.append(u)}
+  head.append(el('span',null,'grow'));
+  if(isChanged(it))head.append(btn('還原',()=>mutate(()=>{delete project.texts[it.raw];if(it.kind==='data')invalidate()}),'tiny'));
+  const ta=el('textarea');ta.value=curText(it);ta.rows=Math.min(8,Math.max(1,Math.ceil(ta.value.length/38)+(ta.value.match(/\n/g)||[]).length));
+  if(it.kind==='data'||it.kind==='attr')ta.maxLength=60;
+  const err=el('div',null,'text-err');
+  const show=()=>{const e=T.check(it,ta.value);err.textContent=e.join('；');c.classList.toggle('bad',!!e.length)};
+  ta.onfocus=()=>{textBefore=snap();tv.focus=it.raw;document.querySelectorAll('.text-card.focus').forEach(x=>x.classList.remove('focus'));c.classList.add('focus');renderInspector()};
+  ta.oninput=()=>{const v=ta.value;project.texts??={};if(v===it.text)delete project.texts[it.raw];else project.texts[it.raw]=v;show();c.classList.toggle('changed',isChanged(it));renderInspector()};
+  ta.onchange=()=>{if(textBefore&&textBefore!==snap()){history.push(textBefore);if(history.length>60)history.shift();future=[];textBefore=snap();scheduleSave();if(it.kind==='data'){invalidate();roomOptionsKeep()}toolbar();guidance();renderLeft();runValidation();$('undo').disabled=false}};
+  c.append(head,ta,err);if(isChanged(it))c.append(el('div','原文：'+it.text,'text-orig'));show();return c;
+}
+function roomOptionsKeep(){const v=$('room').value;roomOptions($('room'));$('room').value=v}
+function speakerOf(it){const u=useOf(it);if(u.group==='角色台詞'&&['珞珞','諾琳','參觀者'].includes(u.sub))return u.sub;if(u.group==='角色台詞'&&u.sub==='CC／大梅')return 'CC';if(u.group==='room'&&!SUB_NAME[u.sub])return '告示';return null}
+function textInspector(box){
+  const it=CATALOG?.items.find(x=>x.raw===tv.focus);
+  if(!it){box.append(section('預覽',card('點一句文字','右邊會用遊戲的對話框預覽，看看手機上會不會太長。')));return}
+  const s=section('預覽'),txt=curText(it).replace(/⟨(\d+)⟩/g,'〔自動〕'),u=useOf(it);
+  s.append(el('p',useLabel(u),'sub'));
+  if(['str','tpl'].includes(it.kind)&&!['畫面與按鈕'].includes(u.group)){
+    const d=el('div',null,'dlg-preview'),who=speakerOf(it);if(who)d.append(el('span',who,'nm'));const t=el('div',txt,'tx');d.append(t);s.append(d);
+    requestAnimationFrame(()=>{const lh=parseFloat(getComputedStyle(t).lineHeight)||22,lines=Math.round(t.scrollHeight/lh);s.append(el('p',lines>3?`⚠ 手機上約 ${lines} 行，超過三行時對話框會變高`:`手機上約 ${lines} 行`,lines>3?'bad':'good'))});
+  }else{const d=el('div',null,'btn-preview');d.textContent=txt;s.append(d)}
+  if(it.tokens?.length)s.append(el('p','〔自動〕是遊戲執行時會填入的內容（例如數字、遊戲名稱），請保留 '+it.tokens.join(' ')+'。','sub'));
+  if(it.uses.length>1){s.append(el('h4','這句也用在'));for(const x of it.uses)s.append(el('p','・'+useLabel(x),'sub'))}
+  if(isChanged(it))s.append(el('h4','原文'),el('p',it.text,'sub'));
+  box.append(s);
+}
+function textValidation(box){
+  const bad=[];for(const it of CATALOG?.items||[])if(isChanged(it)){const e=T.check(it,curText(it));if(e.length)bad.push([it,e])}
+  box.className='message'+(bad.length?' error':'');box.replaceChildren(el('strong',bad.length?`${bad.length} 句需要修正`:'✓ 文字都沒問題'));
+  for(const [it,e] of bad){const b=btn('✗ '+curText(it).slice(0,18)+'：'+e[0],()=>{tv.q=it.text.slice(0,12);tv.focus=it.raw;refresh()},'linkish');box.append(b)}
+}
+
+/* ================= 縮放、房間、時段 ================= */
+function fit(){const v=$('viewport'),w=Math.max(80,v.clientWidth-24),h=Math.max(80,v.clientHeight-24),b=Math.min(w,h*W/H);cv.style.width=Math.round(b*zoom)+'px';cv.style.height=Math.round(b*zoom*H/W)+'px';$('zoomVal').textContent=Math.round(zoom*100)+'%';requestDraw()}
+function setZoom(z){zoom=C.clamp(z,.4,5);fit()}
+function setPeriod(p){period=p;if(tab==='music'){if(MA()?.playing)MA().room(rid,p);refresh()}document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',+b.dataset.period===p));if(tab==='base')baseSlot=p;requestDraw();if(tab==='base')renderInspector()}
+async function chooseRoom(id){
+  rid=id;sel=null;draft=[];drag=null;$('room').value=id;$('prevRoom').disabled=roomIds.indexOf(id)===0;$('nextRoom').disabled=roomIds.indexOf(id)===roomIds.length-1;libRoom=id;
+  const r=room();if(r.legacy&&!legacyImg[id])img('../'+BASE[id].img).then(i=>{legacyImg[id]=i;requestDraw()});
+  await ensureAssets(r);await prepareDay();actor={x:BASE[id].center[0],y:BASE[id].center[1],path:[]};derive();loadOnion();refresh();
+}
+function roomOptions(select){select.replaceChildren();for(const fl of [1,2])for(const [id,n,f] of ROOMS.filter(x=>x[2]===fl)){const o=el('option',f+'F · '+(project?.texts?.[n]??n)+(project?.rooms[id]?.legacy?'（素材未齊）':''));o.value=id;select.append(o)}}
+async function loadOnion(){if(!showOnion){requestDraw();return}baseImgCache.onion=await baseImg(rid,period);requestDraw()}
+
+/* ================= 匯入圖片（綠幕去背） ================= */
+function fileData(f){return new Promise((res,rej)=>{const r=new FileReader;r.onload=()=>res(r.result);r.onerror=()=>rej(Error('讀不到檔案'));r.readAsDataURL(f)})}
+async function prepImage(f,{key=false,knock=false,max=1800}={}){
+  if(!['image/png','image/webp','image/jpeg'].includes(f.type)||f.size>30e6)throw Error('請用 30 MB 以內的 PNG、WebP 或 JPG');
+  const im=await img(await fileData(f));let c=canvas(im.naturalWidth,im.naturalHeight),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  let d=x.getImageData(0,0,c.width,c.height),keyed=false;
+  if(key&&C.isGreenScreen(d.data,c.width,c.height)){C.chromaKey(d.data);keyed=true;x.putImageData(d,0,0);const b=C.trimBox(d.data,c.width,c.height);if(b){const t=canvas(b[2],b[3]);t.getContext('2d').drawImage(c,b[0],b[1],b[2],b[3],0,0,b[2],b[3]);c=t}}
+  if(knock){C.knockOutside(d.data,c.width,c.height);x.putImageData(d,0,0)}
+  const s=Math.min(1,max/Math.max(c.width,c.height));if(s<1){const t=canvas(Math.round(c.width*s),Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);c=t}
+  return {data:c.toDataURL('image/webp',.92),w:c.width,h:c.height,name:f.name.replace(/\.[^.]+$/,'').slice(0,150),keyed};
+}
+async function importImages(files,p){if(!editable())return;for(const f of [...files].slice(0,20)){try{const u=await prepImage(f,{key:greenKey});const id='upload-'+C.uid('img').slice(4);project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};await loadUpload(id);const o=newObj(id,p);mutate(()=>{room().layers.push(o);sel={type:'obj',id:o.id}});say(u.keyed?'已去除綠幕並加入 '+u.name:'已加入 '+u.name);libRoom='uploads'}catch(e){say(e.message,true)}}refresh()}
+$('fileImage').onchange=e=>{importImages(e.target.files);e.target.value=''};
+$('fileBase').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!editable())return;try{const u=await prepImage(f,{knock:baseKnock,max:3000});const id='upload-'+C.uid('base').slice(5);project.uploads[id]={name:'底圖 '+C.PERIODS[baseSlot]+' '+u.name,w:u.w,h:u.h,data:u.data};await loadUpload(id);
+  mutate(()=>{const r=room();r.background??={periods:[null,null,null,null],tf:[null,null,null,null]};r.background.periods[baseSlot]=id;r.background.tf??=[null,null,null,null];r.background.tf[baseSlot]=null});await prepareDay();showOnion=true;loadOnion();say('已換'+C.PERIODS[baseSlot]+'底圖，可以疊上原本底圖對位');refresh()}catch(err){say(err.message,true)}};
+
+/* ================= 裁切、對話框 ================= */
+const cropCv=$('cropCanvas'),cropX=cropCv.getContext('2d');let crop=null,cropDrag=null;
+function openCrop(){const o=selObj(),a=o&&assetOf(o.asset);if(!o||o.locked||!a)return;const [,,w,h]=a.rect,s=Math.min(520/w,380/h);cropCv.width=Math.round(w*s);cropCv.height=Math.round(h*s);crop={id:o.id,c:[...(o.crop||[0,0,1,1])],a};$('cropDialog').showModal();drawCrop()}
+function drawCrop(){const [x,y,w,h]=crop.a.rect,[l,t,r,b]=crop.c,Cw=cropCv.width,Ch=cropCv.height;cropX.clearRect(0,0,Cw,Ch);cropX.drawImage(crop.a.image,x,y,w,h,0,0,Cw,Ch);cropX.fillStyle='rgba(0,0,0,.6)';cropX.fillRect(0,0,Cw,t*Ch);cropX.fillRect(0,b*Ch,Cw,(1-b)*Ch);cropX.fillRect(0,t*Ch,l*Cw,(b-t)*Ch);cropX.fillRect(r*Cw,t*Ch,(1-r)*Cw,(b-t)*Ch);cropX.strokeStyle='#ffdb9f';cropX.lineWidth=2;cropX.strokeRect(l*Cw,t*Ch,(r-l)*Cw,(b-t)*Ch)}
+const cp=e=>{const r=cropCv.getBoundingClientRect();return [C.clamp((e.clientX-r.left)/r.width,0,1),C.clamp((e.clientY-r.top)/r.height,0,1)]};
+cropCv.onpointerdown=e=>{const p=cp(e),[l,t,r,b]=crop.c,cs=[[l,t],[r,t],[r,b],[l,b]],R2=cropCv.getBoundingClientRect(),i=cs.findIndex(q=>Math.hypot((q[0]-p[0])*R2.width,(q[1]-p[1])*R2.height)<18);cropDrag={s:p,o:[...crop.c],i,k:i>=0?'c':p[0]>l&&p[0]<r&&p[1]>t&&p[1]<b?'m':'n'};cropCv.setPointerCapture(e.pointerId)};
+cropCv.onpointermove=e=>{if(!cropDrag)return;const p=cp(e),d=cropDrag,[l,t,r,b]=d.o;let q=[...d.o];if(d.k==='m'){const dx=C.clamp(p[0]-d.s[0],-l,1-r),dy=C.clamp(p[1]-d.s[1],-t,1-b);q=[l+dx,t+dy,r+dx,b+dy]}else if(d.k==='n')q=[Math.min(p[0],d.s[0]),Math.min(p[1],d.s[1]),Math.max(p[0],d.s[0]),Math.max(p[1],d.s[1])];else{if(d.i===0||d.i===3)q[0]=Math.min(p[0],r-.01);else q[2]=Math.max(p[0],l+.01);if(d.i<2)q[1]=Math.min(p[1],b-.01);else q[3]=Math.max(p[1],t+.01)}if(q[2]-q[0]>.01&&q[3]-q[1]>.01){crop.c=q;drawCrop()}};
+cropCv.onpointerup=()=>cropDrag=null;
+$('cropReset').onclick=()=>{crop.c=[0,0,1,1];drawCrop()};$('cropApply').onclick=()=>{const o=(room().layers||[]).find(x=>x.id===crop.id);if(o)mutate(()=>o.crop=crop.c.map(v=>Math.round(v*1e4)/1e4));$('cropDialog').close()};
+document.querySelectorAll('dialog [data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function roomDialog(title,body,ok){$('roomDlgTitle').textContent=title;$('roomDlgBody').replaceChildren(...body);$('roomDlgOk').onclick=async()=>{if(await ok()!==false)$('roomDialog').close()};$('roomDialog').showModal()}
+function roomSelect(exclude){const s=el('select');for(const [id,n,f] of ROOMS){if(id===exclude||project.rooms[id]?.legacy)continue;const o=el('option',f+'F · '+n+'（'+(project.rooms[id]?.layers?.length||0)+' 件）');o.value=id;s.append(o)}return s}
+function applyRoomDialog(){if(!editable())return;const s=roomSelect(rid),mode=el('select');for(const [v,t] of [['replace','取代這間房的所有家具'],['append','加在現有家具後面']]){const o=el('option',t);o.value=v;mode.append(o)}const lights=el('input');lights.type='checkbox';lights.checked=true;
+  const l1=el('label','從哪間房複製','field');l1.append(s);const l2=el('label','方式','field');l2.append(mode);const l3=el('label',null,'row');l3.append(lights,document.createTextNode('一起複製光源'));
+  roomDialog('套用其他房間的配置',[el('p','把另一間房的家具（位置、大小、碰撞設定）複製過來當起點。房間的門和展品不會複製。','sub'),l1,l2,l3],async()=>{const src=project.rooms[s.value];await ensureAssets(src);
+    mutate(()=>{const r=room(),copy=(src.layers||[]).map(o=>({...C.clone(o),id:C.uid('obj')}));r.layers=mode.value==='replace'?copy:[...(r.layers||[]),...copy];if(mode.value==='replace'){r.binds={hot:{},fx:{}}}if(lights.checked)r.lights=[...(mode.value==='replace'?[]:r.lights||[]),...(src.lights||[]).map(l=>({...C.clone(l),id:C.uid('light')}))];sel=null});say('已套用 '+roomName(s.value)+' 的配置')})}
+function copyToRoomDialog(){const o=selObj();if(!o)return;const s=roomSelect(rid),l=el('label','複製到','field');l.append(s);roomDialog('複製到其他房間',[l],()=>{const d={...C.clone(o),id:C.uid('obj')};mutate(()=>{const t=project.rooms[s.value];(t.layers??=[]).push(d)});say('已複製到 '+roomName(s.value))})}
+
+/* ================= 檢查 ================= */
+function runValidation(){
+  const box=$('validation'),r=room(),b=derived.baked,nav=derived.nav,issues=[],warns=[];let count=0;if(tab==='texts')return textValidation(box);if(tab==='actors')return actorValidation(box);if(tab==='music')return musicValidation(box);
+  if(r.legacy){box.className='message warn';box.textContent='素材未齊，沿用現在遊戲的房間。';return}
+  const c=nav.safePoint(...b.center);if(!c){box.className='message error';box.textContent='房間沒有可以走的地方';return}
+  const check=(label,pos,{strict=false}={})=>{count++;const q=nav.safePoint(...pos);if(!q){issues.push(label+'：沒有可以站的地方');return null}const d=Math.hypot(pos[0]-q[0],pos[1]-q[1]);if(d>(strict?.5:24))(d>40?issues:warns).push(label+'：被擋住，會吸附 '+Math.round(d)+'px');const path=nav.path(...c,...q);if(!path)issues.push(label+'：從房間中心走不到');return q};
+  for(const [d,v] of Object.entries(b.doors)){const a=check(d+' 門口（往'+roomName(v.to)+'）',[v.x,v.y]),s=check(d+' 進房落點',[v.sx,v.sy]);if(a&&s&&!nav.path(...a,...s))issues.push(d+' 門口到落點走不過去');if(a&&Math.hypot(a[0]-v.x,a[1]-v.y)>8)warns.push(d+' 門口附近有家具擋著')}
+  for(const h of b.hot)check(h.lab+' 的站位',[h.ax,h.ay]);
+  for(const [id,ac] of Object.entries(project.actors||{}))(ac.slots||[]).forEach(s=>{if(s.room===rid)check(actorName(id)+' '+slotLabel(s),C.slotPos(s))});
+  const objs=new Set((r.layers||[]).filter(o=>!o.hidden).map(o=>o.id));
+  for(const [k,bd] of Object.entries(r.binds?.hot||{}))if(!objs.has(bd.obj))warns.push('互動點「'+(base().hot.find(h=>h.id===k)?.lab||k)+'」綁的家具已隱藏或刪除');
+  for(const [k,bd] of Object.entries(r.binds?.fx||{}))if(!objs.has(bd.obj))warns.push(fxLabel(base().fx[k])+' 綁的家具已隱藏或刪除，特效不會出現');
+  for(const [k,bd] of Object.entries(r.binds?.fx||{})){const o=(r.layers||[]).find(x=>x.id===bd.obj);if(o&&(Math.abs(((o.rotation-bd.ref.rotation)%360+540)%360-180)>2||o.flipX!==bd.ref.flipX))warns.push(fxLabel(base().fx[k])+'：家具旋轉或鏡像過，動畫不會跟著轉')}
+  box.className='message'+(issues.length?' error':warns.length?' warn':'');box.replaceChildren(el('strong',issues.length?`發現 ${issues.length} 個問題`:warns.length?`${count} 個位置都走得到，有 ${warns.length} 個提醒`:`✓ ${count} 個位置都走得到`));
+  for(const m of issues)box.append(el('div','✗ '+m));for(const m of warns)box.append(el('div','⚠ '+m));
+}
+$('validateBtn').onclick=()=>{derive();refresh()};
+
+/* ================= 匯出、匯入、版本 ================= */
+function sceneFile(){const used=new Set();for(const a of Object.values(project.actors||{}))for(const u of Object.values(a.sprites||{}))if(u)used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
+  const uploads={};for(const [id,u] of Object.entries(project.uploads))if(used.has(id))uploads[id]=u;const texts={};for(const [k,v] of Object.entries(project.texts||{}))if(v!=null)texts[k]=v;return {version:2,rooms:project.rooms,uploads,texts,actors:project.actors,music:cleanMusic()}}
+function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+$('exportBtn').onclick=()=>{download(new Blob([JSON.stringify(sceneFile(),null,1)],{type:'application/json'}),'scene.json');say('已匯出 scene.json（放到 tools/museum2/ 後執行重建）')};
+$('importBtn').onclick=()=>$('fileScene').click();
+$('fileScene').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>60e6)throw Error('檔案太大');const j=JSON.parse(await f.text());await saveVersion('匯入前自動備份');
+  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:j.actors||C.defaultActors(BASE),music:j.music||{songs:{},rooms:{},sfx:{}}}}
+  else if(j.version===1&&j.rooms&&j.uploads){// 舊版物件配置工作室：家具位置換掉，碰撞與綁定沿用目前
+    for(const [id,u] of Object.entries(j.uploads))project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};
+    for(const [id,r] of Object.entries(j.rooms)){const cur=project.rooms[id];if(!cur||cur.legacy)continue;cur.layers=r.layers.map(o=>({...o,col:'auto',occ:'auto'}));await ensureAssets(cur);cur.binds=C.autoBind(BASE[id],cur,assetOf)}}
+  else throw Error('不是場景檔');history=[];future=[];await chooseRoom(rid);scheduleSave();say('已匯入')}catch(err){say('匯入失敗：'+err.message,true)}};
+async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
+async function listVersions(){try{return (await dbOp('versions','readonly',s=>s.getAll())||[]).sort((a,b)=>b.t-a.t)}catch(e){return []}}
+async function renderVersions(){const list=$('versionList');list.replaceChildren();const vs=await listVersions();
+  const repo=el('div',null,'version');repo.append(el('strong','網站上的正式版'),el('span',null,'grow'),btn('比較',()=>compare({name:'正式版',rooms:JSON.parse(REPO),texts:JSON.parse(REPO_TEXTS),uploads:project.uploads})));list.append(repo);
+  for(const v of vs){const row=el('div',null,'version');row.append(el('strong',v.name),el('small',new Date(v.t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})),el('span',null,'grow'),btn('比較',()=>compare(v)),btn('刪除',async()=>{await dbOp('versions','readwrite',s=>s.delete(v.id));renderVersions()},'small danger'));list.append(row)}
+  if(!vs.length)list.append(el('p','還沒有存過版本。','sub'))}
+$('versionsBtn').onclick=()=>{$('compare').hidden=true;renderVersions();$('versionsDialog').showModal()};
+$('versionSave').onclick=async()=>{await saveVersion($('versionName').value.trim()||new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));$('versionName').value='';renderVersions();say('已存成一版')};
+let cmp=null;
+async function compare(v){cmp=v;$('compare').hidden=false;$('compareTitle').textContent='比較：'+v.name;roomOptions($('compareRoom'));$('compareRoom').value=rid;await drawCompare()}
+$('compareRoom').onchange=drawCompare;
+async function drawCompare(){const id=$('compareRoom').value;for(const [cvId,rooms,ups] of [['cmpA',cmp.rooms,cmp.uploads],['cmpB',project.rooms,project.uploads]]){const c=$(cvId),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const r=rooms[id];if(!r){x.fillStyle='#888';x.fillText('這一版沒有這間房',20,30);continue}
+  const saved=project.uploads;project.uploads={...saved,...ups};try{await ensureAssets(r);const info=await baseInfo(id,r,0);const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);for(const o of r.layers||[])C.drawObject(tx,o,assetOf(o.asset));x.drawImage(t,0,0,c.width,c.height)}finally{project.uploads=saved}}}
+$('compareClose').onclick=()=>$('compare').hidden=true;
+$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=C.clone(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
+$('compareRestoreRoom').onclick=async()=>{const id=$('compareRoom').value;await saveVersion('還原前自動備份');const before=snap();project.rooms[id]=C.clone(cmp.rooms[id]);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();say('已還原 '+roomName(id))};
+
+/* ================= 手機預覽（真正的遊戲） ================= */
+async function openPhone(size){
+  $('phoneSize').value=size;const [w,h]=size.split('x').map(Number),f=$('phoneFrame');f.classList.toggle('desk',w>900);
+  const s=Math.min(1,(innerHeight*.72)/(h+24),(innerWidth*.9)/(w+24));f.style.width=w+'px';f.style.height=h+'px';f.style.transform=s<1?`scale(${s})`:'';f.style.transformOrigin='top center';f.parentElement.style.height=Math.round((h+24)*s)+'px';
+  $('phoneTitle').textContent=(w>900?'🖥 用遊戲試玩':'📱 手機預覽')+'：'+roomLabel(rid);$('phoneDialog').showModal();
+  $('phoneIframe').removeAttribute('srcdoc');$('phoneIframe').src='about:blank';
+  try{const r=room(),urls={};if(!r.legacy){const info0=await baseInfo(rid,r,0);for(const p of [0,1,2,3]){const info=p?await baseInfo(rid,r,p):info0;const c=C.compose(env,info,r.layers||[],assetOf,r.lights,p);urls['preview/scene-'+rid+(p?'_'+p:'')+'.webp']=await new Promise(res=>c.toBlob(b=>res(URL.createObjectURL(b)),'image/webp',.85))}}
+    const baked={...C.clone(derived.baked),img:r.legacy?BASE[rid].img:'preview/scene-'+rid+'.webp'};delete baked.ground;
+    const actors=await previewActors(urls);window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,music:previewMusic(),time:{h:clock.h,weekend:clock.weekend}};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
+    if(Object.keys(project.texts||{}).length){// 文字改過：讀遊戲頁、套上新文字，用 srcdoc 開
+      let html=await fetch('../index.html?t='+Date.now()).then(r=>r.text());html=MuseumText.apply('index.html',html,project.texts);
+      fr.removeAttribute('src');fr.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<base href="'+new URL('../',location.href).href+'">')}
+    else{fr.removeAttribute('srcdoc');fr.src='../index.html?scenePreview=1&room='+rid+'&t='+Date.now()}}catch(e){say('預覽失敗：'+e.message,true)}
+}
+$('phoneBtn').onclick=()=>openPhone('390x844');$('playBtn').onclick=()=>openPhone('1280x800');$('phoneSize').onchange=()=>openPhone($('phoneSize').value);
+
+/* ================= 試走 ================= */
+let last=0;
+function tick(t){const dt=Math.min(50,t-(last||t));last=t;
+  if(tab==='preview'&&derived){let moved=false;const sp=.22*dt;
+    const dx=(held.has('ArrowRight')||held.has('KeyD'))-(held.has('ArrowLeft')||held.has('KeyA')),dy=(held.has('ArrowDown')||held.has('KeyS'))-(held.has('ArrowUp')||held.has('KeyW'));
+    if(dx||dy){const L=Math.hypot(dx,dy);const [x,y]=derived.nav.move(actor.x,actor.y,dx/L*sp,dy/L*sp*.6);moved=x!==actor.x||y!==actor.y;actor.x=x;actor.y=y;actor.path=[]}
+    else if(actor.path.length){let rem=sp;while(rem>0&&actor.path.length){const [X,Y]=actor.path[0],d=Math.hypot(X-actor.x,Y-actor.y);if(d<=rem){actor.x=X;actor.y=Y;actor.path.shift();rem-=d}else{actor.x+=(X-actor.x)/d*rem;actor.y+=(Y-actor.y)/d*rem;rem=0}}moved=true}
+    if(moved)requestDraw()}
+  requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+
+/* ================= 鍵盤與按鈕 ================= */
+window.addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textarea')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==='z'){e.preventDefault();e.shiftKey?stepHistory(future,history):stepHistory(history,future);return}if(mod&&k==='y'){e.preventDefault();stepHistory(future,history);return}
+  if(tab==='preview'&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){held.add(e.code);e.preventDefault();return}
+  if(e.key===' '){space=true;cv.dataset.pan='true';e.preventDefault();return}
+  if(k==='escape'){if(draft.length||tool!=='select'&&tool!=='walk')setTool(tab==='preview'?'walk':'select');else{sel=null;refresh()}return}
+  if(k==='enter'&&draft.length){finishDraft();return}
+  if(tab==='objects'){if(mod&&k==='d'){e.preventDefault();duplicate();return}if(mod&&k==='c'&&selObj()){clipboard=C.clone(selObj());say('已複製物件');return}if(mod&&k==='v'&&clipboard){e.preventDefault();const d={...C.clone(clipboard),id:C.uid('obj'),x:clipboard.x+20,y:clipboard.y+20};addClip(d);return}
+    if(k==='delete'||k==='backspace'){e.preventDefault();removeObj();return}const d={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];if(d&&selObj()){e.preventDefault();editObj(o=>{o.x+=d[0]*(e.shiftKey?10:1);o.y+=d[1]*(e.shiftKey?10:1)})}}
+  if(tab==='lights'&&(k==='delete'||k==='backspace')&&sel?.type==='light'){mutate(()=>{room().lights=room().lights.filter(l=>l.id!==sel.id);sel=null})}
+  if(tab==='collision'&&(k==='delete'||k==='backspace')&&sel?.type==='shape'){mutate(()=>{room().collision[sel.cat].splice(sel.i,1);sel=null})}
+  if(tab==='depth'&&(k==='delete'||k==='backspace')&&sel?.type==='add'){mutate(()=>{room().add.splice(sel.i,1);sel=null})}
+});
+async function addClip(d){try{await ensureAssets({layers:[d]});mutate(()=>{room().layers.push(d);sel={type:'obj',id:d.id}})}catch(e){say(e.message,true)}}
+window.addEventListener('keyup',e=>{held.delete(e.code);if(e.key===' '){space=false;cv.dataset.pan='false'}});window.addEventListener('blur',()=>{held.clear();space=false});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>setPeriod(+b.dataset.period));
+$('room').onchange=e=>chooseRoom(e.target.value);$('prevRoom').onclick=()=>chooseRoom(roomIds[Math.max(0,roomIds.indexOf(rid)-1)]);$('nextRoom').onclick=()=>chooseRoom(roomIds[Math.min(roomIds.length-1,roomIds.indexOf(rid)+1)]);
+$('undo').onclick=()=>stepHistory(history,future);$('redo').onclick=()=>stepHistory(future,history);
+$('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('zoomFit').onclick=()=>setZoom(1);
+$('resetRoom').onclick=()=>{if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
+$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
+window.__editor={get lit(){return {size:litCache.size,pending:litPending,key:litKey()}},get project(){return project},get derived(){return derived},chooseRoom,setTab,mutate,assetOf,room};
+
+/* ================= 啟動 ================= */
+(async()=>{
+  try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
+    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};
+    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors??=sc.actors||C.defaultActors(BASE);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
+    roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';
+    const q=new URLSearchParams(location.search);const start=roomIds.includes(q.get('room'))?q.get('room'):'lobby';
+    setTab(TABS[q.get('tab')]?q.get('tab'):'objects');await chooseRoom(start);fit();
+  }catch(e){console.error(e);document.body.append(el('div','載入失敗：'+e.message+'（請從 GitHub Pages 的 /editor/ 開啟）','banner'))}
+})();
+})();

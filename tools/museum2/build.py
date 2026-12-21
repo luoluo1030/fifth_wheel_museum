@@ -4,30 +4,41 @@
 房間圖與角色圖在 img/rooms、img/spr（由 prep.py 從 Canva 原圖產生），
 房間資料在 tools/museum2/rooms.json、sprites.json。
 用法：python3 tools/museum2/build.py"""
-import json, os, re
-from build_editor import build_editor, js_json
+import json, os, re, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
 def const(name):
     i = cls.index('const %s=' % name); j = cls.index('\n', i)
     return json.loads(cls[i + len(name) + 7:j].rstrip(';'))
 DATA, ASSETS = const('DATA'), const('ASSETS')
-tpl = open(os.path.join(HERE, 'museum2.html'), encoding='utf-8').read()
+def source(name):
+    # 文字分頁改過的文字（scene.json 的 texts）在這裡套進遊戲原始碼
+    texts = json.load(open(os.path.join(HERE, 'scene.json'), encoding='utf-8')).get('texts') if os.path.exists(os.path.join(HERE, 'scene.json')) else None
+    if not texts:
+        return open(os.path.join(HERE, name), encoding='utf-8').read()
+    return subprocess.run(['node', os.path.join(HERE, 'text_apply.cjs'), name], check=True, capture_output=True).stdout.decode('utf-8')
+tpl = source('museum2.html')
 used = set(re.findall(r"'((?:ui|fx)_[A-Za-z0-9_]+)'", tpl)) | {'ui_dialog_9s', 'ui_nameplate_9s', 'ui_next_arrow', 'ui_face_frame', 'fx_notes'}
 used |= {k for k in ASSETS if k.startswith('ui_achv_')}
 A = {k: v for k, v in ASSETS.items() if k in used}
+def js_json(value):
+    # 內嵌在 <script> 裡的資料不能提早結束 script
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c').replace('\u2028', r'\u2028').replace('\u2029', r'\u2029')
 dump = js_json
 rooms = json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))
 spr = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
+actors_path = os.path.join(HERE, 'actors.json')
+actors = json.load(open(actors_path, encoding='utf-8')) if os.path.exists(actors_path) else {}
+music_path = os.path.join(HERE, 'music.json')
+music = json.load(open(music_path, encoding='utf-8')) if os.path.exists(music_path) else {}
 overrides = json.load(open(os.path.join(HERE, 'scene_overrides.json'), encoding='utf-8'))
 nav = open(os.path.join(HERE, 'navigation.js'), encoding='utf-8').read()
 depth = open(os.path.join(HERE, 'depth.js'), encoding='utf-8').read()
 audio = open(os.path.join(HERE, 'audio.js'), encoding='utf-8').read()
 scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
-doodle = open(os.path.join(HERE, 'doodle.js'), encoding='utf-8').read()
-values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr)}
+doodle = source('doodle.js')
+values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
 
-build_editor()

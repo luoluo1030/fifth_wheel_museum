@@ -267,16 +267,22 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 const DATA=%%DATA%%;
 const ASSETS=%%ASSETS%%;
 const ROOMS=%%ROOMS%%;
+/* 場景編輯器的手機預覽／試玩：?scenePreview=1 時讀取編輯器（同網域的上層頁面）給的草稿房間，不寫入正式進度 */
+const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search),fe=window.frameElement&&window.frameElement.dataset;if(!q.has('scenePreview')&&!(fe&&fe.scenePreview))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
+  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room),time:p.time||null,actors:p.actors||null,music:p.music||null}}catch(e){return null}})();
 /* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
 const taipeiHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date())%24;
 const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=19?2:3};
 let PERIOD=periodNow();
 for(const r of Object.values(ROOMS)){r.img0=r.img;r.img=PERIOD?r.img0.replace('.webp',`_${PERIOD}.webp`):r.img0}
 const SPR=%%SPR%%;
+// 人物名冊與時間表（場景編輯器「人物」分頁產生）；自訂角色的圖在 img/spr/u_*
+const ACTORS=PREVIEW?.actors||%%ACTORS%%;for(const a of Object.values(ACTORS))if(a.sizes)SPR[a.spr]=a.sizes;
 const SCENE_OVERRIDES=%%OVERRIDES%%;
 %%NAVIGATION%%
 %%DEPTH%%
 %%AUDIO%%
+MuseumAudio.configure(PREVIEW&&PREVIEW.music||%%MUSIC%%);
 %%SCENE%%
 (async()=>{
 'use strict';
@@ -300,7 +306,8 @@ const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.o
 // original-background composites are stacked vertically in one WebP per room.
 // Only the current period's 1500x1000 slice stays in the game image cache.
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{
-  const m=src.match(/^(img\/rooms\/layout-[a-z0-9]+)_([123])\.webp$/);
+  if(PREVIEW?.img[src])return loadImg(PREVIEW.img[src]);
+  const m=src.match(/^(img\/rooms\/(?:layout|scene)-[a-z0-9]+)_([123])\.webp$/);
   if(!m)return loadImg(src);
   const atlas=await loadImg(m[1]+'-periods.webp');
   if(!atlas||atlas.width!==1500||atlas.height!==3000)return pic(m[1]+'.webp');
@@ -312,7 +319,7 @@ const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
 await Promise.all([pic(ROOMS.lobby.img),loadSpr('c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
-['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items'].forEach(loadSpr);
+[...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).map(([id,a])=>a.spr||'c_'+id)])].forEach(loadSpr);
 $('load').remove();
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
 function sprFoot(g,name,f,x,y,k=1){const a=IMG[name];if(!a)return;const c=f%a.cols,r=Math.floor(f/a.cols),w=a.fw*k,h=a.fh*k;g.drawImage(a.img,c*a.fw,r*a.fh,a.fw,a.fh,x-w/2,y-h,w,h)}
@@ -320,7 +327,7 @@ function spr(g,name,f,x,y){const a=IMG[name];if(!a)return;const fw=a.fw,fh=a.fh,
 const paintTo=(canvas,name,f)=>{if(!canvas.dataset.k){canvas.width*=4;canvas.height*=4;canvas.dataset.k=4}
   const g=canvas.getContext('2d');g.setTransform(4,0,0,4,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,canvas.width,canvas.height);spr(g,name,f,0,0)};
 /* ---------- 存檔 ---------- */
-const KEY='fw-museum-v2';
+const KEY=PREVIEW?'fw-museum-preview':'fw-museum-v2';
 const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
 const NEED=10;
 const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[]});
@@ -425,7 +432,7 @@ function approach(t,act){
 /* ---------- 對話 ---------- */
 const dlg=$('dlg');let Q=[],typing=null,full='',cur=null;
 function say(who,lines,opt={}){const arr=lines.map((l,i)=>({who,l,choices:i===lines.length-1?opt.choices:null,extra:i===0?opt.extra:null}));Q.push(...arr);if(dlg.hidden)nextLine()}
-function drawFace(who){const fr=SP['c_'+who];const g=$('face').getContext('2d');g.clearRect(0,0,208,208);if(!fr||!fr[0])return false;const im=fr[0];
+function drawFace(who){const fr=SP[sprOf(who)];const g=$('face').getContext('2d');g.clearRect(0,0,208,208);if(!fr||!fr[0])return false;const im=fr[0];
   g.fillStyle='#fff3c4';g.fillRect(8,8,192,192);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const s=Math.min(im.width,im.height*.5);g.drawImage(im,(im.width-s)/2,4,s,s,14,18,180,180);
   if(IMG.ui_face_frame){g.imageSmoothingEnabled=false;g.drawImage(IMG.ui_face_frame.img,0,0,IMG.ui_face_frame.fw,IMG.ui_face_frame.fh,0,0,208,208)}return true}
 function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}cur=it;dlg.hidden=false;held.clear();JOY=null;if(!pendingAct)P.path=[];
@@ -951,10 +958,11 @@ const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
   plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
 const LIVE={};
-function talkNpc(a){const n=a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);
+function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);
   if(n==='luoluo')return talkLuoluo();
   if(n==='noreen')return say('noreen',pickRnd(NL));
   if(LOGIN[n]&&LIVE[n])return say(n,['我現在正在直播中！','要不要過來看看？'],{choices:[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]});
+  if(ACTORS[n]&&ACTORS[n].lines&&ACTORS[n].lines.length)return say(n,pickRnd(ACTORS[n].lines));
   if(GLINES[n])return say(n,pickRnd(GLINES[n]));
   say(n,pickRnd(PL))}
 async function checkLive(){for(const n of Object.keys(LOGIN)){try{const r=await fetch('https://decapi.me/twitch/uptime/'+LOGIN[n],{cache:'no-store'});const t=(await r.text()).trim();LIVE[n]=r.ok&&!/offline|not found|error/i.test(t)&&/\d/.test(t)}catch(e){LIVE[n]=false}}}
@@ -968,7 +976,7 @@ function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎
   say('sys',[`你摸了摸${a.pname}。`,pickRnd(PETLINE)])}
 /* ---------- 互動目標 ---------- */
 const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
-function actorTargets(){return NPC.map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
+function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
 function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const f=ACT[actId(t)];f&&f()}
 /* ---------- 隨機傳送門 ---------- */
@@ -1010,10 +1018,31 @@ async function enter(rid,x,y,dir){
   const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.retry=0;P.dir=dir||'up';pendingAct=null;TR=null;entryDoor=null;
   spawnNpc();visit(rid);camSnap=true;
   setTimeout(()=>Object.values(ROOMS).forEach(r=>{if(r.floor===R.floor||r===ROOMS.atrium)getIm(r)}),300)}
-function spawnNpc(){
-  NPC=[];for(const n of R.npc){const p=nearestPt(n.x,n.y);if(p)NPC.push(mkActor(n.id,...p,n.dir,{home:p,speed:70,fixed:n.id==='luoluo'||n.id==='noreen'}))}
-  for(const pt of R.pets){const p=nearestPt(pt.x,pt.y);if(!p)continue;const a=mkActor('pet',...p,'down',{pet:1,pname:pt.name,spr:pt.spr,home:p,speed:65});if(pt.name==='豆包')a.shy=1;NPC.push(a)}
-}
+/* ---------- 人物：名冊與時間表 ---------- */
+for(const [id,a] of Object.entries(ACTORS)){if(a.name&&!a.builtin)NAME[id]=a.name;if(a.twitch)LOGIN[id]=a.twitch}
+function clockNow(){if(PREVIEW?.time)return PREVIEW.time;const f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeric',minute:'numeric',weekday:'short',hourCycle:'h23'}).formatToParts(new Date());const g=k=>(f.find(p=>p.type===k)||{}).value;return {h:(+g('hour')%24)+(+g('minute'))/60,weekend:g('weekday')==='Sat'||g('weekday')==='Sun'}}
+const inSlot=(s,c)=>(s.days==='all'||!s.days||s.days===(c.weekend?'weekend':'weekday'))&&(s.from<=s.to?c.h>=s.from&&c.h<s.to:c.h>=s.from||c.h<s.to);
+function slotOf(id){const c=clockNow();return (ACTORS[id].slots||[]).find(s=>inSlot(s,c))||null}
+function sprOf(id){return (ACTORS[id]&&ACTORS[id].spr)||'c_'+id}
+function slotPos(s){if(s.mode==='route'&&s.route&&s.route.length)return s.route[0].slice(0,2);
+  if(s.mode==='wander'&&s.area&&s.area.length>2)return [s.area.reduce((t,p)=>t+p[0],0)/s.area.length,s.area.reduce((t,p)=>t+p[1],0)/s.area.length];return [s.x,s.y]}
+function setMode(a,s,walk){a.slot=s;a.fixed=s.mode==='stand';a.route=s.mode==='route'&&s.route&&s.route.length?{i:0,dir:1}:null;a.area=s.mode==='wander'&&s.area&&s.area.length>2?s.area:null;
+  a.home=nearestPt(...slotPos(s))||[a.x,a.y];a.wait=0;a.next=0;if(walk){const p=findPath(a.x,a.y,...a.home);a.path=p||[]}}
+function mkNpc(id,s,at){const ac=ACTORS[id];if(!ac.spr&&!ac.builtin)return null;const p=nearestPt(...(at||slotPos(s)));if(!p)return null;
+  const a=mkActor(ac.pet?'pet':id,p[0],p[1],s.dir||'down',{id,home:p,speed:ac.speed||(ac.pet?65:70),scale:ac.scale||1,spr:sprOf(id),noTalk:ac.talk===false});
+  if(ac.pet){a.pet=1;a.pname=NAME[id]||ac.name;a.shy=ac.shy?1:0}setMode(a,s,!!at);return a}
+function spawnNpc(){NPC=[];for(const id of Object.keys(ACTORS)){const s=slotOf(id);if(s&&s.room===RID){const a=mkNpc(id,s);if(a)NPC.push(a)}}}
+function nearestDoor(x,y){let best=null,bd=1e9;for(const o of Object.values(R.doors)){const d=Math.hypot(o.x-x,o.y-y);if(d<bd){bd=d;best=[o.x,o.y,o.sx,o.sy]}}return best}
+// 時間到：要離開的人走到門口消失，要來的人從門口走進來
+let schedT=0;
+function scheduleTick(t){
+  if(NPC.some(a=>a.leaving&&!a.path.length))NPC=NPC.filter(a=>!(a.leaving&&!a.path.length));
+  for(const a of NPC)if(a.fixed&&!a.path.length&&a.slot&&a.slot.dir&&!(a.react&&t<a.react))a.dir=a.slot.dir;
+  if(t<schedT||TR||fading)return;schedT=t+4000;
+  for(const id of Object.keys(ACTORS)){const s=slotOf(id),here=!!s&&s.room===RID,a=NPC.find(n=>n.id===id);
+    if(a&&!a.leaving&&!here){const d=nearestDoor(a.x,a.y),p=d&&findPath(a.x,a.y,d[0],d[1]);a.leaving=1;a.fixed=false;a.route=null;a.area=null;a.react=0;a.noTalk=true;a.path=p&&p.length?p:[[a.x,a.y]];if(!p)a.path=[]}
+    else if(a&&here&&a.slot!==s&&!a.leaving)setMode(a,s,true);
+    else if(!a&&here){const d=nearestDoor(...slotPos(s)),n=mkNpc(id,s,d?[d[2],d[3]]:null);if(n)NPC.push(n)}}}
 function visit(rid){MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`;drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
 async function travel(rid,place){if(fading||TR)return;fading=true;closeTicket();closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
@@ -1054,10 +1083,16 @@ function checkDoors(){if(fading||TR||busy())return;let hit=null,hd=1e9;for(const
     if(d===entryDoor){if(dd>70)entryDoor=null;continue}if(dd<34&&dd<hd){hd=dd;hit=d}}
   if(hit&&P.moving&&(JOY||held.size))useDoor(hit)}
 /* ---------- NPC 行為 ---------- */
-function wander(a,t){if(a.fixed||busy()||(a.react&&t<a.react))return;
+function wander(a,t){if(a.fixed||a.leaving||busy()||(a.react&&t<a.react))return;
   if(a.shy){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<150){a.flee=1;const ang=Math.atan2(a.y-P.y,a.x-P.x);const tx=a.x+Math.cos(ang)*90,ty=a.y+Math.sin(ang)*90;if(okAt(tx,ty)&&NAV.localNode(tx,ty)>=0&&los(a.x,a.y,tx,ty)){a.path=[[tx,ty]];return}}else a.flee=0}
-  if(a.path.length)return;if(!a.next)a.next=t+2500+Math.random()*4000;if(t<a.next)return;a.next=0;
-  for(let k=0;k<12;k++){const x=a.home[0]+(Math.random()-.5)*260,y=a.home[1]+(Math.random()-.5)*160;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
+  if(a.path.length)return;
+  // 照路線走：每個點停 wait 秒，走完來回或繞圈
+  if(a.route){const pts=a.slot.route;if(!a.wait){a.wait=t+(pts[a.route.i][2]||0)*1000+1;return}if(t<a.wait)return;a.wait=0;
+    let i=a.route.i+a.route.dir;if(i>=pts.length||i<0){if(a.slot.loop==='pingpong'){a.route.dir*=-1;i=a.route.i+a.route.dir}else i=0}
+    a.route.i=Math.max(0,Math.min(pts.length-1,i));const p=findPath(a.x,a.y,pts[a.route.i][0],pts[a.route.i][1]);a.path=p||[];return}
+  if(!a.next)a.next=t+2500+Math.random()*4000;if(t<a.next)return;a.next=0;
+  const A=a.area,bx=A?[Math.min(...A.map(p=>p[0])),Math.max(...A.map(p=>p[0])),Math.min(...A.map(p=>p[1])),Math.max(...A.map(p=>p[1]))]:null;
+  for(let k=0;k<12;k++){const x=A?bx[0]+Math.random()*(bx[1]-bx[0]):a.home[0]+(Math.random()-.5)*260,y=A?bx[2]+Math.random()*(bx[3]-bx[2]):a.home[1]+(Math.random()-.5)*160;if(A&&!inPoly(A,x,y))continue;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
 /* ---------- 鏡頭 ---------- */
 let VW=W,VH=H,camX=0,camY=0,scale=1,dpr=1,camSnap=true,narrow=false;
 function resize(){dpr=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
@@ -1082,7 +1117,7 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
   L.forEach((f,i)=>{const S=fxState(i,f);
   switch(f.t){
   case 'anim':{/* 使用者的 GIF 動畫：橫排影格，依時段換調光版 */const src=f.src+(PERIOD?'_'+PERIOD:'')+'.webp';const im=IMG[src];if(im===undefined){IMG[src]=null;pic(src).then(i=>{IMG[src]=i||0})}
-    if(im){const k=Math.floor(t/f.ms)%f.n;cx.drawImage(im,k*f.w,0,f.w,f.h,f.x,f.y,f.w,f.h)}break}
+    if(im){const k=Math.floor(t/f.ms)%f.n;cx.drawImage(im,k*f.w,0,f.w,f.h,f.x,f.y,f.dw||f.w,f.dh||f.h)}break}
   case 'sway':{const [x0,y0]=f.r;const cut=swayCut(f,S);if(!cut)break;const s=Math.sin(t/1300+S.seed)*f.a+Math.sin(t/530+S.seed)*f.a*.25;cx.save();
     cx.translate(0,f.py);cx.transform(1,0,f.py<=y0+5?-s:s,1,0,0);cx.translate(0,-f.py);cx.drawImage(cut,x0,y0);cx.restore();break}
   case 'koi':{cx.save();cx.beginPath();cx.ellipse(f.x,f.y,f.rx,f.ry,0,0,Math.PI*2);cx.clip();
@@ -1133,12 +1168,13 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
 /* ---------- 繪製 ---------- */
 function drawActor(a,t,g=cx){
   g.fillStyle='rgba(27,20,16,.25)';g.beginPath();g.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();
+  const AS=a.scale||1;
   if(a.pet){const fr=SP[a.spr];if(!fr)return;let i=0,flip=false;
     if(a.moving){i=1;flip=a.dir==='right'}else if(!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2)i=2;
-    const im=fr[i];if(!im)return;const w=im.width*PK,h=im.height*PK,bob=a.moving&&!RM?Math.abs(Math.sin(a.walkT/90))*4:0;
+    const im=fr[i];if(!im)return;const w=im.width*PK*AS,h=im.height*PK*AS,bob=a.moving&&!RM?Math.abs(Math.sin(a.walkT/90))*4:0;
     g.save();g.translate(a.x,a.y-bob);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h+4,w,h);g.restore();return}
-  const fr=SP['c_'+a.kind];if(!fr)return;const im=fr[DIX[a.dir]]||fr[0];if(!im)return;
-  const w=im.width*CK,h=im.height*CK;let bob=0,rot=0,sq=1;
+  const fr=SP[a.spr||'c_'+a.kind];if(!fr)return;const im=fr[DIX[a.dir]]||fr[0];if(!im)return;
+  const w=im.width*CK*AS,h=im.height*CK*AS;let bob=0,rot=0,sq=1;
   if(!RM){if(a.moving){const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}else sq=1+Math.sin(t/500+a.x)*.012}
   g.save();g.translate(a.x,a.y-bob);g.rotate(rot);g.scale(1,sq);g.drawImage(im,-w/2,-h+6,w,h);g.restore()}
 // Render each actor to its own transparent scratch surface. Occlusion erases
@@ -1146,7 +1182,7 @@ function drawActor(a,t,g=cx){
 // cannot be accidentally painted over by a crop of the full room.
 const actorCanvas=document.createElement('canvas'),actorCtx=actorCanvas.getContext('2d');
 function actorBounds(a){
-  const fr=a.pet?SP[a.spr]:SP['c_'+a.kind],ims=(fr||[]).filter(Boolean),scale=a.pet?PK:CK;
+  const fr=a.pet?SP[a.spr]:SP[a.spr||'c_'+a.kind],ims=(fr||[]).filter(Boolean),scale=(a.pet?PK:CK)*(a.scale||1);
   const w=ims.length?Math.max(...ims.map(i=>i.width))*scale:100,h=ims.length?Math.max(...ims.map(i=>i.height))*scale:180;
   return [Math.floor(a.x-Math.max(30,w/2)-18),Math.floor(a.y-h-24),Math.ceil(a.x+Math.max(30,w/2)+18),Math.ceil(a.y+18)];
 }
@@ -1179,7 +1215,7 @@ let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
   if(TR)stepTR(dt);else stepActor(P,dt);
-  if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
+  if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
   updCam(dt);
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#2b2826';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
@@ -1266,8 +1302,9 @@ const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#s
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
   $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
 $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
-await enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+140,'up');renderQuick();
-banner('博物館大廳','1F');
+const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
+await enter(START,ROOMS[START].center[0],ROOMS[START].center[1]+(START==='lobby'?140:0),'up');renderQuick();
+banner(ROOMS[START].name,ROOMS[START].floor+'F');
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
     const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
