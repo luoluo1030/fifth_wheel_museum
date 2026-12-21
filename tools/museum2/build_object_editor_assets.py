@@ -18,7 +18,7 @@ if not COMPOSE.exists(): COMPOSE=Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(COMPOSE))
 from spec import MANUAL, PIECES, DROP, SKIP_AUTO_ROOMS
 SOURCE=Path(sys.argv[1])
-OUTPUT=ROOT/'object-editor'/'assets'
+OUTPUT=ROOT/'editor'/'assets'/'packs'
 OUTPUT.mkdir(parents=True,exist_ok=True)
 TAG={'博物館大廳':'lobby','中庭天井':'atrium','遊戲館':'game','音樂館':'music','珍品館':'curio','小夥伴起居室':'pets','影音館':'cinema','生活館':'life','旅途館':'travel','電梯廊廳':'hall2','創作工坊':'studio','實驗室':'lab','藏書閣':'library','街機廳':'arcade','預留空房 A（西北）':'e1','預留空房 B（北中）':'e2','預留空房 C（東北）':'e3'}
 BASE={'珍品館':'Gemini_Generated_Image.jpeg','中庭天井':'Gemini_Generated_Image_f6b3dc8ef108ffb1.jpeg','音樂館':'Gemini_Generated_Image (3).jpeg','遊戲館':'Gemini_Generated_Image (1).jpeg','博物館大廳':'Gemini_Generated_Image (1).jpeg','小夥伴起居室':'白天.jpeg','生活館':'白天.jpeg','旅途館':'白天.jpeg','影音館':'Gemini_Generated_Image (1).jpeg','創作工坊':'白天版本.jpeg','實驗室':'白天版本.jpeg','藏書閣':'白天.jpeg','街機廳':'白天.jpeg','電梯廊廳':'白天.jpeg','預留空房 A（西北）':'房間空景 白天.jpeg','預留空房 B（北中）':'房間底圖 白天.jpeg','預留空房 C（東北）':'房間底圖 白天.jpeg'}
@@ -126,5 +126,5 @@ for room,tag in TAG.items():
         proof.thumbnail((600,400));proof.convert('RGB').save(SOURCE.parent/(tag+'-proof.jpg'),quality=83)
     manifest.append(dict(room=tag,ids=[o['id'] for o in objects]));source.cache_clear();labels.cache_clear();total+=len(objects)
     print(tag,len(objects),'objects',len(payload),'chars',flush=True)
-(OUTPUT.parent/'manifest.js').write_text('window.MuseumObjectManifest='+json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
+(OUTPUT/'manifest.js').write_text('window.MuseumObjectManifest='+json.dumps(manifest,ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf-8')
 print('Total placed objects:',total)

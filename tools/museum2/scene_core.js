@@ -236,9 +236,14 @@ const MuseumSceneCore=(()=>{
     if(room.quad)r.quad=clone(room.quad);
     r.mask=encode(roomMask(base,room,assetOf));
     const b=room.binds||{};
-    for(const h of r.hot){const bd=b.hot?.[h.id],o=bd&&objs.get(bd.obj);if(o&&!o.hidden){[h.x,h.y]=bindPoint(bd.ref,o,[h.x,h.y]);[h.ax,h.ay]=bindPoint(bd.ref,o,[h.ax,h.ay])}}
-    r.fx=(r.fx||[]).map((f,i)=>{const bd=b.fx?.[i],o=bd&&objs.get(bd.obj);if(bd&&(!o||o.hidden))return null;return o?moveFx(f,bd.ref,o):f}).filter(Boolean);
-    r.occ=[];for(const o of room.layers||[]){const a=assetOf(o.asset);if(a)r.occ.push(...occluders(o,a))}
+    // 綁定的互動點：bd.pts 是在家具上手動微調過的位置（正規化座標）
+    for(const h of r.hot){const bd=b.hot?.[h.id],o=bd&&objs.get(bd.obj);if(o&&!o.hidden){
+      [h.x,h.y]=bd.pts?.x?fromNorm(o,bd.pts.x).map(Math.round):bindPoint(bd.ref,o,[h.x,h.y]);
+      [h.ax,h.ay]=bd.pts?.a?fromNorm(o,bd.pts.a).map(Math.round):bindPoint(bd.ref,o,[h.ax,h.ay])}}
+    // 特效：綁定的家具被刪掉或隱藏時，特效一起拿掉；points.fx[i] 是手動平移
+    const fxIndex=[];
+    r.fx=(r.fx||[]).map((f,i)=>{const bd=b.fx?.[i],o=bd&&objs.get(bd.obj);if(bd&&(!o||o.hidden))return null;let g=o?moveFx(f,bd.ref,o):f;const d=room.points?.fx?.[i];if(d&&(d.dx||d.dy))g=moveFx(g,{x:0,y:0,w:1,h:1,rotation:0},{x:d.dx||0,y:d.dy||0,w:1,h:1,rotation:0});fxIndex.push(i);return g}).filter(Boolean);
+    const occOwner=[];r.occ=[];for(const o of room.layers||[]){const a=assetOf(o.asset);if(a)for(const q of occluders(o,a)){r.occ.push(q);occOwner.push(o.id)}}
     for(const a of room.add||[])r.occ.push(clone(a));
     // 手動位置（門、中心、未綁定的互動點、NPC、寵物）
     const p=room.points;
@@ -248,6 +253,8 @@ const MuseumSceneCore=(()=>{
       for(const [nid,v] of Object.entries(p.npc||{})){const n=r.npc.find(x=>x.id===nid);if(n)Object.assign(n,v)}
       for(const [nid,v] of Object.entries(p.pets||{})){const n=r.pets.find(x=>x.name===nid);if(n)Object.assign(n,v)}}
     for(const o of r.occ){delete o.obj}
+    // 編輯器用：特效對回原始索引、遮擋屬於哪件家具（不會寫進 JSON）
+    Object.defineProperty(r,'fxIndex',{value:fxIndex});Object.defineProperty(r,'occOwner',{value:occOwner});
     return r;
   }
 

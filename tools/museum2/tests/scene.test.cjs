@@ -1,0 +1,49 @@
+/* 場景核心測試：scene.json 烤出來的房間要和 rooms.json 一致；家具移動時碰撞、互動點、特效要跟著走。 */
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.join(__dirname,'..');
+const C=require(root+'/scene_core.js'),Nav=require(root+'/navigation.js'),Depth=require(root+'/depth.js'),N=require(root+'/scene_node.cjs');
+const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse(fs.readFileSync(root+'/scene.json')),rooms=JSON.parse(fs.readFileSync(root+'/rooms.json'));
+(async()=>{
+  const {assetOf}=await N.loadAssets(scene);
+  let built=0;
+  for(const [id,r] of Object.entries(scene.rooms)){
+    if(r.legacy)continue;built++;
+    for(const o of r.layers)assert(assetOf(o.asset),id+' 素材 '+o.asset);
+    const b=C.bakeRoom(id,base[id],r,assetOf);
+    assert.strictEqual(b.mask,rooms[id].mask,id+' 遮罩和 rooms.json 不同（scene.json 改了要重建）');
+    assert.strictEqual(JSON.stringify(b.hot),JSON.stringify(rooms[id].hot),id+' 互動點');
+    const nav=new Nav.Room(b.mask,{});assert(nav.safePoint(...b.center),id+' 中心');
+    for(const o of Depth.room(b))assert(Number.isFinite(Depth.depthAt(o,o.b[0])),id+' 遮擋');
+    assert.strictEqual(b.occOwner.length,b.occ.length-(r.add||[]).length,id+' 遮擋對應家具');
+    assert.strictEqual(JSON.stringify(b).includes('occOwner'),false,id+' 編輯器欄位不可寫進 JSON');
+  }
+  assert(built>=10,'至少要有 10 間房由 scene.json 產生');
+
+  // 家具移動：自動碰撞跟著走、綁定的互動點跟著走
+  const id=Object.keys(scene.rooms).find(k=>!scene.rooms[k].legacy&&Object.keys(scene.rooms[k].binds?.hot||{}).length);
+  const r=C.clone(scene.rooms[id]),[hid,bd]=Object.entries(r.binds.hot)[0],o=r.layers.find(x=>x.id===bd.obj);
+  const b0=C.bakeRoom(id,base[id],r,assetOf),h0=b0.hot.find(h=>h.id===hid);
+  const cells0=C.blockCells(o,assetOf(o.asset));o.x+=40;o.y+=20;
+  const b1=C.bakeRoom(id,base[id],r,assetOf),h1=b1.hot.find(h=>h.id===hid),cells1=C.blockCells(o,assetOf(o.asset));
+  assert(Math.abs(h1.x-h0.x-40)<=1&&Math.abs(h1.y-h0.y-20)<=1,'綁定互動點要跟著家具移動');
+  if(cells0.length){assert.strictEqual(cells1.length,cells0.length,'平移後碰撞格數不變');assert.notDeepStrictEqual(cells1,cells0,'碰撞要跟著移動')}
+  // 自訂碰撞：形狀用家具座標，跟著縮放
+  o.col='custom';o.colPoly=[[[-.2,.3],[.2,.3],[.2,.45],[-.2,.45]]];const c1=C.blockCells(o,assetOf(o.asset)).length;o.w*=2;o.h*=2;const c2=C.blockCells(o,assetOf(o.asset)).length;
+  assert(c2>c1*3,'自訂碰撞要跟著縮放');o.col='none';assert.strictEqual(C.blockCells(o,assetOf(o.asset)).length,0,'不擋路');
+
+  // 特效：綁定家具刪除後特效一起拿掉；手動平移
+  const fid=Object.keys(scene.rooms).find(k=>!scene.rooms[k].legacy&&Object.keys(scene.rooms[k].binds?.fx||{}).length);
+  if(fid){const r2=C.clone(scene.rooms[fid]),[fi,fb]=Object.entries(r2.binds.fx)[0];const n=C.bakeRoom(fid,base[fid],r2,assetOf).fx.length;
+    r2.points={...r2.points,fx:{[fi]:{dx:30,dy:-10}}};const moved=C.bakeRoom(fid,base[fid],r2,assetOf);const j=moved.fxIndex.indexOf(+fi);
+    const c0=C.fxCenter(C.bakeRoom(fid,base[fid],scene.rooms[fid],assetOf).fx[j]),c1=C.fxCenter(moved.fx[j]);assert(Math.abs(c1[0]-c0[0]-30)<1.5&&Math.abs(c1[1]-c0[1]+10)<1.5,'特效平移');
+    r2.layers=r2.layers.filter(x=>x.id!==fb.obj);assert.strictEqual(C.bakeRoom(fid,base[fid],r2,assetOf).fx.length,n-Object.values(r2.binds.fx).filter(x=>x.obj===fb.obj).length,'刪掉家具時特效一起拿掉')}
+
+  // 綠幕去背
+  const w=40,h=30,d=new Uint8ClampedArray(w*h*4);for(let k=0;k<w*h;k++){const x=k%w,y=(k/w)|0,inside=x>10&&x<30&&y>8&&y<22;d.set(inside?[200,60,50,255]:[0,255,0,255],k*4)}
+  assert(C.isGreenScreen(d,w,h),'認得出綠幕');C.chromaKey(d);assert.strictEqual(d[3],0,'綠色變透明');assert.strictEqual(d[(15*w+20)*4+3],255,'主體保留');
+  assert.deepStrictEqual(C.trimBox(d,w,h).slice(2),[19,13],'裁掉透明邊');
+
+  // 移轉格式：RLE
+  const m=new Uint8Array(C.MW*C.MH);m[5]=1;m[900]=1;assert.deepStrictEqual([...C.decode(C.encode(m))],[...m]);
+  console.log('scene test ok:',built,'rooms');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -46,25 +46,41 @@ REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs
 
 ## 場景編輯器
 
-打開專案中的 **`editor/index.html`**（可使用 GitHub Pages 的 `/editor/` 路徑，或下載整份專案 ZIP 後離線開啟），直接在各房間的白天原圖上進行校正。它使用和遊戲本體完全相同的 `navigation.js`、`depth.js` 與位置設定模型：
+開啟 GitHub Pages 的 **[場景編輯器](https://luoluo1030.github.io/fifth_wheel_museum/editor/)**（`editor/index.html`）。原本的「物件配置工作室」已經併進來，舊網址 `/object-editor/` 會自動轉過來。
 
-- 四種工作模式：「碰撞區」、「前後圖層」、「門與位置」、「試走」，自動切換相關顯示及物件清單。
-- 預設使用矩形框：按住滑鼠／手指拖曳新增阻擋區、通行區、家具遮擋或固定前景；亦可改為多邊形逐點繪製，點回起始點或按完成。繪圖時可取消或撤回上一點。
-- 點選物件後可拖曳輪廓整體或白色頂點；雙擊邊線新增頂點。家具可設定依人物腳底排序或始終置於人物前方，並直接畫接地線；精確座標與基準 Y 收在進階設定。
-- 頂部切換房間、復原／重做、匯入／匯出。畫面自動適合可用空間，提供縮放、物件搜尋及顯示選單。
-- 調整門口、進房落點、互動位置及 NPC／寵物出生點；「試走」預設隱藏輔助輪廓，點擊目的地或 WASD／方向鍵模擬移動。
-- 房間驗證檢查主連通區、站位吸附與門口路線。舊版本本地草稿和 JSON 格式保持相容。
-編輯器不會自行寫入 GitHub。完成後匯出 `scene_overrides.json`，替換 `tools/museum2/scene_overrides.json`，執行 `python3 tools/museum2/build.py` 重建遊戲和編輯器，再執行回歸測試。位置覆寫使用 `points.center`、`points.doors`、`points.hot`、`points.npc` 與 `points.pets`；只可調整原有位置，不能直接修改房間拓撲。
+一個房間的資料只有一份：`tools/museum2/scene.json`。家具擺在哪裡，碰撞、遮擋、互動點和特效就跟著算出來，不用再分開校正。
 
-要產生包含圖片的單一 HTML（完整 repo 內執行）：
+| 分頁 | 做什麼 |
+|---|---|
+| 🖼 底圖 | 每個時段各一張空房底圖。只換白天時，傍晚／晚上／凌晨會依原本底圖的色調自動調色。可以疊上原本底圖對位、拖曳縮放、調整地板四個角。 |
+| 🪑 擺物件 | 從素材庫加家具（點一下或拖進畫面）、移動、縮放、旋轉、鏡像、裁切、圖層順序、鎖定、隱藏、複製到其他房間、套用其他房間整套配置。匯入的圖片如果是綠幕（#00FF00）會自動去背。 |
+| 💡 光源 | 傍晚、晚上、凌晨才亮的局部光（檯燈、窗光），可以設定顏色、半徑、各時段亮度。 |
+| 🚧 碰撞 | 每件家具選「自動底座／整個輪廓／不擋路／自訂形狀」。自訂形狀用家具自己的座標，家具搬家、縮放時一起動。另外可以手畫阻擋區、通行區。 |
+| 🗂 前後圖層 | 每件家具自動產生遮擋輪廓與接地線；可以改成永遠在前、不遮擋，或自己畫接地線。畫在底圖上的柱子、欄杆用「底圖遮擋」手畫。 |
+| 📍 門與位置 | 門口、進房落點、展品、站位、NPC／寵物出生點、特效。展品和特效可以綁在家具上，家具搬家時一起走。 |
+| ▶ 試走 | 用遊戲的尋路試走並檢查遮擋。上方「📱 手機預覽」會用目前草稿開真正的遊戲（搖桿、對話、時段都一樣）。 |
+
+右側「房間檢查」會列出走不到的門口、被家具壓住的站位、綁定家具已刪除的特效等問題。
+
+草稿自動存在瀏覽器裡（IndexedDB），可以存成版本、並排比較、整份或單間還原。完成後按「匯出場景檔」得到 `scene.json`。
+
+### 套用到遊戲
+
+把匯出的 `scene.json` 放到 `tools/museum2/scene.json` 推上 main，「重建場景」Action 會自動重建房間圖（`img/rooms/scene-*.webp`，含四時段）、`rooms.json` 和 `index.html`，再跑測試。自訂圖片會從 scene.json 拆成 `editor/assets/uploads/*.webp`。
+
+本機重建：
 
 ```sh
-python3 tools/museum2/build_editor.py --standalone museum-editor-offline.html
-node tools/museum2/tests/editor.test.cjs
-TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
+npm ci
+node tools/museum2/build_scene.cjs      # 房間圖、rooms.json（--no-images 只算資料，--rooms lobby,game 只做幾間）
+python3 tools/museum2/build.py          # index.html
+npm test
 ```
 
-編輯器目前使用白天房間圖片校正共同幾何，尚不提供原始家具圖層切圖或其他時段美術編輯。
+- `scene_core.js`：編輯器和重建共用的核心（家具座標轉換、碰撞底座、遮擋、綁定、打光、去背）。
+- `rooms_base.json`：房間原本的門、展品、NPC、特效與地板範圍；`scene.json` 只記錄改動。
+- `editor/assets/packs/*.js`：每間房的家具圖集；`editor/assets/bases/`：四個時段的空房底圖。重建圖集：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。
+- 音樂館、小夥伴起居室、創作工坊的家具圖集還沒進 repo，這三間（以及用到它們素材的中庭、遊戲館）暫時沿用原本的房間，編輯器只能檢視。
 
 ## 二樓樓層導覽
 
@@ -95,15 +111,3 @@ TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
 移除新版房間的全畫面色調濾鏡，保留原版時段背景、窗光與局部照明風格。新配置家具與自訂展品依各時段底圖逐點打光，大廳沿用原版以日間格局及時段色彩對應的方式。白天圖片、碰撞、遮擋、互動及時段切換時間均未修改。原始高解析素材未公開。
 
 `node tools/museum2/tests/lighting.test.cjs` 驗證圖集時段擷取與舊空房相容性。
-
-
-## 物件配置工作室（Object Editor）
-
-開啟 GitHub Pages 的 **[物件配置工作室](https://luoluo1030.github.io/fifth_wheel_museum/object-editor/)**，或下載專案後開啟 `object-editor/index.html`。
-
-- 17 間日間底圖、277 個原始配置物件，依原先 compose/spec.py 和 matches.json 還原。素材經遊戲尺寸縮放、裁切、透明 WebP 圖集封裝，未上傳原始高解析素材。創作工坊已改名的畫架套組使用相同原始圖案對應。
-- 可點擊／拖曳物件及素材，使用控制點縮放與旋轉；具水平與垂直鏡像、自由角度、複製、非破壞式裁切、精確位置、透明度、圖層前後順序、鎖定、隱藏、格線吸附、原圖比較與跨房複製。
-- 支援 PNG/JPEG/WebP 自訂素材、背景替換、復原／重做、草稿儲存、配置 JSON 匯入/匯出，以及當前房間透明 PNG 成品。
-- 布置工作區獨立於遊戲與碰撞編輯器；匯出圖不包含角色、動畫、光效或 UI。移動物件後須重新校正碰撞、深度、門口、展品互動位置及其他日夜美術，不能直接把配置 JSON 當成 scene_overrides.json 套用。
-- 重建原始圖集（需要原始素材資料夾及 Pillow、numpy、scipy）：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。執行 `node tools/museum2/tests/object_editor.test.cjs` 驗證配置模型。
-

@@ -267,6 +267,9 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 const DATA=%%DATA%%;
 const ASSETS=%%ASSETS%%;
 const ROOMS=%%ROOMS%%;
+/* 場景編輯器的手機預覽／試玩：?scenePreview=1 時讀取編輯器（同網域的上層頁面）給的草稿房間，不寫入正式進度 */
+const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search);if(!q.has('scenePreview'))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
+  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')}}catch(e){return null}})();
 /* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
 const taipeiHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date())%24;
 const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=19?2:3};
@@ -300,6 +303,7 @@ const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.o
 // original-background composites are stacked vertically in one WebP per room.
 // Only the current period's 1500x1000 slice stays in the game image cache.
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{
+  if(PREVIEW?.img[src])return loadImg(PREVIEW.img[src]);
   const m=src.match(/^(img\/rooms\/(?:layout|scene)-[a-z0-9]+)_([123])\.webp$/);
   if(!m)return loadImg(src);
   const atlas=await loadImg(m[1]+'-periods.webp');
@@ -320,7 +324,7 @@ function spr(g,name,f,x,y){const a=IMG[name];if(!a)return;const fw=a.fw,fh=a.fh,
 const paintTo=(canvas,name,f)=>{if(!canvas.dataset.k){canvas.width*=4;canvas.height*=4;canvas.dataset.k=4}
   const g=canvas.getContext('2d');g.setTransform(4,0,0,4,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,canvas.width,canvas.height);spr(g,name,f,0,0)};
 /* ---------- 存檔 ---------- */
-const KEY='fw-museum-v2';
+const KEY=PREVIEW?'fw-museum-preview':'fw-museum-v2';
 const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
 const NEED=10;
 const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[]});
@@ -1266,8 +1270,9 @@ const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#s
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
   $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
 $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
-await enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+140,'up');renderQuick();
-banner('博物館大廳','1F');
+const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
+await enter(START,ROOMS[START].center[0],ROOMS[START].center[1]+(START==='lobby'?140:0),'up');renderQuick();
+banner(ROOMS[START].name,ROOMS[START].floor+'F');
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
     const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
