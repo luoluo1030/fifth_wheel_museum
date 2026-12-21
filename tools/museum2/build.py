@@ -5,7 +5,6 @@
 房間資料在 tools/museum2/rooms.json、sprites.json。
 用法：python3 tools/museum2/build.py"""
 import json, os, re
-from build_editor import build_editor, js_json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
 def const(name):
@@ -16,6 +15,9 @@ tpl = open(os.path.join(HERE, 'museum2.html'), encoding='utf-8').read()
 used = set(re.findall(r"'((?:ui|fx)_[A-Za-z0-9_]+)'", tpl)) | {'ui_dialog_9s', 'ui_nameplate_9s', 'ui_next_arrow', 'ui_face_frame', 'fx_notes'}
 used |= {k for k in ASSETS if k.startswith('ui_achv_')}
 A = {k: v for k, v in ASSETS.items() if k in used}
+def js_json(value):
+    # 內嵌在 <script> 裡的資料不能提早結束 script
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c').replace('\u2028', r'\u2028').replace('\u2029', r'\u2029')
 dump = js_json
 rooms = json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))
 spr = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
@@ -30,4 +32,3 @@ out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
 
-build_editor()

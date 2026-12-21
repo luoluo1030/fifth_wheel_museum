@@ -1,0 +1,315 @@
+/* 伍輪博物館場景核心：編輯器（瀏覽器）與重建腳本（Node）共用。
+   座標一律是 1500×1000 的房間圖。家具＝圖層（object），碰撞底座、遮擋輪廓、
+   互動點、動畫特效都由家具目前的位置推算，所以搬家具時會一起跟著走。
+   需要畫布的函式都接收 env：{canvas(w,h), image(src)=>Promise}，瀏覽器和 Node 各自提供。 */
+const MuseumSceneCore=(()=>{
+  const W=1500,H=1000,MK=4,MW=375,MH=250,S=2,GW=750,GH=500;   // S：家具透明度取樣格（2px）
+  const PERIODS=['白天','傍晚','晚上','凌晨'];
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const uid=p=>(p||'obj')+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+
+  /* ---------- 家具的位置變換（與物件配置工作室相同） ---------- */
+  function local(o,p){const a=o.rotation*Math.PI/180,dx=p[0]-o.x,dy=p[1]-o.y;return [(dx*Math.cos(a)+dy*Math.sin(a))*(o.flipX?-1:1),(-dx*Math.sin(a)+dy*Math.cos(a))*(o.flipY?-1:1)]}
+  function world(o,p){const a=o.rotation*Math.PI/180,x=p[0]*(o.flipX?-1:1),y=p[1]*(o.flipY?-1:1);return [o.x+x*Math.cos(a)-y*Math.sin(a),o.y+x*Math.sin(a)+y*Math.cos(a)]}
+  // 正規化座標（-.5～.5，相對於寬高），家具縮放時一起縮放
+  const toNorm=(o,p)=>{const q=local(o,p);return [q[0]/o.w,q[1]/o.h]};
+  const fromNorm=(o,n)=>world(o,[n[0]*o.w,n[1]*o.h]);
+  function cropBox(o){const [l,t,r,b]=o.crop||[0,0,1,1];return [(l-.5)*o.w,(t-.5)*o.h,(r-.5)*o.w,(b-.5)*o.h]}
+  function corners(o){const [l,t,r,b]=cropBox(o);return [[l,t],[r,t],[r,b],[l,b]].map(p=>world(o,p))}
+  function bounds(o){const c=corners(o),xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+  const tkey=o=>[o.asset,o.x,o.y,o.w,o.h,o.rotation,o.flipX,o.flipY,(o.crop||[]).join(','),o.opacity].join('|');
+  // 把「綁定當時」的家具位置 ref 換成家具目前的位置：a → 同一個家具上的同一點
+  function follow(ref,o,p){return fromNorm(o,toNorm(ref,p))}
+  function scaleOf(ref,o){return Math.sqrt((o.w*o.h)/(ref.w*ref.h||1))||1}
+
+  /* ---------- 家具透明度（2px 一格） ---------- */
+  // asset：{rect:[x,y,w,h], pixels:RGBA 陣列, pixelWidth}
+  function rasterAlpha(o,a){
+    const b=bounds(o),x0=Math.max(0,Math.floor(b[0]/S)),y0=Math.max(0,Math.floor(b[1]/S)),x1=Math.min(GW-1,Math.ceil(b[2]/S)),y1=Math.min(GH-1,Math.ceil(b[3]/S));
+    if(x1<x0||y1<y0||!a?.pixels)return null;
+    const w=x1-x0+1,h=y1-y0+1,out=new Uint8Array(w*h),[sx,sy,sw,sh]=a.rect,[l,t,r,bb]=o.crop||[0,0,1,1],op=o.opacity??1;
+    const rad=o.rotation*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad),fx=o.flipX?-1:1,fy=o.flipY?-1:1;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      const px=(x0+i)*S+S/2,py=(y0+j)*S+S/2,dx=px-o.x,dy=py-o.y;
+      const u=(dx*cs+dy*sn)*fx/o.w+.5,v=(-dx*sn+dy*cs)*fy/o.h+.5;
+      if(u<l||u>=r||v<t||v>=bb)continue;
+      const X=Math.floor(sx+u*sw),Y=Math.floor(sy+v*sh);
+      out[j*w+i]=a.pixels[(Y*a.pixelWidth+X)*4+3]*op;
+    }
+    return {x0,y0,w,h,a:out};
+  }
+
+  /* ---------- 形態學小工具（在 w×h 的 0/1 格子上） ---------- */
+  function dilate(m,w,h,it=1){let a=m;for(let k=0;k<it;k++){const b=new Uint8Array(a.length);for(let j=0;j<h;j++)for(let i=0;i<w;i++){let v=0;for(let dj=-1;dj<=1&&!v;dj++)for(let di=-1;di<=1;di++){const x=i+di,y=j+dj;if(x>=0&&y>=0&&x<w&&y<h&&a[y*w+x]){v=1;break}}b[j*w+i]=v}a=b}return a}
+  function erode(m,w,h,it=1){let a=m;for(let k=0;k<it;k++){const b=new Uint8Array(a.length);for(let j=0;j<h;j++)for(let i=0;i<w;i++){let v=1;for(let dj=-1;dj<=1&&v;dj++)for(let di=-1;di<=1;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=w||y>=h||!a[y*w+x]){v=0;break}}b[j*w+i]=v}a=b}return a}
+  function label(m,w,h,diag=true){
+    const lab=new Int32Array(m.length),sizes=[0];let n=0;const st=[];
+    for(let k=0;k<m.length;k++){if(!m[k]||lab[k])continue;n++;let c=0;lab[k]=n;st.push(k);
+      while(st.length){const q=st.pop();c++;const i=q%w,j=(q-i)/w;
+        for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;if(!diag&&di&&dj)continue;const x=i+di,y=j+dj;if(x<0||y<0||x>=w||y>=h)continue;const p=y*w+x;if(m[p]&&!lab[p]){lab[p]=n;st.push(p)}}}
+      sizes.push(c)}
+    return {lab,n,sizes};
+  }
+  function median(v){if(!v.length)return 0;const s=Float64Array.from(v).sort();return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2}
+  function percentile(v,p){const s=Float64Array.from(v).sort(),k=(s.length-1)*p/100,f=Math.floor(k),c=Math.min(s.length-1,f+1);return s[f]+(s[c]-s[f])*(k-f)}
+  function medianFilter(a,size){const r=size>>1,out=new Float64Array(a.length);for(let i=0;i<a.length;i++){const v=[];for(let k=i-r;k<=i+r;k++)v.push(a[clamp(k,0,a.length-1)]);out[i]=median(v)}return out}
+
+  /* ---------- 腳底範圍（compose/foot.py 的 JS 版） ----------
+     從剪影每一欄的最底點（下緣）對物體中心做點對稱，推出看不到的上緣；上下緣之間就是踩在地上的範圍。
+     回傳每個零件 {cells:格子集合, bot:[[x,y]] 下緣深度線, sil:剪影} */
+  function footprint(r,mindep=10){
+    if(!r)return [];
+    const {w,h,a}=r,m=new Uint8Array(w*h);let total=0;for(let k=0;k<m.length;k++)if(a[k]>38){m[k]=1;total++}
+    if(total<20)return [];
+    const closed=erode(dilate(m,w,h,2),w,h,2);for(let k=0;k<m.length;k++)if(m[k])closed[k]=1;
+    const {lab,n}=label(closed,w,h),out=[];
+    for(let c=1;c<=n;c++){
+      let cnt=0,X0=w,X1=-1;for(let k=0;k<m.length;k++)if(lab[k]===c&&m[k]){cnt++;const i=k%w;if(i<X0)X0=i;if(i>X1)X1=i}
+      if(cnt<20)continue;
+      const L=X1-X0+1,yb=new Float64Array(L).fill(-1),yt=new Float64Array(L).fill(1e9),cc=new Int32Array(L);
+      for(let k=0;k<m.length;k++)if(lab[k]===c&&m[k]){const i=k%w,j=(k-i)/w,q=i-X0;cc[q]++;if(j>yb[q])yb[q]=j;if(j<yt[q])yt[q]=j}
+      const okI=[];for(let q=0;q<L;q++)if(cc[q]>=2)okI.push(q);
+      if(okI.length<4)continue;
+      const xl=Math.round(percentile(okI,2)),xr=Math.round(percentile(okI,98));
+      const interp=arr=>{const o=new Float64Array(L);let p=0;for(let q=0;q<L;q++){while(p<okI.length-1&&okI[p+1]<=q)p++;const A=okI[p],B=okI[Math.min(p+1,okI.length-1)];o[q]=q<=okI[0]?arr[okI[0]]:q>=okI.at(-1)?arr[okI.at(-1)]:B===A?arr[A]:arr[A]+(arr[B]-arr[A])*(q-A)/(B-A)}return o};
+      let YB=interp(yb);const YT=interp(yt);
+      const k2=Math.max(2,Math.floor(okI.length/25)),hgt=okI.map(q=>yb[q]-yt[q]);
+      const hh=Math.min(median(hgt.slice(0,k2)),median(hgt.slice(-k2)));
+      YB=medianFilter(YB,Math.min(7,Math.max(3,Math.floor(L/6)|1)));
+      const f=x=>YB[clamp(Math.round(x),0,L-1)];
+      const yl=f(xl),yr=f(xr),md=mindep/S,cells=new Uint8Array(w*h),bot=[];
+      const sil=new Uint8Array(w*h);for(let k=0;k<m.length;k++)if(lab[k]===c&&m[k])sil[k]=1;
+      const near=dilate(sil,w,h,1);
+      for(let q=xl;q<=xr;q++){
+        const b0=f(q);let top=yl+yr-f(xl+xr-q);top=Math.min(top,YT[q]+hh);top=Math.max(top,b0-.55*(xr-xl));top=Math.min(top,b0-md);
+        const i=q+X0;for(let j=Math.max(0,Math.ceil(top));j<=Math.min(h-1,Math.floor(b0));j++)if(near[j*w+i])cells[j*w+i]=1;
+        bot.push([(r.x0+i)*S+S/2,(r.y0+b0)*S+S]);
+      }
+      out.push({cells,bot,sil});
+    }
+    return out;
+  }
+
+  /* ---------- 剪影外框（遮擋多邊形） ---------- */
+  function trace(m,w,h){
+    // Moore 鄰域追外框；回傳格子座標
+    let s=-1;for(let k=0;k<m.length;k++)if(m[k]){s=k;break}if(s<0)return [];
+    const D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]],at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&m[y*w+x];
+    let x=s%w,y=(s-x)/w,d=6;const out=[[x,y]],sx=x,sy=y;
+    for(let n=0;n<w*h*4;n++){let found=false;for(let k=0;k<8;k++){const dd=(d+k)%8,[dx,dy]=D[dd];if(at(x+dx,y+dy)){x+=dx;y+=dy;d=(dd+6)%8;found=true;break}}
+      if(!found||(x===sx&&y===sy))break;out.push([x,y])}
+    return out;
+  }
+  function simplify(p,eps){
+    if(p.length<4)return p;const keep=new Uint8Array(p.length);keep[0]=keep[p.length-1]=1;const st=[[0,p.length-1]];
+    while(st.length){const [a,b]=st.pop();let md=0,mi=-1;const [x1,y1]=p[a],[x2,y2]=p[b],L=Math.hypot(x2-x1,y2-y1)||1;
+      for(let i=a+1;i<b;i++){const d=Math.abs((x2-x1)*(y1-p[i][1])-(x1-p[i][0])*(y2-y1))/L;if(d>md){md=d;mi=i}}
+      if(md>eps&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}
+    return p.filter((_,i)=>keep[i]);
+  }
+  function outline(sil,r){
+    const g=dilate(sil,r.w,r.h,1),t=trace(g,r.w,r.h);if(t.length<3)return null;
+    // 封閉輪廓：找離起點最遠的點拆成兩半各自簡化
+    let far=0,fd=0;t.forEach((q,i)=>{const d=(q[0]-t[0][0])**2+(q[1]-t[0][1])**2;if(d>fd){fd=d;far=i}});
+    const A=simplify(t.slice(0,far+1),.8),B=simplify(t.slice(far).concat([t[0]]),.8);
+    const pts=A.concat(B.slice(1,-1)).map(([i,j])=>[(r.x0+i)*S+S/2,(r.y0+j)*S+S/2].map(Math.round));
+    return pts.length>=3?pts:null;
+  }
+
+  /* ---------- 多邊形 ---------- */
+  function inPoly(p,x,y){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
+  function polyCells(p,res=MK,gw=MW,gh=MH){const out=[];const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
+    for(let j=Math.max(0,Math.floor(Math.min(...ys)/res));j<=Math.min(gh-1,Math.floor(Math.max(...ys)/res));j++)for(let i=Math.max(0,Math.floor(Math.min(...xs)/res));i<=Math.min(gw-1,Math.floor(Math.max(...xs)/res));i++)if(inPoly(p,i*res+res/2,j*res+res/2))out.push(j*gw+i);return out}
+
+  // 格子集合 → 多邊形（沿著格子邊走，頂點在格子角；每塊只取外框）
+  function cellsToPolys(cells,res=MK,gw=MW){
+    const set=new Set(cells),edges=new Map(),add=(a,b)=>{const k=a.join(',');if(!edges.has(k))edges.set(k,[]);edges.get(k).push(b)};
+    for(const k of set){const i=k%gw,j=(k-i)/gw;
+      if(!set.has(k-gw)||j===0)add([i,j],[i+1,j]);if(!set.has(k+1)||i===gw-1)add([i+1,j],[i+1,j+1]);
+      if(!set.has(k+gw))add([i+1,j+1],[i,j+1]);if(!set.has(k-1)||i===0)add([i,j+1],[i,j])}
+    const loops=[];
+    while(edges.size){const [k0,arr]=edges.entries().next().value;let cur=k0.split(',').map(Number),loop=[cur];let nxt=arr.pop();if(!arr.length)edges.delete(k0);
+      while(nxt){const key=nxt.join(',');if(key===k0)break;loop.push(nxt);const a=edges.get(key);if(!a)break;const n=a.pop();if(!a.length)edges.delete(key);nxt=n}
+      const pts=loop.filter((p,i)=>{const a=loop[(i-1+loop.length)%loop.length],b=loop[(i+1)%loop.length];return (p[0]-a[0])*(b[1]-p[1])!==(p[1]-a[1])*(b[0]-p[0])});
+      let ar=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];ar+=a[0]*b[1]-b[0]*a[1]}
+      if(pts.length>=3&&ar>0)loops.push(pts.map(([x,y])=>[x*res,y*res]))}
+    return loops;
+  }
+  function hull(pts){const p=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(p.length<3)return p;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+    for(const q of p){while(lo.length>=2&&cr(lo.at(-2),lo.at(-1),q)<=0)lo.pop();lo.push(q)}for(const q of p.reverse()){while(up.length>=2&&cr(up.at(-2),up.at(-1),q)<=0)up.pop();up.push(q)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+
+  /* ---------- 每件家具的碰撞與遮擋（含快取） ---------- */
+  const cache=new Map();
+  function analyze(o,asset){
+    const key=tkey(o);let v=cache.get(key);if(v&&v.asset===asset)return v;
+    const r=rasterAlpha(o,asset),parts=footprint(r);
+    v={asset,r,parts:parts.map(p=>({...p,poly:outline(p.sil,r)})),sil:null};
+    if(r){const sil=new Uint8Array(r.w*r.h);for(let k=0;k<sil.length;k++)if(r.a[k]>38)sil[k]=1;v.sil=sil}
+    if(cache.size>2000)cache.clear();cache.set(key,v);return v;
+  }
+  // 家具底座的格子（4px 遮罩的索引）
+  function blockCells(o,asset){
+    const mode=o.col||'auto';if(mode==='none'||o.hidden)return [];
+    if(mode==='custom'&&o.colPoly?.length){const set=new Set();for(const p of o.colPoly)if(p.length>=3)for(const k of polyCells(p.map(n=>fromNorm(o,n))))set.add(k);return [...set]}
+    const v=analyze(o,asset);if(!v.r)return [];const {r}=v,set=new Set();
+    const add=m=>{for(let k=0;k<m.length;k++)if(m[k]){const i=k%r.w,j=(k-i)/r.w,X=Math.floor((r.x0+i)*S/MK),Y=Math.floor((r.y0+j)*S/MK);if(X>=0&&Y>=0&&X<MW&&Y<MH)set.add(Y*MW+X)}};
+    if(mode==='full'){if(v.sil)add(v.sil)}else for(const p of v.parts)add(p.cells);
+    return [...set];
+  }
+  // 自訂碰撞的起點：自動底座的外框（正規化座標，多邊形陣列）
+  function autoPoly(o,asset){
+    const cells=blockCells({...o,col:'auto'},asset);
+    if(!cells.length)return [corners(o).map(p=>toNorm(o,p))];
+    return cellsToPolys(cells).map(p=>p.map(q=>toNorm(o,q).map(n=>Math.round(n*10000)/10000)));
+  }
+  function occluders(o,asset){
+    const mode=o.occ||'auto';if(mode==='none'||o.hidden)return [];
+    const v=analyze(o,asset),out=[];
+    for(const p of v.parts){if(!p.poly)continue;
+      const occ={p:p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
+      if(mode==='front')occ.front=true;
+      else if(o.depthLine?.length>=2)occ.depth=o.depthLine.map(n=>fromNorm(o,n).map(Math.round)).sort((a,b)=>a[0]-b[0]);
+      else{const d=[];for(let i=0;i<p.bot.length;i+=4)d.push(p.bot[i].map(Math.round));d.push(p.bot.at(-1).map(Math.round));occ.depth=d.filter((q,i,a)=>i===0||q[0]!==a[i-1][0])}
+      out.push(occ)}
+    return out;
+  }
+
+  /* ---------- 可走範圍 ---------- */
+  function decode(rle){const m=new Uint8Array(MW*MH);let i=0,v=0;for(const n of rle.split(',').map(Number)){if(v)m.fill(1,i,i+n);i+=n;v^=1}return m}
+  function encode(m){const out=[];let v=0,n=0;for(let k=0;k<m.length;k++){if(m[k]!==v){out.push(n);n=0;v^=1}n++}out.push(n);return out.join(',')}
+  function floorMask(base,room){
+    // 地板：底圖分頁改過四個角（room.quad）就用 quad；否則用原本房間的地板範圍 base.ground
+    if(!room.quad&&base.ground)return decode(base.ground);
+    const m=new Uint8Array(MW*MH);for(const k of polyCells(room.quad||base.quad))m[k]=1;return m;
+  }
+  function largest(m){const {lab,n,sizes}=label(m,MW,MH,false);if(n<=1)return m;let b=1;for(let i=2;i<=n;i++)if(sizes[i]>sizes[b])b=i;const o=new Uint8Array(m.length);for(let k=0;k<m.length;k++)o[k]=lab[k]===b?1:0;return o}
+  function fillSmallHoles(m,max=40){const inv=new Uint8Array(m.length);for(let k=0;k<m.length;k++)inv[k]=m[k]?0:1;const {lab,n,sizes}=label(inv,MW,MH,false);const edge=new Set();
+    for(let i=0;i<MW;i++){edge.add(lab[i]);edge.add(lab[(MH-1)*MW+i])}for(let j=0;j<MH;j++){edge.add(lab[j*MW]);edge.add(lab[j*MW+MW-1])}
+    const o=m.slice();for(let k=0;k<m.length;k++){const l=lab[k];if(l&&!edge.has(l)&&sizes[l]<max)o[k]=1}return o}
+  // 房間遮罩：地板 − 家具底座 ＋ 手畫通行 − 手畫阻擋
+  function roomMask(base,room,assetOf){
+    const m=floorMask(base,room);
+    for(const o of room.layers||[]){const a=assetOf(o.asset);if(!a)continue;for(const k of blockCells(o,a))m[k]=0}
+    for(const [polys,val] of [[room.collision?.walk||[],1],[room.collision?.solid||[],0]])for(const p of polys)for(const k of polyCells(p))m[k]=val;
+    return largest(m);
+  }
+
+  /* ---------- 互動點與動畫跟著家具 ---------- */
+  const PT={hot:[['x','y'],['ax','ay']],fx:null};
+  function bindPoint(ref,o,p){return ref&&o?follow(ref,o,p).map(Math.round):p}
+  function moveFx(f,ref,o){
+    if(!ref||!o)return f;const g=clone(f),k=scaleOf(ref,o),P=p=>follow(ref,o,p);
+    if(Number.isFinite(g.x)&&Number.isFinite(g.y)){
+      if(g.t==='anim'){const c=P([g.x+g.w/2,g.y+g.h/2]);g.w=Math.round(g.w*k);g.h=Math.round(g.h*k);g.x=Math.round(c[0]-g.w/2);g.y=Math.round(c[1]-g.h/2);g.dw=g.w;g.dh=g.h;g.w=f.w;g.h=f.h}
+      else{[g.x,g.y]=P([g.x,g.y]).map(Math.round)}
+    }
+    for(const s of ['rx','ry'])if(Number.isFinite(g[s]))g[s]=Math.round(g[s]*k);
+    if(g.t==='glow'&&Number.isFinite(g.r))g.r=Math.round(g.r*k);
+    if(Array.isArray(g.r)&&g.r.length===4){const c=[[g.r[0],g.r[1]],[g.r[2],g.r[1]],[g.r[2],g.r[3]],[g.r[0],g.r[3]]].map(P),xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);
+      if(g.t==='sway'){const dx=P([g.r[0],g.r[1]])[0]-g.r[0],dy=P([g.r[0],g.r[1]])[1]-g.r[1];g.r=[g.r[0]+dx,g.r[1]+dy,g.r[2]+dx,g.r[3]+dy].map(Math.round);if(Number.isFinite(g.py))g.py=Math.round(g.py+dy)}
+      else g.r=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)].map(Math.round)}
+    if(Array.isArray(g.poly))g.poly=g.poly.map(p=>P(p).map(Math.round));
+    if(Array.isArray(g.e))g.e=[...P([g.e[0],g.e[1]]).map(Math.round),Math.round(g.e[2]*k),Math.round(g.e[3]*k)];
+    return g;
+  }
+  function fxCenter(f){if(Array.isArray(f.poly))return [f.poly.reduce((s,p)=>s+p[0],0)/f.poly.length,f.poly.reduce((s,p)=>s+p[1],0)/f.poly.length];
+    if(Array.isArray(f.r)&&f.r.length===4)return [(f.r[0]+f.r[2])/2,(f.r[1]+f.r[3])/2];if(f.t==='anim')return [f.x+f.w/2,f.y+f.h/2];return [f.x,f.y]}
+  const refOf=o=>({x:o.x,y:o.y,w:o.w,h:o.h,rotation:o.rotation,flipX:o.flipX,flipY:o.flipY});
+  // 找包住某一點的家具（最上層、像素不透明優先）
+  function objectAt(room,p,assetOf,{opaque=true}={}){
+    const L=(room.layers||[]).filter(o=>!o.hidden);
+    for(const o of [...L].reverse()){const a=assetOf(o.asset);if(!a)continue;const q=local(o,p),[l,t,r,b]=cropBox(o);if(q[0]<l||q[0]>r||q[1]<t||q[1]>b)continue;
+      if(!opaque)return o;const u=q[0]/o.w+.5,v=q[1]/o.h+.5,[sx,sy,sw,sh]=a.rect,X=Math.floor(sx+u*sw),Y=Math.floor(sy+v*sh);if((a.pixels?.[(Y*a.pixelWidth+X)*4+3]||0)>40)return o}
+    return null;
+  }
+  function autoBind(base,room,assetOf){
+    const binds={hot:{},fx:{}};
+    for(const h of base.hot||[]){const o=objectAt(room,[h.x,h.y],assetOf)||objectAt(room,[h.x,h.y],assetOf,{opaque:false});if(o)binds.hot[h.id]={obj:o.id,ref:refOf(o)}}
+    (base.fx||[]).forEach((f,i)=>{const c=fxCenter(f),o=objectAt(room,c,assetOf)||objectAt(room,c,assetOf,{opaque:false});if(o)binds.fx[i]={obj:o.id,ref:refOf(o)}});
+    return binds;
+  }
+
+  /* ---------- 把場景烤成遊戲用的房間資料 ---------- */
+  function bakeRoom(id,base,room,assetOf){
+    const r=clone(base),objs=new Map((room.layers||[]).map(o=>[o.id,o]));
+    if(room.quad)r.quad=clone(room.quad);
+    r.mask=encode(roomMask(base,room,assetOf));
+    const b=room.binds||{};
+    for(const h of r.hot){const bd=b.hot?.[h.id],o=bd&&objs.get(bd.obj);if(o&&!o.hidden){[h.x,h.y]=bindPoint(bd.ref,o,[h.x,h.y]);[h.ax,h.ay]=bindPoint(bd.ref,o,[h.ax,h.ay])}}
+    r.fx=(r.fx||[]).map((f,i)=>{const bd=b.fx?.[i],o=bd&&objs.get(bd.obj);if(bd&&(!o||o.hidden))return null;return o?moveFx(f,bd.ref,o):f}).filter(Boolean);
+    r.occ=[];for(const o of room.layers||[]){const a=assetOf(o.asset);if(a)r.occ.push(...occluders(o,a))}
+    for(const a of room.add||[])r.occ.push(clone(a));
+    // 手動位置（門、中心、未綁定的互動點、NPC、寵物）
+    const p=room.points;
+    if(p){if(p.center)r.center=p.center.slice();
+      for(const [d,v] of Object.entries(p.doors||{}))if(r.doors[d])Object.assign(r.doors[d],v);
+      for(const [hid,v] of Object.entries(p.hot||{})){const h=r.hot.find(x=>x.id===hid);if(h)Object.assign(h,v)}
+      for(const [nid,v] of Object.entries(p.npc||{})){const n=r.npc.find(x=>x.id===nid);if(n)Object.assign(n,v)}
+      for(const [nid,v] of Object.entries(p.pets||{})){const n=r.pets.find(x=>x.name===nid);if(n)Object.assign(n,v)}}
+    for(const o of r.occ){delete o.obj}
+    return r;
+  }
+
+  /* ---------- 圖片：底圖、家具、時段打光、局部光源 ---------- */
+  function drawObject(g,o,a,img){if(o.hidden||(o.opacity??1)<=0||!a)return;const [sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
+    g.save();g.globalAlpha=o.opacity??1;g.translate(o.x,o.y);g.rotate(o.rotation*Math.PI/180);g.scale(o.flipX?-1:1,o.flipY?-1:1);
+    g.drawImage(img||a.image,sx+l*sw,sy+t*sh,(r-l)*sw,(b-t)*sh,(l-.5)*o.w,(t-.5)*o.h,(r-l)*o.w,(b-t)*o.h);g.restore()}
+  function drawBase(g,bg,tf){if(!bg)return;if(tf)g.drawImage(bg,tf.x,tf.y,tf.w,tf.h);else g.drawImage(bg,0,0,W,H)}
+  // 盒狀模糊三次 ≈ 高斯（在 1/4 解析度上算，σ≈14px）
+  function blurSmall(src,w,h,ch=3,radius=2){let a=Float32Array.from(src);const tmp=new Float32Array(a.length);
+    for(let pass=0;pass<3;pass++){for(let j=0;j<h;j++)for(let c=0;c<ch;c++){let s=0;for(let i=-radius;i<=radius;i++)s+=a[(j*w+clamp(i,0,w-1))*ch+c];for(let i=0;i<w;i++){tmp[(j*w+i)*ch+c]=s/(2*radius+1);s+=a[(j*w+clamp(i+radius+1,0,w-1))*ch+c]-a[(j*w+clamp(i-radius,0,w-1))*ch+c]}}
+      for(let i=0;i<w;i++)for(let c=0;c<ch;c++){let s=0;for(let j=-radius;j<=radius;j++)s+=tmp[(clamp(j,0,h-1)*w+i)*ch+c];for(let j=0;j<h;j++){a[(j*w+i)*ch+c]=s/(2*radius+1);s+=tmp[(clamp(j+radius+1,0,h-1)*w+i)*ch+c]-tmp[(clamp(j-radius,0,h-1)*w+i)*ch+c]}}}
+    return a}
+  function smallRGB(env,img,tf){const c=env.canvas(W/4,H/4),g=c.getContext('2d');g.scale(.25,.25);drawBase(g,img,tf);const d=g.getImageData(0,0,W/4,H/4).data,o=new Float32Array(W/4*H/4*3);for(let k=0,q=0;k<d.length;k+=4,q+=3){o[q]=d[k];o[q+1]=d[k+1];o[q+2]=d[k+2]}return o}
+  // 只有白天底圖時：用原本白天→該時段的色調對應表（每個色版的直方圖對應）
+  function lutFrom(D,T){const lut=[];for(let c=0;c<3;c++){const hd=new Float64Array(256),ht=new Float64Array(256);let n=0;for(let k=0;k<D.length;k+=4){if(D[k+3]<128)continue;hd[D[k+c]]++;ht[T[k+c]]++;n++}
+      for(let i=1;i<256;i++){hd[i]+=hd[i-1];ht[i]+=ht[i-1]}const l=new Uint8Array(256);let j=0;for(let i=0;i<256;i++){while(j<255&&ht[j]<hd[i])j++;l[i]=j}lut.push(l)}return lut}
+  function applyLut(d,lut){for(let k=0;k<d.length;k+=4){d[k]=lut[0][d[k]];d[k+1]=lut[1][d[k+1]];d[k+2]=lut[2][d[k+2]]}}
+  /* 組出某時段的房間圖。
+     base：{day 圖, periods:[null,圖,圖,圖], tint:true 表示其他時段只調色}；layers 用 assetOf 取素材。
+     回傳畫布。 */
+  function compose(env,{day,dayTf,periodImg,periodTf,lut,tintOnly},layers,assetOf,lights,period){
+    const c=env.canvas(W,H),g=c.getContext('2d');drawBase(g,day,dayTf);
+    if(!period){for(const o of layers)drawObject(g,o,assetOf(o.asset));drawLights(g,lights,0);return c}
+    // 家具層（透明背景）
+    const fc=env.canvas(W,H),fg=fc.getContext('2d');for(const o of layers)drawObject(fg,o,assetOf(o.asset));
+    const F=fg.getImageData(0,0,W,H),B=g.getImageData(0,0,W,H);
+    // 時段底圖
+    const tc=env.canvas(W,H),tg=tc.getContext('2d');
+    if(periodImg&&!tintOnly)drawBase(tg,periodImg,periodTf);else{drawBase(tg,day,dayTf)}
+    const T=tg.getImageData(0,0,W,H);if((!periodImg||tintOnly)&&lut)applyLut(T.data,lut);
+    // 逐點打光：家具顏色 × 模糊(時段)/模糊(白天)
+    const tq=env.canvas(W,H);tq.getContext('2d').putImageData(T,0,0);
+    const ds=blurSmall(smallRGB(env,day,dayTf),W/4,H/4),ts=blurSmall(smallRGB(env,tq,null),W/4,H/4);
+    const out=g.createImageData(W,H),O=out.data,Fd=F.data,Td=T.data,Bd=B.data;
+    for(let y=0;y<H;y++){const sy=Math.min(H/4-1,y>>2);for(let x=0;x<W;x++){const k=(y*W+x)*4,sx=Math.min(W/4-1,x>>2),q=(sy*W/4+sx)*3,a=Fd[k+3]/255;
+      for(let c=0;c<3;c++){const r=clamp((ts[q+c]+4)/(ds[q+c]+4),0,2.5);O[k+c]=Fd[k+c]*r*a+Td[k+c]*(1-a)}
+      O[k+3]=Math.max(Bd[k+3],Fd[k+3])}}
+    g.putImageData(out,0,0);drawLights(g,lights,period);return c;
+  }
+  function drawLights(g,lights,period){for(const l of lights||[]){const s=(l.periods||[0,.55,1,.8])[period]??0;if(!s||!l.r)continue;const k=(l.strength??.7)*s,rgb=hex(l.color||'#ffd68c');
+      const grd=g.createRadialGradient(l.x,l.y,0,l.x,l.y,l.r);grd.addColorStop(0,`rgba(${rgb},${.55*k})`);grd.addColorStop(.45,`rgba(${rgb},${.22*k})`);grd.addColorStop(1,`rgba(${rgb},0)`);
+      g.save();g.globalCompositeOperation='lighter';g.fillStyle=grd;g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*(l.flat??.55),0,0,Math.PI*2);g.fill();g.restore()}}
+  function hex(h){const m=/^#?([0-9a-f]{6})$/i.exec(h||'');const n=m?parseInt(m[1],16):0xffd68c;return [(n>>16)&255,(n>>8)&255,n&255].join(',')}
+
+  /* ---------- 綠幕去背、去掉房間外的底色 ---------- */
+  function isGreenScreen(d,w,h){let g=0,n=0;const chk=k=>{n++;const r=d[k],G=d[k+1],b=d[k+2];if(G>150&&G-Math.max(r,b)>80)g++};
+    for(let i=0;i<w;i+=4){chk(i*4);chk(((h-1)*w+i)*4)}for(let j=0;j<h;j+=4){chk(j*w*4);chk((j*w+w-1)*4)}return g/n>.5}
+  function chromaKey(d){for(let k=0;k<d.length;k+=4){const r=d[k],g=d[k+1],b=d[k+2],m=Math.max(r,b),e=g-m;
+      if(e>30){const a=clamp(1-(e-30)/70,0,1);d[k+3]=Math.round(d[k+3]*a);d[k+1]=Math.min(g,m+10)}else if(e>0)d[k+1]=Math.min(g,m+e*.5)}}
+  function trimBox(d,w,h,th=10){let x0=w,y0=h,x1=-1,y1=-1;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>th){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}return x1<0?null:[x0,y0,x1-x0+1,y1-y0+1]}
+  function knockOutside(d,w,h){
+    // 與四角同色、從邊緣連過來的區域改成透明（房間圖接在一起時才不會有方框）
+    const px=k=>[d[k],d[k+1],d[k+2]],cs=[0,(w-1)*4,(h-1)*w*4,((h-1)*w+w-1)*4].map(px),bg=[0,1,2].map(c=>median(cs.map(p=>p[c])));
+    const seen=new Uint8Array(w*h),st=[];const ok=q=>Math.max(Math.abs(d[q*4]-bg[0]),Math.abs(d[q*4+1]-bg[1]),Math.abs(d[q*4+2]-bg[2]))<16;
+    for(let i=0;i<w;i++)st.push(i,(h-1)*w+i);for(let j=0;j<h;j++)st.push(j*w,j*w+w-1);
+    while(st.length){const q=st.pop();if(seen[q]||!ok(q))continue;seen[q]=1;d[q*4+3]=0;const i=q%w,j=(q-i)/w;if(i>0)st.push(q-1);if(i<w-1)st.push(q+1);if(j>0)st.push(q-w);if(j<h-1)st.push(q+w)}
+    return bg;
+  }
+
+  return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,
+    decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
+    isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=MuseumSceneCore;
