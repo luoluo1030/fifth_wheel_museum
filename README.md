@@ -95,3 +95,15 @@ TEST_EDITOR_POINTS=1 node tools/museum2/tests/runtime.test.cjs
 移除新版房間的全畫面色調濾鏡，保留原版時段背景、窗光與局部照明風格。新配置家具與自訂展品依各時段底圖逐點打光，大廳沿用原版以日間格局及時段色彩對應的方式。白天圖片、碰撞、遮擋、互動及時段切換時間均未修改。原始高解析素材未公開。
 
 `node tools/museum2/tests/lighting.test.cjs` 驗證圖集時段擷取與舊空房相容性。
+
+
+## 物件配置工作室（Object Editor）
+
+開啟 GitHub Pages 的 **[物件配置工作室](https://luoluo1030.github.io/fifth_wheel_museum/object-editor/)**，或下載專案後開啟 `object-editor/index.html`。
+
+- 17 間日間底圖、277 個原始配置物件，依原先 compose/spec.py 和 matches.json 還原。素材經遊戲尺寸縮放、裁切、透明 WebP 圖集封裝，未上傳原始高解析素材。創作工坊已改名的畫架套組使用相同原始圖案對應。
+- 可點擊／拖曳物件及素材，使用控制點縮放與旋轉；具水平與垂直鏡像、自由角度、複製、非破壞式裁切、精確位置、透明度、圖層前後順序、鎖定、隱藏、格線吸附、原圖比較與跨房複製。
+- 支援 PNG/JPEG/WebP 自訂素材、背景替換、復原／重做、草稿儲存、配置 JSON 匯入/匯出，以及當前房間透明 PNG 成品。
+- 布置工作區獨立於遊戲與碰撞編輯器；匯出圖不包含角色、動畫、光效或 UI。移動物件後須重新校正碰撞、深度、門口、展品互動位置及其他日夜美術，不能直接把配置 JSON 當成 scene_overrides.json 套用。
+- 重建原始圖集（需要原始素材資料夾及 Pillow、numpy、scipy）：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。執行 `node tools/museum2/tests/object_editor.test.cjs` 驗證配置模型。
+

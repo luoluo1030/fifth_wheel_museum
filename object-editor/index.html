@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>伍輪博物館｜物件配置工作室</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="header">
+  <div class="brand"><span class="brand-icon">✦</span><div><h1>物件配置工作室</h1><small>伍輪奇物博物館</small></div></div>
+  <div class="room-select"><button id="prevRoom" aria-label="上一個房間" title="上一個房間">‹</button><select id="room" aria-label="編輯房間"></select><button id="nextRoom" aria-label="下一個房間" title="下一個房間">›</button></div>
+  <div class="header-actions"><span id="saveState" class="save-state">正在載入</span><button id="undo" class="icon-button" title="復原 Ctrl+Z" aria-label="復原">↶</button><button id="redo" class="icon-button" title="重做 Ctrl+Shift+Z" aria-label="重做">↷</button><details class="menu"><summary>更多 ▾</summary><div class="menu-panel"><button id="importProject">匯入配置 JSON</button><button id="exportProject">匯出配置 JSON</button><button id="resetRoom" class="danger">還原目前房間</button><a href="../editor/">碰撞／圖層編輯器</a><a href="../">回到博物館</a></div></details><button class="primary" id="exportPng">匯出場景 PNG</button></div>
+</header>
+<main class="work">
+<aside class="library side">
+  <div class="side-heading"><h2>素材庫</h2><button id="addImage" class="primary compact">＋ 匯入圖片</button></div>
+  <div class="library-search"><select id="assetRoom" aria-label="素材來源"></select><input id="assetSearch" type="search" placeholder="搜尋素材" aria-label="搜尋素材"></div>
+  <div class="asset-count" id="assetCount"></div><div id="assets" class="assets" aria-label="可加入場景的素材"></div>
+  <div class="library-foot"><button id="replaceBackground">替換背景</button><button id="restoreBackground">恢復背景</button></div>
+</aside>
+<section class="center">
+  <div class="toolbar"><div class="tool-group"><button id="toolSelect" class="active" title="拖曳移動、角點縮放">↖ 選取</button><button id="toolCrop" title="非破壞式裁切">▣ 裁切</button></div><span class="sep"></span><div class="tool-group"><button id="flipH" title="水平鏡像">↔ 水平</button><button id="flipV" title="垂直鏡像">↕ 垂直</button><button id="rotateL" title="向左旋轉 90°" aria-label="向左旋轉">↶</button><button id="rotateR" title="向右旋轉 90°" aria-label="向右旋轉">↷</button><button id="duplicate" title="複製 Ctrl+D">＋ 複製</button><button id="delete" class="danger" title="刪除 Delete">刪除</button></div><div class="spacer"></div><details class="menu"><summary>顯示 ▾</summary><div class="menu-panel"><label><input id="showGrid" type="checkbox"> 格線</label><label><input id="snap" type="checkbox"> 吸附到格線（20px）</label><label><input id="showOriginal" type="checkbox"> 比較正式房間原圖</label><label><input id="showHandles" type="checkbox" checked> 選取控制點</label></div></details></div>
+  <div class="guidance"><span id="modeHint">點選物件並拖曳移動 · 圓角控制點縮放 · 上方控制點旋轉</span><span class="hint-key">空白鍵＋拖曳平移</span></div>
+  <div class="stage" id="stage"><div id="viewport" class="viewport"><canvas id="canvas" width="1500" height="1000" aria-label="房間物件編輯畫布"></canvas></div><div id="toast" class="toast" role="status" hidden></div><div class="zoom"><button id="zoomOut" aria-label="縮小">−</button><span id="zoomValue">100%</span><button id="zoomIn" aria-label="放大">＋</button><button id="zoomFit">適合畫面</button></div></div>
+  <footer class="canvas-status"><span id="sceneStatus">正在載入場景…</span><span id="position">X —　Y —</span><span>1500 × 1000 px</span></footer>
+</section>
+<aside class="right side">
+  <div class="side-heading"><h2>圖層</h2><span id="layerCount" class="muted"></span></div>
+  <div class="layer-order"><button id="toFront" title="最上層">置頂</button><button id="layerUp" title="上移一層">↑</button><button id="layerDown" title="下移一層">↓</button><button id="toBack" title="最下層">置底</button></div>
+  <div id="layers" class="layers"></div><div class="props-heading"><h2>物件屬性</h2><button id="copyOther" class="compact" title="複製到另一間房">跨房複製</button></div>
+  <section id="emptyProps" class="empty-props"><div class="empty-icon">↖</div><strong>選取場景上的物件</strong><p>點擊家具或圖層清單，即可調整位置、縮放、旋轉及其他屬性。</p></section>
+  <section id="props" class="props" hidden>
+    <label class="field">物件名稱<input id="name" maxlength="150"></label>
+    <h3>位置</h3><div class="grid2"><label class="field">X<input id="x" type="number" step="1"></label><label class="field">Y<input id="y" type="number" step="1"></label></div>
+    <div class="inline-title"><h3>尺寸</h3><label><input id="lockAspect" type="checkbox" checked> 等比例</label></div><div class="grid2"><label class="field">寬<input id="width" type="number" min="4" max="4500"></label><label class="field">高<input id="height" type="number" min="4" max="4500"></label></div>
+    <div class="grid2"><label class="field">旋轉角度 °<input id="rotation" type="number" step="1"></label><label class="field">不透明度 %<input id="opacity" type="number" min="0" max="100"></label></div>
+    <div class="grid2"><button id="mirrorX">水平鏡像</button><button id="mirrorY">垂直鏡像</button></div>
+    <div class="grid2"><button id="resetTransform">重設變形</button><button id="cropProps">裁切圖片</button></div>
+    <div class="grid2"><button id="toggleLock">鎖定</button><button id="toggleVisible">隱藏</button></div>
+  </section>
+  <div class="side-note"><div class="dot"></div><span>此為獨立設計工作區。配置不會立即寫入正式遊戲，碰撞及互動點需另行校正。</span></div>
+</aside>
+</main>
+<input id="imageFile" type="file" accept="image/png,image/webp,image/jpeg" multiple hidden><input id="bgFile" type="file" accept="image/png,image/webp,image/jpeg" hidden><input id="projectFile" type="file" accept=".json,application/json" hidden>
+<dialog id="cropDialog"><div class="dialog-head"><div><h2>裁切物件</h2><p>拖曳邊角調整保留範圍，拖曳框內可移動裁切框。</p></div><button id="closeCrop" aria-label="關閉">×</button></div><div id="cropStage" class="crop-stage"><canvas id="cropCanvas" aria-label="裁切預覽"></canvas></div><div class="crop-fields"><label>左 %<input id="cropL" type="number" min="0" max="99"></label><label>上 %<input id="cropT" type="number" min="0" max="99"></label><label>右 %<input id="cropR" type="number" min="1" max="100"></label><label>下 %<input id="cropB" type="number" min="1" max="100"></label></div><div class="dialog-actions"><button id="resetCrop">還原全部</button><span class="spacer"></span><button id="cancelCrop">取消</button><button id="applyCrop" class="primary">套用裁切</button></div></dialog>
+<dialog id="copyDialog"><div class="dialog-head"><h2>複製物件到其他房間</h2><button id="closeCopy" aria-label="關閉">×</button></div><label class="field">目標房間<select id="copyRoom"></select></label><div class="dialog-actions"><button id="cancelCopy">取消</button><button id="applyCopy" class="primary">複製至房間</button></div></dialog>
+<script src="manifest.js"></script><script src="model.js"></script><script src="app.js"></script>
+</body></html>
