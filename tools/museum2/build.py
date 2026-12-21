@@ -27,13 +27,15 @@ def js_json(value):
 dump = js_json
 rooms = json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))
 spr = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
+actors_path = os.path.join(HERE, 'actors.json')
+actors = json.load(open(actors_path, encoding='utf-8')) if os.path.exists(actors_path) else {}
 overrides = json.load(open(os.path.join(HERE, 'scene_overrides.json'), encoding='utf-8'))
 nav = open(os.path.join(HERE, 'navigation.js'), encoding='utf-8').read()
 depth = open(os.path.join(HERE, 'depth.js'), encoding='utf-8').read()
 audio = open(os.path.join(HERE, 'audio.js'), encoding='utf-8').read()
 scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
 doodle = source('doodle.js')
-values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr)}
+values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))

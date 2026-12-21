@@ -48,6 +48,26 @@ async function main(){
     fs.writeFileSync(path.join(ROOT,'img/rooms/scene-'+rid+'-periods.webp'),atlas.toBuffer('image/webp',80));
     console.log(rid,'ok');
   }
+  // 人物：名冊、時間表；自訂角色的圖輸出到 img/spr/u_<角色>_<n>.webp
+  const actors=C.clone(scene.actors||C.defaultActors(base));
+  for(const [id,a] of Object.entries(actors)){
+    if(a.sprites&&Object.values(a.sprites).some(Boolean)){
+      const order=a.pet?['idle','walk','sleep']:['down','left','right','up'],H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,'');
+      const src=k=>a.sprites[k]&&assetOf(a.sprites[k]);
+      const sizes=[];
+      for(const [i,k] of order.entries()){
+        // 缺的方向：左右互相鏡像，其他用第一張
+        let im=src(k),flip=false;if(!im&&k==='left'&&src('right')){im=src('right');flip=true}if(!im&&k==='right'&&src('left')){im=src('left');flip=true}
+        if(!im)im=src(order.find(x=>src(x)));
+        const w=Math.max(1,Math.round(im.width*H/im.height)),c=N.createCanvas(w,H),g=c.getContext('2d');
+        if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im.image,0,0,w,H);
+        fs.writeFileSync(path.join(ROOT,'img/spr',name+'_'+i+'.webp'),c.toBuffer('image/webp',90));sizes.push([w,H]);
+      }
+      a.spr=name;a.sizes=sizes;
+    }
+    delete a.sprites;
+  }
+  fs.writeFileSync(path.join(HERE,'actors.json'),JSON.stringify(actors));
   // 文字分頁改過的房間名稱、展品名稱
   for(const [rid,r] of Object.entries(rooms))if(base[rid])TX.roomTexts(r,base[rid],scene.texts);
   fs.writeFileSync(path.join(HERE,'rooms.json'),JSON.stringify(rooms));

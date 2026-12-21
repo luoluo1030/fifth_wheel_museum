@@ -258,6 +258,26 @@ const MuseumSceneCore=(()=>{
     return r;
   }
 
+  /* ---------- 人物：名冊與時間表 ----------
+     actors[id] = {name, pet, builtin, spr, sprites{down,left,right,up}|{idle,walk,sleep}（上傳圖 id）, scale, speed, talk, shy, twitch, lines,
+                   slots:[{days:'all'|'weekday'|'weekend', from, to（小時，可跨午夜）, room, mode:'stand'|'wander'|'route', x, y, dir, area, route:[[x,y,停秒]], loop:'loop'|'pingpong'}]} */
+  const PEOPLE={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'參觀者',guest2:'參觀者',guest3:'參觀者'};
+  function defaultActors(base){const out={};
+    for(const [rid,r] of Object.entries(base)){
+      for(const n of r.npc||[])out[n.id]={name:PEOPLE[n.id]||n.id,builtin:true,spr:'c_'+n.id,scale:1,speed:70,talk:true,
+        slots:[{days:'all',from:0,to:24,room:rid,mode:n.id==='luoluo'||n.id==='noreen'?'stand':'wander',x:n.x,y:n.y,dir:n.dir||'down'}]};
+      for(const p of r.pets||[])out['pet_'+p.spr.replace(/^p_/,'')]={name:p.name,pet:true,spr:p.spr,scale:1,speed:65,talk:true,shy:p.name==='豆包',
+        slots:[{days:'all',from:0,to:24,room:rid,mode:'wander',x:p.x,y:p.y,dir:'down'}]};
+    }
+    return out}
+  const slotDay=(s,weekend)=>!s.days||s.days==='all'||s.days===(weekend?'weekend':'weekday');
+  const inHours=(s,h)=>s.from<=s.to?h>=s.from&&h<s.to:h>=s.from||h<s.to;
+  function slotAt(actor,h,weekend){return (actor.slots||[]).find(s=>slotDay(s,weekend)&&inHours(s,h))||null}
+  function slotPos(s){if(s.mode==='route'&&s.route?.length)return s.route[0].slice(0,2);
+    if(s.mode==='wander'&&s.area?.length>2)return [s.area.reduce((t,p)=>t+p[0],0)/s.area.length,s.area.reduce((t,p)=>t+p[1],0)/s.area.length];return [s.x,s.y]}
+  // 同一種日子裡時段重疊（以半小時檢查）
+  function slotOverlaps(actor){const out=[];for(const wk of [false,true])for(let h=0;h<24;h+=.5){const ss=(actor.slots||[]).filter(s=>slotDay(s,wk)&&inHours(s,h));if(ss.length>1)out.push([wk,h,ss])}return out}
+
   /* ---------- 圖片：底圖、家具、時段打光、局部光源 ---------- */
   function drawObject(g,o,a,img){if(o.hidden||(o.opacity??1)<=0||!a)return;const [sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
     g.save();g.globalAlpha=o.opacity??1;g.translate(o.x,o.y);g.rotate(o.rotation*Math.PI/180);g.scale(o.flipX?-1:1,o.flipY?-1:1);
@@ -316,6 +336,7 @@ const MuseumSceneCore=(()=>{
   }
 
   return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,
+    defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
 })();
