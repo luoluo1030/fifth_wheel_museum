@@ -4,14 +4,20 @@
 房間圖與角色圖在 img/rooms、img/spr（由 prep.py 從 Canva 原圖產生），
 房間資料在 tools/museum2/rooms.json、sprites.json。
 用法：python3 tools/museum2/build.py"""
-import json, os, re
+import json, os, re, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
 def const(name):
     i = cls.index('const %s=' % name); j = cls.index('\n', i)
     return json.loads(cls[i + len(name) + 7:j].rstrip(';'))
 DATA, ASSETS = const('DATA'), const('ASSETS')
-tpl = open(os.path.join(HERE, 'museum2.html'), encoding='utf-8').read()
+def source(name):
+    # 文字分頁改過的文字（scene.json 的 texts）在這裡套進遊戲原始碼
+    texts = json.load(open(os.path.join(HERE, 'scene.json'), encoding='utf-8')).get('texts') if os.path.exists(os.path.join(HERE, 'scene.json')) else None
+    if not texts:
+        return open(os.path.join(HERE, name), encoding='utf-8').read()
+    return subprocess.run(['node', os.path.join(HERE, 'text_apply.cjs'), name], check=True, capture_output=True).stdout.decode('utf-8')
+tpl = source('museum2.html')
 used = set(re.findall(r"'((?:ui|fx)_[A-Za-z0-9_]+)'", tpl)) | {'ui_dialog_9s', 'ui_nameplate_9s', 'ui_next_arrow', 'ui_face_frame', 'fx_notes'}
 used |= {k for k in ASSETS if k.startswith('ui_achv_')}
 A = {k: v for k, v in ASSETS.items() if k in used}
@@ -26,7 +32,7 @@ nav = open(os.path.join(HERE, 'navigation.js'), encoding='utf-8').read()
 depth = open(os.path.join(HERE, 'depth.js'), encoding='utf-8').read()
 audio = open(os.path.join(HERE, 'audio.js'), encoding='utf-8').read()
 scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
-doodle = open(os.path.join(HERE, 'doodle.js'), encoding='utf-8').read()
+doodle = source('doodle.js')
 values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)

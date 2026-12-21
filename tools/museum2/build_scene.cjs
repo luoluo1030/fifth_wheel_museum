@@ -6,7 +6,7 @@
    之後執行 python3 tools/museum2/build.py 產生 index.html。
    用法：node tools/museum2/build_scene.cjs [--rooms lobby,pets] [--no-images] */
 const fs=require('fs'),path=require('path');
-const C=require('./scene_core.js'),N=require('./scene_node.cjs');
+const C=require('./scene_core.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js');
 const HERE=__dirname,ROOT=N.ROOT;
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
 async function main(){
@@ -48,6 +48,8 @@ async function main(){
     fs.writeFileSync(path.join(ROOT,'img/rooms/scene-'+rid+'-periods.webp'),atlas.toBuffer('image/webp',80));
     console.log(rid,'ok');
   }
+  // 文字分頁改過的房間名稱、展品名稱
+  for(const [rid,r] of Object.entries(rooms))if(base[rid])TX.roomTexts(r,base[rid],scene.texts);
   fs.writeFileSync(path.join(HERE,'rooms.json'),JSON.stringify(rooms));
   // 已經烤進 rooms.json，遊戲不需要再套一次覆寫
   fs.writeFileSync(path.join(HERE,'scene_overrides.json'),'{}\n');

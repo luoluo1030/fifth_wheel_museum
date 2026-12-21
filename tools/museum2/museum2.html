@@ -268,8 +268,8 @@ const DATA=%%DATA%%;
 const ASSETS=%%ASSETS%%;
 const ROOMS=%%ROOMS%%;
 /* 場景編輯器的手機預覽／試玩：?scenePreview=1 時讀取編輯器（同網域的上層頁面）給的草稿房間，不寫入正式進度 */
-const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search);if(!q.has('scenePreview'))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
-  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')}}catch(e){return null}})();
+const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search),fe=window.frameElement&&window.frameElement.dataset;if(!q.has('scenePreview')&&!(fe&&fe.scenePreview))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
+  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room)}}catch(e){return null}})();
 /* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
 const taipeiHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date())%24;
 const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=19?2:3};

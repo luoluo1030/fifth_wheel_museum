@@ -29,6 +29,7 @@
   <button data-tab="collision">🚧 碰撞</button>
   <button data-tab="depth">🗂 前後圖層</button>
   <button data-tab="positions">📍 門與位置</button>
+  <button data-tab="texts">📝 文字</button>
   <button data-tab="preview">▶ 試走</button>
 </nav>
 <main class="work">
@@ -36,7 +37,7 @@
   <section class="center">
     <div class="toolbar" id="toolbar"></div>
     <div class="guidance"><strong id="opTitle"></strong><span id="hint"></span><span class="grow"></span><span id="drawActions"></span></div>
-    <div class="stage" id="stage"><div class="viewport" id="viewport"><canvas id="cv" width="1500" height="1000" aria-label="房間場景"></canvas></div>
+    <div class="stage" id="stage"><div class="viewport" id="viewport"><canvas id="cv" width="1500" height="1000" aria-label="房間場景"></canvas></div><div class="text-pane" id="textPane" hidden></div>
       <div class="zoom"><button id="zoomOut" aria-label="縮小">−</button><span id="zoomVal">100%</span><button id="zoomIn" aria-label="放大">＋</button><button id="zoomFit">適合</button></div>
       <div id="toast" class="toast" role="status" hidden></div><div id="busy" class="busy" hidden>計算打光中…</div></div>
     <footer class="status"><span id="legend" class="legend"></span><span id="roomStat"></span><span id="coord">X — Y —</span></footer>
@@ -64,6 +65,7 @@
 <script src="../tools/museum2/navigation.js"></script>
 <script src="../tools/museum2/depth.js"></script>
 <script src="../tools/museum2/scene_core.js"></script>
+<script src="../tools/museum2/text_core.js"></script>
 <script src="assets/packs/manifest.js"></script>
 <script src="editor.js"></script>
 </body></html>
