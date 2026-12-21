@@ -79,3 +79,4 @@ button.tiny{font-size:11px;padding:2px 6px;min-height:22px}
 .list .item small{display:block;color:var(--sub);font-size:11px}
 .spr-slot button.tiny{writing-mode:horizontal-tb;white-space:nowrap;width:100%}.spr-slot small{white-space:nowrap}
 .field>textarea{display:block;width:100%;margin-top:3px;box-sizing:border-box}
+.list .item>span{flex-shrink:0}.list .item>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}

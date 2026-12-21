@@ -32,10 +32,10 @@ function section(title,...kids){const s=el('section',null,'panel'),h=el('div',nu
 function room(){return project.rooms[rid]??={layers:[],binds:{hot:{},fx:{}},collision:{},add:[],points:{},lights:[]}}
 function base(){return BASE[rid]}
 function editable(){return !room().legacy}
-function snap(){return JSON.stringify({r:project.rooms,t:project.texts||{},a:project.actors})}
-function restore(x){const v=JSON.parse(x);project.rooms=v.r;project.texts=v.t||{};if(v.a)project.actors=v.a}
+function snap(){return JSON.stringify({r:project.rooms,t:project.texts||{},a:project.actors,m:project.music})}
+function restore(x){const v=JSON.parse(x);project.rooms=v.r;project.texts=v.t||{};if(v.a)project.actors=v.a;if(v.m)project.music=v.m}
 function mutate(fn,{soft=false}={}){const before=snap();fn();if(before===snap())return refresh();history.push(before);if(history.length>60)history.shift();future=[];changed(soft)}
-function changed(soft){scheduleSave();invalidate(soft);if(tab==='base')prepareDay();refresh()}
+function changed(soft){syncMusic();scheduleSave();invalidate(soft);if(tab==='base')prepareDay();refresh()}
 function stepHistory(from,to){if(!from.length)return;to.push(snap());restore(from.pop());sel=null;draft=[];drag=null;changed();say('已'+(from===history?'復原':'重做'))}
 function idb(){return new Promise(res=>{try{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('versions',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function dbOp(store,mode,fn){return new Promise((res,rej)=>{if(!db)return rej(Error('瀏覽器不能儲存草稿'));const tx=db.transaction(store,mode),s=tx.objectStore(store),r=fn(s);tx.oncomplete=()=>res(r?.result);tx.onerror=()=>rej(tx.error)})}
@@ -201,13 +201,14 @@ const TABS={
   depth:{title:'前後圖層',hint:'金色是家具輪廓，人物腳底在青色接地線後面時會被家具擋住。點家具可以改遮擋方式或重畫接地線。',legend:[['#f4bd6d','家具輪廓'],['#77d5f0','接地線'],['#c396ff','永遠在前面']]},
   positions:{title:'門與位置',hint:'拖曳圓點調整門口、進房落點、展品、站位、出生點與特效位置。綁在家具上的互動點會跟著家具走。',legend:[['#77d5f0','門'],['#fff2cb','展品'],['#ffd27a','站位'],['#9ae6b4','特效'],['#c396ff','中心']]},
   actors:{title:'人物',hint:'左邊選角色，右邊排時間表（台北時間）。上方拖時間看幾點每間房有誰。選到的時段在這間房時，可以直接在畫面上拖站位、畫閒晃範圍或點出路線。',legend:[['#ff9ecb','站位'],['#9ae6b4','閒晃範圍'],['#77d5f0','路線']]},
+  music:{title:'音樂',hint:'左邊選房間或曲子。每間房可以指定一首歌，也能讓傍晚、晚上、凌晨換別首；內建的合成曲可以調速度、調性、樂器音量，或複製成新歌；也可以上傳 mp3／m4a／ogg 循環播放。按「▶ 試聽」聽目前時段。',legend:[]},
   texts:{title:'文字',hint:'遊戲裡所有的文字：房間和展品名稱、對話、角色台詞、按鈕與提示。改完右邊會預覽對話框。⟨1⟩ 這類記號是程式會自動填入的內容，請保留。',legend:[]},
   preview:{title:'試走',hint:'點地板讓人物走過去，或用 WASD／方向鍵。想看真正的遊戲畫面，按上方「📱 手機預覽」。',legend:[]}
 };
-function setTab(t){if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors)[0],slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
+function setTab(t){if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors)[0],slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
 function setTool(t){tool=t;draft=[];drag=null;refresh()}
 function toolbar(){
-  const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
+  const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
   const sep=()=>el('span',null,'sep');
   if(tab==='objects'){tb.append(T('select','↖ 選取'),sep(),btn('↔ 水平鏡像',()=>editObj(o=>o.flipX=!o.flipX)),btn('↕ 垂直鏡像',()=>editObj(o=>o.flipY=!o.flipY)),btn('↶ 轉 90°',()=>editObj(o=>o.rotation=(o.rotation+270)%360)),btn('▣ 裁切',openCrop),btn('＋ 複製',duplicate),btn('刪除',removeObj,'small danger'),sep(),btn('套用其他房間配置…',applyRoomDialog))}
   if(tab==='base'){tb.append(btn(editQuad?'✓ 調整地板四個角中':'調整地板四個角',()=>{editQuad=!editQuad;refresh()},'small'+(editQuad?' active':'')),lbl('顯示地板範圍',showFloor,v=>{showFloor=v;requestDraw()}),lbl('疊上原本底圖',showOnion,v=>{showOnion=v;loadOnion()}),(()=>{const i=el('input');i.type='range';i.min=.1;i.max=.9;i.step=.05;i.value=onionAlpha;i.style.width='110px';i.oninput=()=>{onionAlpha=+i.value;requestDraw()};return i})())}
@@ -225,6 +226,7 @@ function guidance(){
   $('hint').textContent=['solid','walk','occ','front','colPoly'].includes(tool)?(drawStyle==='rect'&&tool!=='colPoly'?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著家具貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
   const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
   const lg=$('legend');lg.replaceChildren();for(const [c,t] of info.legend){const s=el('span'),d=el('i',null,'sw');d.style.background=c;s.append(d,document.createTextNode(t));lg.append(s)}
+  if(tab==='music'){$('roomStat').textContent=`${roomLabel(rid)}・${C.PERIODS[period]}：♪ ${songName(roomSong(rid,period))}`;return}
   if(tab==='actors'){const n=actorsAt(rid).length;$('roomStat').textContent=`${clockLabel()} 這間房有 ${n} 位`;return}
   if(tab==='texts'){$('roomStat').textContent=`共 ${CATALOG?.items.length||0} 句・改過 ${Object.keys(project.texts||{}).length} 句`;return}
   const r=room();$('roomStat').textContent=r.legacy?'素材未齊，暫時只能檢視':`${(r.layers||[]).length} 件家具 · ${(r.lights||[]).length} 盞燈 · ${derived.occ.length} 個遮擋`;
@@ -234,7 +236,7 @@ function refresh(){if(!project||!derived)return;toolbar();guidance();renderLeft(
 
 /* ---------- 左側面板 ---------- */
 function renderLeft(){
-  const L=$('left');L.replaceChildren();const r=room();if(tab==='texts')return textLeft(L);if(tab==='actors')return actorLeft(L);
+  const L=$('left');L.replaceChildren();const r=room();if(tab==='texts')return textLeft(L);if(tab==='actors')return actorLeft(L);if(tab==='music')return musicLeft(L);
   if(r.legacy){L.append(el('div','這間房的家具素材檔還沒上傳到 repo，暫時沿用現在遊戲裡的房間，只能檢視。補上素材後就能編輯。','banner'));return}
   if(tab==='objects'){L.append(libraryPanel(),layersPanel())}
   else if(tab==='base')L.append(basePanel());
@@ -293,7 +295,7 @@ let baseKnock=true;
 
 /* ---------- 右側屬性 ---------- */
 function renderInspector(){
-  const box=$('inspector');box.replaceChildren();const r=room();if(tab==='texts')return textInspector(box);if(tab==='actors')return actorInspector(box);
+  const box=$('inspector');box.replaceChildren();const r=room();if(tab==='texts')return textInspector(box);if(tab==='actors')return actorInspector(box);if(tab==='music')return musicInspector(box);
   if(r.legacy){box.append(section(roomName(rid),card('素材未齊','這間房的家具素材檔（assets/packs/'+rid+'.js）還沒進 repo。補上之後重新轉換，就能在這裡編輯。')));return}
   if(tab==='objects'){const o=selObj();if(!o){box.append(section('物件屬性',card('選取家具','點畫面上的家具，或左邊圖層清單。可以拖曳、縮放、旋轉；方向鍵微調，Shift＋方向鍵一次 10px。')));return}
     const s=section('物件屬性');s.append(field('名稱',o.name,v=>editObj(x=>x.name=String(v).slice(0,150)||'未命名'),{type:'text'}));
@@ -627,6 +629,102 @@ async function previewActors(urls){const out=C.clone(project.actors);
     a.spr=name;a.sizes=sizes;delete a.sprites}
   return out}
 
+
+/* ================= 音樂 ================= */
+const MA=()=>typeof MuseumAudio!=='undefined'?MuseumAudio:null;let BUILTIN_SONGS=null;let musSel={song:null};let musicKey='';
+const MUS_INSTR={box:'音樂盒',boxlo:'低音音樂盒',celesta:'鋼片琴',piano:'鋼琴',keys:'電鋼琴',organ:'風琴',flute:'長笛',pluck:'撥弦',uke:'烏克麗麗',sq:'方波（電玩）',pulse:'脈衝波',tri8:'三角波',vibe:'顫音琴',marimba:'木琴',bleep:'嗶嗶聲',bass:'貝斯',upright:'低音提琴',sub:'重低音',pad:'鋪底和聲'};
+const MUS_AMB={birds:'鳥叫',water:'水聲',rain:'雨聲',crackle:'黑膠沙沙聲',hum:'低鳴'};
+const MUS_SFX={step:'腳步',stamp:'蓋章',chest:'開寶箱',warp:'隨機傳送',ding:'電梯叮',ach:'成就解鎖',talk:'對話嗶嗶'};
+const MUS_KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const MUS_SCALES={major:'大調',minor:'小調',harm:'和聲小調',pent:'五聲音階',dor:'多利安'};
+function builtinSongs(){return BUILTIN_SONGS||=(MA()?.builtin||{})}
+function allSongs(){return {...builtinSongs(),...(project.music?.songs||{})}}
+function songName(id){return allSongs()[id]?.name||id}
+function roomSong(r,p){const c=project.music?.rooms?.[r]||{};const def={e1:'empty',e2:'empty',e3:'empty'}[r]||r;return (p!=null&&c.periods?.[p])||c.song||def}
+function editSong(id,fn){mutate(()=>{const M=project.music;M.songs??={};if(!M.songs[id])M.songs[id]=C.clone(builtinSongs()[id]);fn(M.songs[id])})}
+function roomC(r=rid){const M=project.music;M.rooms??={};return M.rooms[r]??={}}
+function cleanMusic(){const m=C.clone(project.music||{});for(const [k,v] of Object.entries(m.rooms||{})){if(v.periods&&!v.periods.some(Boolean))delete v.periods;if(!Object.keys(v).length)delete m.rooms[k]}for(const [k,v] of Object.entries(m.sfx||{}))if(!v.off&&(v.v??1)===1)delete m.sfx[k];return m}
+function previewMusic(){return cleanMusic()}
+function syncMusic(){const A=MA();if(!A||!project?.music)return;const k=JSON.stringify(project.music);if(k===musicKey)return;musicKey=k;const playing=A.playing,forced=musSel.forced;A.configure(cleanMusic(),{base:'../'});if(playing){if(forced)A.preview(forced,period);else{A.preview(null,period);A.room(rid,period)}}}
+function musicToolbar(tb){const A=MA();
+  tb.append(btn('▶ 試聽這間房（'+C.PERIODS[period]+'）',()=>{syncMusic();musSel.forced=null;A.preview(null,period);A.room(rid,period);refresh()},'small primary'),
+    musSel.song?btn('▶ 試聽「'+songName(musSel.song)+'」',()=>{syncMusic();musSel.forced=musSel.song;A.preview(musSel.song,period);refresh()},'small'):el('span'),
+    btn('■ 停止',()=>{A.stop();refresh()},'small'),el('span',null,'sep'),el('span',A?.playing?'正在播：'+songName(A.playing):'沒有在播','sub'));}
+function musicLeft(L){
+  const list=el('div',null,'list');
+  for(const [id,,f] of ROOMS){const c=project.music.rooms?.[id]||{},b=btn('',()=>{musSel.song=null;chooseRoom(id)},'item'+(id===rid&&!musSel.song?' active':''));
+    const extra=(c.periods||[]).some(Boolean)?'・分時段':'';b.append(el('span',f+'F・'+roomLabel(id)),el('small','♪ '+songName(roomSong(id))+extra+(c.vol!=null&&c.vol!==1?'・音量 '+Math.round(c.vol*100)+'%':'')));list.append(b)}
+  L.append(section('每間房的音樂',list));
+  const sl=el('div',null,'list'),S=allSongs(),B=builtinSongs();
+  for(const [id,sg] of Object.entries(S)){const b=btn('',()=>{musSel.song=id;refresh()},'item'+(musSel.song===id?' active':''));
+    b.append(el('span',(sg.file?'🎧 ':'🎹 ')+sg.name),el('small',(B[id]?(project.music.songs?.[id]?'內建・已調整':'內建'):'自訂')+(sg.file?'・音檔':'・'+sg.bpm+' BPM')));sl.append(b)}
+  const add=el('div',null,'grid2');add.append(btn('＋ 上傳音檔',()=>uploadSong(null),'small primary'),btn('＋ 新合成曲',()=>newSong(),'small'));
+  L.append(section('曲庫',add,sl));
+}
+function newSong(from){const base=C.clone(allSongs()[from||'lobby']);delete base.file;const id='s_'+Math.random().toString(36).slice(2,7);base.name=(from?songName(from)+' 複製':'新曲子');base.seed=base.seed||from||'lobby';
+  mutate(()=>{(project.music.songs??={})[id]=base;musSel.song=id})}
+function uploadSong(id){const inp=el('input');inp.type='file';inp.accept='audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,.mp3,.m4a,.ogg';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+  if(f.size>12e6)return say('音檔超過 12 MB，請先壓縮（建議 128 kbps mp3，3 MB 以內）',true);
+  const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+  let mime=/^data:([^;]+);/.exec(data)?.[1]||'';if(!/^audio\/(mpeg|mp3|mp4|x-m4a|aac|ogg)$/.test(mime)){const ext=f.name.split('.').pop().toLowerCase(),m={mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg'}[ext];if(!m)return say('請用 mp3、m4a 或 ogg',true);mime=m}
+  const file=data.replace(/^data:[^;]+;/,'data:'+mime+';');
+  mutate(()=>{const M=project.music;M.songs??={};const sid=id||'f_'+Math.random().toString(36).slice(2,7);M.songs[sid]={...(M.songs[sid]||{}),name:M.songs[sid]?.name||f.name.replace(/\.[^.]+$/,'').slice(0,40),file,vol:M.songs[sid]?.vol??1,size:f.size};musSel.song=sid});
+  say(f.size>3e6?'已加入，但檔案 '+(f.size/1e6).toFixed(1)+' MB 偏大，手機載入會比較慢':'已加入音檔')};inp.click()}
+function songSelect(v,fn,blank){const x=el('select');if(blank){const o=el('option',blank);o.value='';x.append(o)}for(const [id,sg] of Object.entries(allSongs())){const o=el('option',(sg.file?'🎧 ':'🎹 ')+sg.name);o.value=id;x.append(o)}x.value=v||'';x.onchange=()=>fn(x.value||null);return x}
+function musicInspector(box){
+  if(musSel.song&&allSongs()[musSel.song])return songInspector(box,musSel.song);
+  const c=project.music.rooms?.[rid]||{},s=section(roomLabel(rid)+' 的音樂');
+  const l1=el('label','這間房的歌','field');l1.append(songSelect(roomSong(rid),v=>mutate(()=>{const r=roomC();const def={e1:'empty',e2:'empty',e3:'empty'}[rid]||rid;if(!v||v===def)delete r.song;else r.song=v})));s.append(l1);
+  s.append(el('h4','不同時段換歌（沒選就用上面那首）'));
+  for(const p of [1,2,3]){const l=el('label',C.PERIODS[p],'field');l.append(songSelect(c.periods?.[p],v=>mutate(()=>{const r=roomC();r.periods??=[null,null,null,null];r.periods[p]=v}),'（不換，用上面那首）'));s.append(l)}
+  s.append(range('這間房的音量',c.vol??1,v=>mutate(()=>{roomC().vol=Math.round(v*100)/100}),0,1.5,.05),range('換房淡入淡出（秒）',c.fade??1.5,v=>mutate(()=>{roomC().fade=v}),0,6,.5));
+  s.append(btn('🎹 編輯「'+songName(roomSong(rid,period))+'」',()=>{musSel.song=roomSong(rid,period);refresh()},'small'));
+  box.append(s);
+  const fx=section('音效');for(const [k,lab] of Object.entries(MUS_SFX)){const cfg=project.music.sfx?.[k]||{},row=el('div',null,'row');
+    row.append(lbl(lab,!cfg.off,v=>mutate(()=>{const S=(project.music.sfx??={})[k]??={};S.off=!v})),el('span',null,'grow'));
+    const r=el('input');r.type='range';r.min=0;r.max=2;r.step=.1;r.value=cfg.v??1;r.style.width='110px';r.onchange=()=>mutate(()=>{((project.music.sfx??={})[k]??={}).v=+r.value});
+    row.append(r,btn('▶',()=>{const A=MA();A.unlock();syncMusic();A.sfx(k)},'tiny'));fx.append(row)}
+  box.append(fx);
+}
+function songInspector(box,id){
+  const sg=allSongs()[id],B=builtinSongs()[id],custom=!B,E=fn=>editSong(id,fn),s=section((sg.file?'🎧 ':'🎹 ')+sg.name);
+  s.append(btn('← 回到房間設定',()=>{musSel.song=null;refresh()},'small'));
+  s.append(field('曲名',sg.name,v=>E(x=>x.name=String(v).slice(0,40)||x.name),{type:'text'}));
+  s.append(range('整首音量',sg.vol??1,v=>E(x=>x.vol=v),0,1.5,.05));
+  if(sg.file){s.append(el('p','上傳的音檔，會一直循環播放。'+(sg.size?'大小 '+(sg.size/1e6).toFixed(1)+' MB。':'')+(sg.size>3e6?' 超過 3 MB，手機載入較慢。':''),sg.size>3e6?'bad':'sub'),btn('換檔案',()=>uploadSong(id),'small'))}
+  else{
+    const grid=el('div',null,'grid2');
+    grid.append(field('速度（BPM）',sg.bpm,v=>E(x=>x.bpm=v),{min:40,max:200}));
+    const kl=el('label','調性','field'),ks=el('select');MUS_KEYS.forEach((k,i)=>{const o=el('option',k);o.value=i;ks.append(o)});ks.value=sg.key;ks.onchange=()=>E(x=>x.key=+ks.value);kl.append(ks);grid.append(kl);
+    const sl=el('label','音階','field'),ss=el('select');for(const [k,v] of Object.entries(MUS_SCALES)){const o=el('option',v);o.value=k;ss.append(o)}ss.value=sg.scale;ss.onchange=()=>E(x=>x.scale=ss.value);sl.append(ss);grid.append(sl);
+    const bl=el('label','拍子','field'),bs=el('select');for(const [k,v] of [[3,'三拍（圓舞曲）'],[4,'四拍']]){const o=el('option',v);o.value=k;bs.append(o)}bs.value=sg.beats;bs.onchange=()=>E(x=>x.beats=+bs.value);bl.append(bs);grid.append(bl);
+    s.append(grid);
+    const part=(k,lab)=>{if(!sg[k])return;const row=el('div',null,'row'),is=el('select');for(const [n,t] of Object.entries(MUS_INSTR)){const o=el('option',t);o.value=n;is.append(o)}is.value=sg[k].i;is.onchange=()=>E(x=>x[k].i=is.value);
+      row.append(el('strong',lab),is);s.append(row,range(lab+'音量',sg[k].v,v=>E(x=>x[k].v=Math.round(v*100)/100),0,.8,.01))};
+    s.append(el('h4','樂器'));part('lead','主旋律');part('acc','伴奏');part('bass','低音');part('pad','鋪底');
+    if(sg.drums)s.append(range('鼓組音量',sg.dv??1,v=>E(x=>x.dv=v),0,2,.05));
+    if(sg.lead)s.append(range('旋律密度',sg.lead.den,v=>E(x=>x.lead.den=v),.2,.95,.01));
+    s.append(range('殘響',sg.rev??.2,v=>E(x=>x.rev=v),0,.8,.01));
+    s.append(el('h4','環境音'));const am=el('div',null,'row');for(const [k,t] of Object.entries(MUS_AMB))am.append(lbl(t,(sg.amb||[]).includes(k),v=>E(x=>{const a=new Set(x.amb||[]);v?a.add(k):a.delete(k);x.amb=[...a]})));s.append(am);
+    if(sg.amb?.length)s.append(range('環境音音量',sg.av??1,v=>E(x=>x.av=v),0,2,.05));
+    s.append(btn('🎲 換一段旋律',()=>E(x=>x.seed=Math.random().toString(36).slice(2,8)),'small'));
+  }
+  const used=ROOMS.filter(([r])=>[0,1,2,3].some(p=>roomSong(r,p)===id)).map(([r])=>roomLabel(r));
+  s.append(el('p',used.length?'用在：'+used.join('、'):'還沒有房間用這首。','sub'));
+  const act=el('div',null,'row');
+  act.append(btn('▶ 試聽',()=>{syncMusic();musSel.forced=id;MA().preview(id,period);refresh()},'small primary'));
+  if(!sg.file)act.append(btn('複製成新歌',()=>newSong(id),'small'));
+  act.append(btn('套用到這間房',()=>mutate(()=>{roomC().song=id}),'small'));
+  if(B&&project.music.songs?.[id])act.append(btn('還原內建',()=>mutate(()=>{delete project.music.songs[id]}),'small'));
+  if(custom)act.append(btn('刪除',()=>{if(!confirm('刪除「'+sg.name+'」？用到它的房間會改回原本的歌。'))return;mutate(()=>{delete project.music.songs[id];for(const r of Object.values(project.music.rooms||{})){if(r.song===id)delete r.song;if(r.periods)r.periods=r.periods.map(x=>x===id?null:x)}musSel.song=null})},'small danger'));
+  s.append(act);box.append(s);
+}
+function musicValidation(box){const warn=[],S=allSongs();
+  for(const [id,sg] of Object.entries(project.music.songs||{}))if(sg.file&&sg.size>3e6)warn.push('「'+sg.name+'」音檔 '+(sg.size/1e6).toFixed(1)+' MB，建議壓到 3 MB 以內');
+  for(const [r,c] of Object.entries(project.music.rooms||{}))for(const x of [c.song,...(c.periods||[])])if(x&&!S[x])warn.push(roomLabel(r)+'：找不到曲子 '+x);
+  if(!MA()?.supported)warn.push('這個瀏覽器不支援 Web Audio，無法試聽');
+  box.className='message'+(warn.length?' warn':'');box.replaceChildren(el('strong',warn.length?warn.length+' 個提醒':'✓ 音樂設定沒有問題'));for(const m of warn)box.append(el('div','⚠ '+m))}
+
 /* ================= 文字 ================= */
 const tv={group:'room',room:'lobby',q:'',onlyChanged:false,focus:null,jump:null};
 const T=window.MuseumText;
@@ -719,7 +817,7 @@ function textValidation(box){
 /* ================= 縮放、房間、時段 ================= */
 function fit(){const v=$('viewport'),w=Math.max(80,v.clientWidth-24),h=Math.max(80,v.clientHeight-24),b=Math.min(w,h*W/H);cv.style.width=Math.round(b*zoom)+'px';cv.style.height=Math.round(b*zoom*H/W)+'px';$('zoomVal').textContent=Math.round(zoom*100)+'%';requestDraw()}
 function setZoom(z){zoom=C.clamp(z,.4,5);fit()}
-function setPeriod(p){period=p;document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',+b.dataset.period===p));if(tab==='base')baseSlot=p;requestDraw();if(tab==='base')renderInspector()}
+function setPeriod(p){period=p;if(tab==='music'){if(MA()?.playing)MA().room(rid,p);refresh()}document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',+b.dataset.period===p));if(tab==='base')baseSlot=p;requestDraw();if(tab==='base')renderInspector()}
 async function chooseRoom(id){
   rid=id;sel=null;draft=[];drag=null;$('room').value=id;$('prevRoom').disabled=roomIds.indexOf(id)===0;$('nextRoom').disabled=roomIds.indexOf(id)===roomIds.length-1;libRoom=id;
   const r=room();if(r.legacy&&!legacyImg[id])img('../'+BASE[id].img).then(i=>{legacyImg[id]=i;requestDraw()});
@@ -764,7 +862,7 @@ function copyToRoomDialog(){const o=selObj();if(!o)return;const s=roomSelect(rid
 
 /* ================= 檢查 ================= */
 function runValidation(){
-  const box=$('validation'),r=room(),b=derived.baked,nav=derived.nav,issues=[],warns=[];let count=0;if(tab==='texts')return textValidation(box);if(tab==='actors')return actorValidation(box);
+  const box=$('validation'),r=room(),b=derived.baked,nav=derived.nav,issues=[],warns=[];let count=0;if(tab==='texts')return textValidation(box);if(tab==='actors')return actorValidation(box);if(tab==='music')return musicValidation(box);
   if(r.legacy){box.className='message warn';box.textContent='素材未齊，沿用現在遊戲的房間。';return}
   const c=nav.safePoint(...b.center);if(!c){box.className='message error';box.textContent='房間沒有可以走的地方';return}
   const check=(label,pos,{strict=false}={})=>{count++;const q=nav.safePoint(...pos);if(!q){issues.push(label+'：沒有可以站的地方');return null}const d=Math.hypot(pos[0]-q[0],pos[1]-q[1]);if(d>(strict?.5:24))(d>40?issues:warns).push(label+'：被擋住，會吸附 '+Math.round(d)+'px');const path=nav.path(...c,...q);if(!path)issues.push(label+'：從房間中心走不到');return q};
@@ -782,17 +880,17 @@ $('validateBtn').onclick=()=>{derive();refresh()};
 
 /* ================= 匯出、匯入、版本 ================= */
 function sceneFile(){const used=new Set();for(const a of Object.values(project.actors||{}))for(const u of Object.values(a.sprites||{}))if(u)used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
-  const uploads={};for(const [id,u] of Object.entries(project.uploads))if(used.has(id))uploads[id]=u;const texts={};for(const [k,v] of Object.entries(project.texts||{}))if(v!=null)texts[k]=v;return {version:2,rooms:project.rooms,uploads,texts,actors:project.actors}}
+  const uploads={};for(const [id,u] of Object.entries(project.uploads))if(used.has(id))uploads[id]=u;const texts={};for(const [k,v] of Object.entries(project.texts||{}))if(v!=null)texts[k]=v;return {version:2,rooms:project.rooms,uploads,texts,actors:project.actors,music:cleanMusic()}}
 function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $('exportBtn').onclick=()=>{download(new Blob([JSON.stringify(sceneFile(),null,1)],{type:'application/json'}),'scene.json');say('已匯出 scene.json（放到 tools/museum2/ 後執行重建）')};
 $('importBtn').onclick=()=>$('fileScene').click();
 $('fileScene').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>60e6)throw Error('檔案太大');const j=JSON.parse(await f.text());await saveVersion('匯入前自動備份');
-  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:j.actors||C.defaultActors(BASE)}}
+  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:j.actors||C.defaultActors(BASE),music:j.music||{songs:{},rooms:{},sfx:{}}}}
   else if(j.version===1&&j.rooms&&j.uploads){// 舊版物件配置工作室：家具位置換掉，碰撞與綁定沿用目前
     for(const [id,u] of Object.entries(j.uploads))project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};
     for(const [id,r] of Object.entries(j.rooms)){const cur=project.rooms[id];if(!cur||cur.legacy)continue;cur.layers=r.layers.map(o=>({...o,col:'auto',occ:'auto'}));await ensureAssets(cur);cur.binds=C.autoBind(BASE[id],cur,assetOf)}}
   else throw Error('不是場景檔');history=[];future=[];await chooseRoom(rid);scheduleSave();say('已匯入')}catch(err){say('匯入失敗：'+err.message,true)}};
-async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
+async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
 async function listVersions(){try{return (await dbOp('versions','readonly',s=>s.getAll())||[]).sort((a,b)=>b.t-a.t)}catch(e){return []}}
 async function renderVersions(){const list=$('versionList');list.replaceChildren();const vs=await listVersions();
   const repo=el('div',null,'version');repo.append(el('strong','網站上的正式版'),el('span',null,'grow'),btn('比較',()=>compare({name:'正式版',rooms:JSON.parse(REPO),texts:JSON.parse(REPO_TEXTS),uploads:project.uploads})));list.append(repo);
@@ -806,7 +904,7 @@ $('compareRoom').onchange=drawCompare;
 async function drawCompare(){const id=$('compareRoom').value;for(const [cvId,rooms,ups] of [['cmpA',cmp.rooms,cmp.uploads],['cmpB',project.rooms,project.uploads]]){const c=$(cvId),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const r=rooms[id];if(!r){x.fillStyle='#888';x.fillText('這一版沒有這間房',20,30);continue}
   const saved=project.uploads;project.uploads={...saved,...ups};try{await ensureAssets(r);const info=await baseInfo(id,r,0);const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);for(const o of r.layers||[])C.drawObject(tx,o,assetOf(o.asset));x.drawImage(t,0,0,c.width,c.height)}finally{project.uploads=saved}}}
 $('compareClose').onclick=()=>$('compare').hidden=true;
-$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=C.clone(cmp.actors);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
+$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=C.clone(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
 $('compareRestoreRoom').onclick=async()=>{const id=$('compareRoom').value;await saveVersion('還原前自動備份');const before=snap();project.rooms[id]=C.clone(cmp.rooms[id]);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();say('已還原 '+roomName(id))};
 
 /* ================= 手機預覽（真正的遊戲） ================= */
@@ -817,7 +915,7 @@ async function openPhone(size){
   $('phoneIframe').removeAttribute('srcdoc');$('phoneIframe').src='about:blank';
   try{const r=room(),urls={};if(!r.legacy){const info0=await baseInfo(rid,r,0);for(const p of [0,1,2,3]){const info=p?await baseInfo(rid,r,p):info0;const c=C.compose(env,info,r.layers||[],assetOf,r.lights,p);urls['preview/scene-'+rid+(p?'_'+p:'')+'.webp']=await new Promise(res=>c.toBlob(b=>res(URL.createObjectURL(b)),'image/webp',.85))}}
     const baked={...C.clone(derived.baked),img:r.legacy?BASE[rid].img:'preview/scene-'+rid+'.webp'};delete baked.ground;
-    const actors=await previewActors(urls);window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,time:{h:clock.h,weekend:clock.weekend}};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
+    const actors=await previewActors(urls);window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,music:previewMusic(),time:{h:clock.h,weekend:clock.weekend}};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
     if(Object.keys(project.texts||{}).length){// 文字改過：讀遊戲頁、套上新文字，用 srcdoc 開
       let html=await fetch('../index.html?t='+Date.now()).then(r=>r.text());html=MuseumText.apply('index.html',html,project.texts);
       fr.removeAttribute('src');fr.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<base href="'+new URL('../',location.href).href+'">')}
@@ -857,15 +955,15 @@ $('room').onchange=e=>chooseRoom(e.target.value);$('prevRoom').onclick=()=>choos
 $('undo').onclick=()=>stepHistory(history,future);$('redo').onclick=()=>stepHistory(future,history);
 $('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('zoomFit').onclick=()=>setZoom(1);
 $('resetRoom').onclick=()=>{if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
-$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
+$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
 window.__editor={get lit(){return {size:litCache.size,pending:litPending,key:litKey()}},get project(){return project},get derived(){return derived},chooseRoom,setTab,mutate,assetOf,room};
 
 /* ================= 啟動 ================= */
 (async()=>{
   try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
-    project={rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};
-    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors??=sc.actors||C.defaultActors(BASE);if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
+    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};
+    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors??=sc.actors||C.defaultActors(BASE);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
     roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';
     const q=new URLSearchParams(location.search);const start=roomIds.includes(q.get('room'))?q.get('room'):'lobby';
     setTab(TABS[q.get('tab')]?q.get('tab'):'objects');await chooseRoom(start);fit();

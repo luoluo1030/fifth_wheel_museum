@@ -62,11 +62,23 @@ const SONGS={
   empty:{name:'施工中',bpm:60,beats:4,key:0,scale:'major',prog:['Csus','C'],pad:{i:'pad',v:.07},amb:['hum'],rev:.3},
 };
 const ROOM_SONG={e1:'empty',e2:'empty',e3:'empty'};
-const songOf=rid=>SONGS[ROOM_SONG[rid]||rid]?(ROOM_SONG[rid]||rid):'lobby';
+const ORIG=JSON.stringify(SONGS);
+/* 場景編輯器「🎵 音樂」的設定：MUSIC={songs:{id:曲子}, rooms:{rid:{song,periods:[4],vol,fade}}, sfx:{名字:{v,off}}}
+   songs 裡同名的會蓋掉內建曲子；有 file 的是上傳的音檔（循環播放）。 */
+let MCFG={songs:{},rooms:{},sfx:{}},forced=null,fileBase='';
+function configure(m,o={}){MCFG={songs:{},rooms:{},sfx:{},...(m||{})};fileBase=o.base||'';
+  const orig=JSON.parse(ORIG);for(const k of Object.keys(SONGS))delete SONGS[k];Object.assign(SONGS,orig);
+  for(const [id,x] of Object.entries(MCFG.songs||{}))if(x&&typeof x==='object')SONGS[id]=JSON.parse(JSON.stringify(x));
+  if(inst){inst.stop();inst=null}sync();ui()}
+const roomCfg=rid=>(MCFG.rooms&&MCFG.rooms[rid])||{};
+function songOf(rid,period=curPeriod){if(forced&&SONGS[forced])return forced;const r=roomCfg(rid),p=r.periods&&r.periods[period];
+  const id=p||r.song||ROOM_SONG[rid]||rid;return SONGS[id]?id:SONGS[ROOM_SONG[rid]||rid]?(ROOM_SONG[rid]||rid):'lobby'}
+const roomVol=rid=>{const v=roomCfg(rid).vol;return typeof v==='number'&&v>=0&&v<=2?v:1};
+const roomFade=rid=>{const f=roomCfg(rid).fade;return typeof f==='number'&&f>=0&&f<=10?f:1.5};
 
 // 旋律：每首用自己的種子產生 8 小節，前 4 小節是主題，後 4 小節重複主題開頭再換結尾
 function compose(id,S){
-  const r=rng(id),spb=S.beats*2,bars=8,out=new Array(bars*spb).fill(null);if(!S.lead)return out;
+  const r=rng(S.seed||id),spb=S.beats*2,bars=8,out=new Array(bars*spb).fill(null);if(!S.lead)return out;
   const L=S.lead,sc=SCALE[S.scale],pool=[];for(let m=L.lo;m<=L.hi;m++)if(sc.includes(((m-S.key)%12+12)%12))pool.push(m);
   const chordAt=b=>chord(S.prog[b%S.prog.length]);
   const near=(m,pcs)=>{let best=pool[0],bd=99;for(const p of pool)if(pcs.includes(p%12)){const d=Math.abs(p-m)+r()*1.5;if(d<bd){bd=d;best=p}}return best};
@@ -154,20 +166,21 @@ function drum(d,t,v,out){let g,e;
   }}
 
 /* ---------- 一首曲子的播放實例 ---------- */
-function Player(id,period){
-  const S=SONGS[id],night=period===2||period===3;
+function Player(id,period,rv0=1,fade=1.5){
+  const S=SONGS[id],night=period===2||period===3;if(S.file)return FilePlayer(id,period,rv0,fade);
   const bpm=S.bpm*(night?.88:period===1?.95:1),beat=60/bpm,spb=S.beats*2,swing=S.swing||.5;
   const mel=S._mel||(S._mel=compose(id,S));
   const out=ctx.createGain();out.gain.value=0;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=night?2300:period===1?6000:16000;out.connect(lp);lp.connect(musicBus);
   const rv=ctx.createGain();rv.gain.value=(S.rev||.2)*(night?1.3:1);lp.connect(rv);rv.connect(verb);
-  const vol=night?.72:1;out.gain.setValueAtTime(0,ctx.currentTime);out.gain.linearRampToValueAtTime(vol,ctx.currentTime+1.5);
+  const vol=(night?.72:1)*(S.vol??1);out.gain.setValueAtTime(0,ctx.currentTime);out.gain.linearRampToValueAtTime(vol*rv0,ctx.currentTime+Math.max(.05,fade));
+  const dv=S.dv??1,av=S.av??1,amOut=gainAt(out,av);
   const loops=[];const amb=S.amb||[];
-  const loopNoise=(type,f,v,q=1)=>{const g=gainAt(out,v),b=filt(type,f,g,q),s=ctx.createBufferSource();s.buffer=NOISE;s.loop=true;s.connect(b);s.start();loops.push(s)};
+  const loopNoise=(type,f,v,q=1)=>{const g=gainAt(amOut,v),b=filt(type,f,g,q),s=ctx.createBufferSource();s.buffer=NOISE;s.loop=true;s.connect(b);s.start();loops.push(s)};
   if(amb.includes('water')){loopNoise('lowpass',700,.05);loopNoise('bandpass',2400,.012,.7)}
   if(amb.includes('rain')){loopNoise('lowpass',2600,.035);loopNoise('highpass',6000,.006)}
   if(amb.includes('crackle'))loopNoise('highpass',5000,.004);
-  if(amb.includes('hum')){loopNoise('lowpass',260,.05);for(const f of [55,110]){const o=ctx.createOscillator();o.frequency.value=f;o.connect(gainAt(out,.02));o.start();loops.push(o)}}
+  if(amb.includes('hum')){loopNoise('lowpass',260,.05);for(const f of [55,110]){const o=ctx.createOscillator();o.frequency.value=f;o.connect(gainAt(amOut,.02));o.start();loops.push(o)}}
   const t0=ctx.currentTime+.08;let step=0,timer=null,alive=true;
   const at=s=>t0+Math.floor(s/2)*beat+(s%2?swing*beat:0);
   const sd=beat/2;
@@ -188,22 +201,37 @@ function Player(id,period){
       if(B.p==='roots'&&pos%(spb/2)===0)voice(B.i,t,pos?fifth:r,sd*3,B.v,out);
       if(B.p==='octave')voice(B.i,t,pos%2?r+12:r,sd*.9,B.v,out);
       if(B.p==='walk'&&pos%2===0){const b=pos/2,nm=[r,r+C.iv[1],fifth,N.bass+(N.bass>r+2?-1:1)][b]??r;voice(B.i,t,nm,sd*2,B.v,out)}}
-    if(S.drums)for(const [d,pat] of Object.entries(S.drums)){const c=pat[pos%pat.length];if(c==='x'||c==='X')drum(d,t,c==='X'?1:.7,out)}
+    if(S.drums)for(const [d,pat] of Object.entries(S.drums)){const c=pat[pos%pat.length];if((c==='x'||c==='X')&&dv>0)drum(d,t,(c==='X'?1:.7)*dv,out)}
     if(amb.includes('birds')&&Math.random()<.05){const n=2+Math.floor(Math.random()*3),f0=2600+Math.random()*1600;
-      for(let k=0;k<n;k++){const tt=t+k*.11,g=gainAt(out,0);perc(g,tt,.035,.09);const o=osc('sine',f0,tt,tt+.1,g);o.frequency.setValueAtTime(f0,tt);o.frequency.exponentialRampToValueAtTime(f0*(k%2?.75:1.35),tt+.08)}}
-    if(amb.includes('crackle')){const k=Math.random()<.6?1:Math.random()<.5?2:0;for(let j=0;j<k;j++){const tt=t+Math.random()*sd,g=gainAt(out,0);perc(g,tt,.02+Math.random()*.05,.006);noiseSrc(tt,tt+.01,g)}}
-    if(amb.includes('rain')&&Math.random()<.04){const g=gainAt(out,0),f=1500+Math.random()*900;perc(g,t,.025,.12);const o=osc('sine',f,t,t+.13,g);o.frequency.exponentialRampToValueAtTime(f*.55,t+.1)}
-    if(amb.includes('hum')&&Math.random()<.01){const g=gainAt(out,0);perc(g,t,.08,.4);const lp2=filt('lowpass',400,g);noiseSrc(t,t+.4,lp2)}
+      for(let k=0;k<n;k++){const tt=t+k*.11,g=gainAt(amOut,0);perc(g,tt,.035,.09);const o=osc('sine',f0,tt,tt+.1,g);o.frequency.setValueAtTime(f0,tt);o.frequency.exponentialRampToValueAtTime(f0*(k%2?.75:1.35),tt+.08)}}
+    if(amb.includes('crackle')){const k=Math.random()<.6?1:Math.random()<.5?2:0;for(let j=0;j<k;j++){const tt=t+Math.random()*sd,g=gainAt(amOut,0);perc(g,tt,.02+Math.random()*.05,.006);noiseSrc(tt,tt+.01,g)}}
+    if(amb.includes('rain')&&Math.random()<.04){const g=gainAt(amOut,0),f=1500+Math.random()*900;perc(g,t,.025,.12);const o=osc('sine',f,t,t+.13,g);o.frequency.exponentialRampToValueAtTime(f*.55,t+.1)}
+    if(amb.includes('hum')&&Math.random()<.01){const g=gainAt(amOut,0);perc(g,t,.08,.4);const lp2=filt('lowpass',400,g);noiseSrc(t,t+.4,lp2)}
   }
   function tick(){if(!alive)return;while(at(step)<ctx.currentTime+.25){const t=at(step);if(t>ctx.currentTime-.05)play(step,t);step++}}
   timer=setInterval(tick,40);tick();
-  return {id,period,stop(){if(!alive)return;alive=false;const n=ctx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+1.5);
-    setTimeout(()=>{clearInterval(timer);loops.forEach(s=>{try{s.stop()}catch(e){}});out.disconnect()},1700)}};
+  return {id,period,setVol(v){out.gain.setTargetAtTime(vol*v,ctx.currentTime,.3)},stop(f=fade){if(!alive)return;alive=false;const n=ctx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+Math.max(.05,f));
+    setTimeout(()=>{clearInterval(timer);loops.forEach(s=>{try{s.stop()}catch(e){}});out.disconnect()},Math.max(.05,f)*1000+200)}};
 }
-function sync(){if(!ctx||!started)return;const id=songOf(curRid);if(inst&&inst.id===id&&inst.period===curPeriod)return;if(inst)inst.stop();inst=Player(id,curPeriod);ui()}
+// 上傳的音檔：循環播放，晚上稍微悶一點、小聲一點
+function FilePlayer(id,period,rv0,fade){
+  const S=SONGS[id],night=period===2||period===3,el=new Audio();el.loop=true;el.preload='auto';
+  const src=String(S.file);el.src=/^(data:|blob:|https?:|\/)/.test(src)?src:fileBase+src;
+  const out=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=night?5000:20000;
+  let node=null;try{node=ctx.createMediaElementSource(el);node.connect(out)}catch(e){}
+  out.connect(lp);lp.connect(musicBus);const vol=(night?.8:1)*(S.vol??1);
+  out.gain.setValueAtTime(0,ctx.currentTime);out.gain.linearRampToValueAtTime(vol*rv0,ctx.currentTime+Math.max(.05,fade));
+  el.play().catch(()=>{});let alive=true;
+  return {id,period,setVol(v){out.gain.setTargetAtTime(vol*v,ctx.currentTime,.3)},stop(f=fade){if(!alive)return;alive=false;const n=ctx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+Math.max(.05,f));
+    setTimeout(()=>{el.pause();el.removeAttribute('src');try{node&&node.disconnect()}catch(e){}out.disconnect()},Math.max(.05,f)*1000+200)}};
+}
+let instVol=1;
+function sync(){if(!ctx||!started)return;const id=songOf(curRid),v=forced?1:roomVol(curRid),f=roomFade(curRid);
+  if(inst&&inst.id===id&&inst.period===curPeriod){if(instVol!==v){instVol=v;inst.setVol(v)}return}
+  if(inst)inst.stop(f);instVol=v;inst=Player(id,curPeriod,v,f);ui()}
 
 /* ---------- 音效 ---------- */
-function sfx(name){if(!ctx||!started||cfg.m)return;const t=ctx.currentTime+.01,out=sfxBus;
+function sfx(name){if(!ctx||!started||cfg.m)return;const c=(MCFG.sfx&&MCFG.sfx[name])||{};if(c.off)return;const t=ctx.currentTime+.01,out=gainAt(sfxBus,typeof c.v==='number'?Math.max(0,Math.min(2,c.v)):1);setTimeout(()=>out.disconnect(),3000);
   switch(name){
   case 'step':{const lp=filt('lowpass',500+Math.random()*350,out);const g=gainAt(lp,0);perc(g,t,.22,.07);noiseSrc(t,t+.09,g);const tg=gainAt(out,0);perc(tg,t,.08,.05);osc('sine',90+Math.random()*30,t,t+.06,tg);break}
   case 'stamp':{const g=gainAt(out,0);perc(g,t,.55,.22);const o=osc('sine',150,t,t+.25,g);o.frequency.exponentialRampToValueAtTime(48,t+.15);
@@ -233,6 +261,12 @@ function init(o={}){btn=o.button||null;slider=o.slider||null;
   if(!AC&&btn)btn.hidden=true;ui()}
 function toggleMute(){cfg.m=cfg.m?0:1;if(!cfg.m&&cfg.v===0)cfg.v=.4;saveCfg();applyVol();ui()}
 function room(rid,period){curRid=rid;if(typeof period==='number')curPeriod=period;sync()}
-return {tap:()=>master&&{ctx,master},init,room,sfx,toggleMute,songName:rid=>SONGS[songOf(rid)].name,get supported(){return !!AC},get muted(){return !!cfg.m},SONGS};
+// 編輯器試聽：preview(曲子 id) 直接播那首；preview(null) 回到房間設定
+function preview(id,period){unlock();if(typeof period==='number')curPeriod=period;forced=id||null;if(inst){inst.stop(.4);inst=null}sync()}
+function stop(){forced=null;if(inst){inst.stop(.4);inst=null}}
+return {tap:()=>master&&{ctx,master},init,room,sfx,toggleMute,configure,preview,stop,unlock,songOf,
+  songName:rid=>SONGS[songOf(rid)].name,get supported(){return !!AC},get muted(){return !!cfg.m},get playing(){return inst&&inst.id},SONGS,ROOM_SONG,SCALE,
+  INSTR:['box','boxlo','celesta','piano','keys','organ','flute','pluck','uke','sq','pulse','tri8','vibe','marimba','bleep','bass','upright','sub','pad'],
+  AMB:['birds','water','rain','crackle','hum'],SFX:['step','stamp','chest','warp','ding','ach','talk'],get builtin(){return JSON.parse(ORIG)}};
 })();
 if(typeof module!=='undefined')module.exports=MuseumAudio;

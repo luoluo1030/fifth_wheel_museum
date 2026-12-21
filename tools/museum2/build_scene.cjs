@@ -69,6 +69,18 @@ async function main(){
     delete a.sprites;
   }
   fs.writeFileSync(path.join(HERE,'actors.json'),JSON.stringify(actors));
+  // 音樂：上傳的音檔存成 audio/<曲子>.<副檔名>，其他設定寫進 music.json
+  const music=C.clone(scene.music||{});const EXT={mpeg:'mp3',mp3:'mp3',mp4:'m4a','x-m4a':'m4a',aac:'m4a',ogg:'ogg',wav:'wav','x-wav':'wav'};
+  const keepAudio=new Set();
+  for(const [id,sg] of Object.entries(music.songs||{})){
+    if(!/^[\w-]+$/.test(id))throw Error('曲子 id 不合法：'+id);
+    if(sg&&typeof sg.file==='string'&&sg.file.startsWith('data:')){const m=/^data:audio\/([\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(sg.file);if(!m||!EXT[m[1]])throw Error('音檔格式錯誤（請用 mp3、m4a、ogg）：'+id);
+      fs.mkdirSync(path.join(ROOT,'audio'),{recursive:true});const rel='audio/'+id+'.'+EXT[m[1]];fs.writeFileSync(path.join(ROOT,rel),Buffer.from(m[2],'base64'));
+      sg.file=rel;scene.music.songs[id].file=rel;changed=true}
+    if(sg&&sg.file)keepAudio.add(sg.file);
+  }
+  if(fs.existsSync(path.join(ROOT,'audio')))for(const f of fs.readdirSync(path.join(ROOT,'audio')))if(!keepAudio.has('audio/'+f))fs.unlinkSync(path.join(ROOT,'audio',f));
+  fs.writeFileSync(path.join(HERE,'music.json'),JSON.stringify(music));
   // 文字分頁改過的房間名稱、展品名稱
   for(const [rid,r] of Object.entries(rooms))if(base[rid])TX.roomTexts(r,base[rid],scene.texts);
   fs.writeFileSync(path.join(HERE,'rooms.json'),JSON.stringify(rooms));
