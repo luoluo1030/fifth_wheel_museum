@@ -1613,7 +1613,7 @@ function slotPos(s){if(s.mode==='route'&&s.route&&s.route.length)return s.route[
   if(s.mode==='wander'&&s.area&&s.area.length>2)return [s.area.reduce((t,p)=>t+p[0],0)/s.area.length,s.area.reduce((t,p)=>t+p[1],0)/s.area.length];return [s.x,s.y]}
 function setMode(a,s,walk){a.slot=s;a.fixed=s.mode==='stand';a.route=s.mode==='route'&&s.route&&s.route.length?{i:0,dir:1}:null;a.area=s.mode==='wander'&&s.area&&s.area.length>2?s.area:null;
   a.home=nearestPt(...slotPos(s))||[a.x,a.y];a.wait=0;a.next=0;if(walk){const p=findPath(a.x,a.y,...a.home);a.path=p||[]}}
-function mkNpc(id,s,at){const ac=ACTORS[id],p=nearestPt(...(at||slotPos(s)));if(!p)return null;
+function mkNpc(id,s,at){const ac=ACTORS[id];if(!ac.spr&&!ac.builtin)return null;const p=nearestPt(...(at||slotPos(s)));if(!p)return null;
   const a=mkActor(ac.pet?'pet':id,p[0],p[1],s.dir||'down',{id,home:p,speed:ac.speed||(ac.pet?65:70),scale:ac.scale||1,spr:sprOf(id),noTalk:ac.talk===false});
   if(ac.pet){a.pet=1;a.pname=NAME[id]||ac.name;a.shy=ac.shy?1:0}setMode(a,s,!!at);return a}
 function spawnNpc(){NPC=[];for(const id of Object.keys(ACTORS)){const s=slotOf(id);if(s&&s.room===RID){const a=mkNpc(id,s);if(a)NPC.push(a)}}}

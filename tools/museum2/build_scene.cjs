@@ -26,6 +26,7 @@ async function main(){
   // 沒用到的上傳圖不留在 scene.json
   const used=new Set();for(const r of Object.values(scene.rooms))for(const o of r.layers||[])used.add(o.asset);
   for(const r of Object.values(scene.rooms))for(const b of r.background?.periods||[])if(b)used.add(b);
+  for(const ac of Object.values(scene.actors||{}))for(const u of Object.values(ac.sprites||{}))if(u)used.add(u);
   for(const id of Object.keys(scene.uploads||{}))if(!used.has(id)){delete scene.uploads[id];changed=true}
   const {assetOf}=await N.loadAssets(scene);
   const rooms=JSON.parse(fs.readFileSync(path.join(HERE,'rooms.json'),'utf8'));
@@ -59,7 +60,7 @@ async function main(){
         // 缺的方向：左右互相鏡像，其他用第一張
         let im=src(k),flip=false;if(!im&&k==='left'&&src('right')){im=src('right');flip=true}if(!im&&k==='right'&&src('left')){im=src('left');flip=true}
         if(!im)im=src(order.find(x=>src(x)));
-        const w=Math.max(1,Math.round(im.width*H/im.height)),c=N.createCanvas(w,H),g=c.getContext('2d');
+        const iw=im.image.width,ih=im.image.height,w=Math.max(1,Math.round(iw*H/ih)),c=N.createCanvas(w,H),g=c.getContext('2d');
         if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im.image,0,0,w,H);
         fs.writeFileSync(path.join(ROOT,'img/spr',name+'_'+i+'.webp'),c.toBuffer('image/webp',90));sizes.push([w,H]);
       }
