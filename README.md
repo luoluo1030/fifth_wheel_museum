@@ -68,6 +68,8 @@ REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs
 | 📊 全館時間軸 | 人物分頁的「📊 全館時間軸」：橫軸 24 小時、每間房一列、每個角色一種顏色，平日／週末切換；紅框是撞期，斜線是沒人的時段，點色塊跳去改那個時段。 |
 | 📦 共用素材庫 | 擺物件分頁左邊：所有房間的家具和上傳的圖都在同一個庫，可以搜尋、依分類（傢俱／植物／裝飾／燈／節慶／未分類）篩選、☆ 收藏、✎ 改名和改分類（存在 scene.json 的 lib），點一下或拖進任何一間房。 |
 | 🕹 街機 | 街機廳六款小遊戲的圖，共 59 格：背景、地板、角色、障礙、公仔等，一格一格換，沒換的沿用原本的圖。每格有建議尺寸和可下載的參考圖；綠幕 #00FF00 自動去背；換完可調大小、位置、左右翻面，小橘跑步最多 8 張輪播；行李箱大暴走的路面可以改顏色。右邊可以自己玩或看自動示範。換圖不影響碰撞和難度。重建時輸出到 img/arcade/u_*.webp。 |
+| 🎫 門票 | 大廳的電子門票：直接在票面上拖曳、縮放元件，改文字、字級、顏色，加文字、圖片、色塊；換底圖和印章；配色與頭像可以增減、改名、排序（頭像可以上傳，或用人物名冊的角色）。暱稱、日期、票號自動帶入，只能改位置和樣式。存在 scene.json 的 `ticket`（整份） |
+| 🧭 樓層導覽 | 標題、樓層名稱、配色，每間房在導覽上的名稱、介紹、圖片和展品順序。房間位置和路線跟著全館配置。存在 scene.json 的 `guide`，只記改過的 |
 | 📝 文字 | 遊戲裡所有的文字：房間與展品名稱、展品對話、角色台詞、寵物反應、成就、門票、樓層導覽、按鈕與提示、像素塗鴉板。可以搜尋、只看改過的；右邊用遊戲對話框預覽，太長或少了 ⟨1⟩（程式自動填入的內容）會提醒。同一句原文用在多處時會一起改。 |
 | ▶ 試走 | 用遊戲的尋路試走並檢查遮擋。上方「📱 手機預覽」會用目前草稿開真正的遊戲（搖桿、對話、時段都一樣）。 |
 
@@ -92,7 +94,8 @@ npm test
 - 改了 `editor/` 的程式或它引用的共用程式後要跑 `build.py`，會更新 `editor/index.html` 裡的版本碼（`npm test` 會檢查），站長才不會用到瀏覽器留著的舊程式。
 - `img/arcade/games.js`：2F 街機廳六台機台的小遊戲（積灰侵略者、行李箱大暴走、歌回對決、小橘夜巡、星空藏書閣、公仔合合樂）。手寫的原始碼，走到機台才下載；放在 `img/` 是因為主網站的 sync-museum 只複製 `index.html`、`img/`、`classic/`。改完要跑 `build.py`（更新網址的版本碼）和 `npm test`。達標分數同時寫在 `museum2.html` 的 `AG_LIST`，測試會檢查兩邊一致。最高分存在玩家瀏覽器存檔的 `ag` 欄位。遊戲裡的文字不在編輯器的文字分頁。
 - `img/arcade/u_*.webp`、`tools/museum2/arcade.json`：場景編輯器「🕹 街機」分頁換過的圖，由 `build_scene.cjs` 從 `scene.json` 的 `arcade` 產生，不要手改。圖格清單（`slot()`）和路面顏色（`tint()`）寫在 `games.js`；換圖只影響畫面，不影響碰撞和難度。
-- `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
+- `print_core.js`：電子門票與樓層導覽的預設內容、整理、畫門票（遊戲、編輯器、重建共用）；`guide_view.js`：導覽畫面。重建時輸出 `print.json` 和 `img/ticket/u_*`、`img/guide/u_*`，不要手改。
+- `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js、guide_view.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
 - `rooms_base.json`：房間原本的門、展品、NPC、特效與地板範圍；`scene.json` 只記錄改動。
 - `editor/assets/packs/*.js`：每間房的家具圖集；`editor/assets/bases/`：四個時段的空房底圖。重建圖集：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。
 - 音樂館、小夥伴起居室、創作工坊的家具圖集還沒進 repo，這三間（以及用到它們素材的中庭、遊戲館）暫時沿用原本的房間，編輯器只能檢視。

@@ -1,16 +1,16 @@
 /* 產生 texts_catalog.json：遊戲裡所有可以改的文字，依房間／角色／介面分組，給場景編輯器的「文字」分頁用。
-   遊戲原始碼（museum2.html、doodle.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
+   遊戲原始碼（museum2.html、doodle.js、guide_view.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
    --check：只檢查目錄是不是最新的（測試用） */
 const fs=require('fs'),path=require('path'),T=require('./text_core.js');
 const HERE=__dirname;
-const SOURCES=['museum2.html','doodle.js'];
+const SOURCES=['museum2.html','doodle.js','guide_view.js'];
 const base=JSON.parse(fs.readFileSync(path.join(HERE,'rooms_base.json'),'utf8'));
 const ROOM_ORDER=['lobby','atrium','game','music','curio','pets','cinema','life','travel','hall2','studio','lab','library','arcade','e1','e2','e3'];
 // ACT 裡直接指到函式的展品
 const FN_HOT={elevator:'elev',chest:'chest',secret:'secret',bookWall:'books',readingChair:'armchair',filmTV:'projector',cardCase:'cards',closetDaily:'closet',openGuide:'maptable',bench_lab:'bench_lab'};
 const GROUP_OF={GL:['角色台詞','珞珞'],talkLuoluo:['角色台詞','珞珞'],NL:['角色台詞','諾琳'],GLINES:['角色台詞','CC／大梅'],PL:['角色台詞','參觀者'],talkNpc:['角色台詞','直播中'],
   PETLINE:['角色台詞','寵物'],petPet:['角色台詞','寵物'],NAME:['角色台詞','名字'],ACH:['成就與護照','成就'],ach:['成就與護照','成就'],showPassport:['成就與護照','護照'],passport:['成就與護照','護照'],
-  openTicket:['數位門票',''],GUIDE_INTRO:['樓層導覽','']};
+  openTicket:['數位門票',''],ticketArtReady:['數位門票','']};
 const hotRooms={};for(const rid of ROOM_ORDER)for(const h of base[rid]?.hot||[])(hotRooms[h.id]??=[]).push(rid);
 hotRooms.bench_lab=['lab'];
 
@@ -30,7 +30,7 @@ function build(){
       if(f==='doodle.js'){use.group='像素塗鴉板';use.sub=''}
       else if(lit.start<scriptStart||(lit.kind==='html'||lit.kind==='attr')&&!ctx){use.group='畫面與按鈕';use.sub=''}
       else if(lit.start>a0&&lit.start<a1||FN_HOT[ctx]){const hid=FN_HOT[ctx]||ctx;const rooms=hotRooms[hid];if(rooms){use.group='room';use.room=rooms[0];use.sub=hid}else{use.group='系統與介面';use.sub=sec}}
-      else if(ctx==='GUIDE_INTRO'){const ln=src.slice(src.lastIndexOf('\n',lit.start)+1,lit.start);const k=/^\s*(\w+):/.exec(ln)?.[1];if(base[k]){use.group='room';use.room=k;use.sub='guide'}else{use.group='樓層導覽';use.sub=''}}
+      else if(f==='guide_view.js'){use.group='樓層導覽';use.sub=''}
       else if(GROUP_OF[ctx]){[use.group,use.sub]=GROUP_OF[ctx]}
       else if(/導覽/.test(sec)){use.group='樓層導覽';use.sub=''}
       else if(/入場券/.test(sec)){use.group='數位門票';use.sub=''}
