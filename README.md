@@ -87,6 +87,7 @@ npm test
 ```
 
 - `scene_core.js`：編輯器和重建共用的核心（家具座標轉換、碰撞底座、遮擋、綁定、打光、去背）。
+- 改了 `editor/` 的程式或它引用的共用程式後要跑 `build.py`，會更新 `editor/index.html` 裡的版本碼（`npm test` 會檢查），站長才不會用到瀏覽器留著的舊程式。
 - `img/arcade/games.js`：2F 街機廳六台機台的小遊戲（積灰侵略者、行李箱大暴走、歌回對決、小橘夜巡、星空藏書閣、公仔合合樂）。手寫的原始碼，走到機台才下載；放在 `img/` 是因為主網站的 sync-museum 只複製 `index.html`、`img/`、`classic/`。改完要跑 `build.py`（更新網址的版本碼）和 `npm test`。達標分數同時寫在 `museum2.html` 的 `AG_LIST`，測試會檢查兩邊一致。最高分存在玩家瀏覽器存檔的 `ag` 欄位。遊戲裡的文字不在編輯器的文字分頁。
 - `img/arcade/u_*.webp`、`tools/museum2/arcade.json`：場景編輯器「🕹 街機」分頁換過的圖，由 `build_scene.cjs` 從 `scene.json` 的 `arcade` 產生，不要手改。圖格清單（`slot()`）和路面顏色（`tint()`）寫在 `games.js`；換圖只影響畫面，不影響碰撞和難度。
 - `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。

@@ -49,3 +49,13 @@ out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
 
+
+# 編輯器頁面引用的程式也加上內容版本碼，更新後瀏覽器才不會拿新頁面配舊程式
+editor_page = os.path.join(ROOT, 'editor/index.html')
+page = open(editor_page, encoding='utf-8').read()
+def stamp(m):
+    digest = hashlib.sha256(open(os.path.join(ROOT, 'editor', m.group(2)), 'rb').read()).hexdigest()[:10]
+    return f'{m.group(1)}{m.group(2)}?v={digest}"'
+stamped = re.sub(r'(<(?:script src|link rel="stylesheet" href)=")([^"?]+)(?:\?v=[0-9a-f]+)?"', stamp, page)
+if stamped != page:
+    open(editor_page, 'w', encoding='utf-8').write(stamped)
