@@ -25,6 +25,7 @@ async function main(){
   }
   // 沒用到的上傳圖不留在 scene.json
   const used=new Set();for(const r of Object.values(scene.rooms))for(const o of r.layers||[])used.add(o.asset);
+  for(const ev of Object.values(scene.events||{}))for(const d of Object.values(ev.rooms||{}))for(const o of d.layers||[])if(o.asset)used.add(o.asset);
   for(const r of Object.values(scene.rooms))for(const b of r.background?.periods||[])if(b)used.add(b);
   for(const ac of Object.values(scene.actors||{}))for(const u of A.uploads(ac))used.add(u);
   for(const id of Object.keys(scene.uploads||{}))if(!used.has(id)){delete scene.uploads[id];changed=true}
@@ -40,15 +41,27 @@ async function main(){
     baked.img='img/rooms/scene-'+rid+'.webp';delete baked.ground;
     rooms[rid]=baked;
     if(process.argv.includes('--no-images'))continue;
-    const imgs=await baseImages(rid,room);
-    const lut=[1,2,3].map(p=>imgs.lut[p]);
-    const day=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf},room.layers||[],assetOf,room.lights,0);
-    fs.writeFileSync(path.join(ROOT,baked.img),day.toBuffer('image/webp',82));
-    const atlas=N.createCanvas(1500,3000),ag=atlas.getContext('2d');
-    for(const p of [1,2,3]){const c=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf,periodImg:imgs.periods[p],periodTf:imgs.periodTf[p],lut:lut[p-1],tintOnly:!imgs.periods[p]},room.layers||[],assetOf,room.lights,p);ag.drawImage(c,0,(p-1)*1000)}
-    fs.writeFileSync(path.join(ROOT,'img/rooms/scene-'+rid+'-periods.webp'),atlas.toBuffer('image/webp',80));
+    await renderRoom(rid,room,baked.img,assetOf);
     console.log(rid,'ok');
   }
+  // 節慶佈置：每個節慶改過的房間另外烤一份（img/rooms/scene-<房>--<節慶>.webp），遊戲依台北日期自己挑
+  const fests={},keepFest=new Set();
+  for(const [eid,ev] of Object.entries(scene.events||{})){
+    if(!/^[a-z0-9]+$/.test(eid))throw Error('節慶 id 不合法：'+eid);
+    const out={name:String(ev.name||'節慶').slice(0,40),from:ev.from,to:ev.to,music:ev.music||{},rooms:{}};if(ev.off)out.off=1;
+    for(const [rid,d] of Object.entries(ev.rooms||{})){
+      const b=base[rid],src=scene.rooms[rid];if(!b||!src||src.legacy)continue;
+      const room=C.festRoom(src,d),missing=(room.layers||[]).filter(o=>!assetOf(o.asset)).map(o=>o.asset);
+      if(missing.length)throw Error((ev.name||eid)+' '+rid+' 缺少素材：'+[...new Set(missing)].join(', '));
+      const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;TX.roomTexts(baked,b,scene.texts);
+      out.rooms[rid]=baked;keepFest.add(path.basename(baked.img));keepFest.add('scene-'+rid+'--'+eid+'-periods.webp');
+      if(only&&!only.includes(rid))continue;
+      if(!process.argv.includes('--no-images')){await renderRoom(rid,room,baked.img,assetOf);console.log(rid,'節慶',out.name,'ok')}
+    }
+    fests[eid]=out;
+  }
+  if(!only&&!process.argv.includes('--no-images'))for(const f of fs.readdirSync(path.join(ROOT,'img/rooms')))if(/^scene-[a-z0-9]+--/.test(f)&&!keepFest.has(f))fs.unlinkSync(path.join(ROOT,'img/rooms',f));
+  fs.writeFileSync(path.join(HERE,'festivals.json'),JSON.stringify(fests));
   // 人物：名冊、時間表、個人動作；上傳的角色圖輸出到 img/spr/u_<角色>_<n>.webp（站立）與 u_<角色>_x_<n>.webp（斜向、走路、動作）
   const actors=A.normalize(scene.actors||C.defaultActors(base)),keepSpr=new Set();
   for(const [id,a] of Object.entries(actors)){
@@ -78,6 +91,15 @@ async function main(){
   // 已經烤進 rooms.json，遊戲不需要再套一次覆寫
   fs.writeFileSync(path.join(HERE,'scene_overrides.json'),'{}\n');
   if(changed)fs.writeFileSync(scenePath,JSON.stringify(scene,null,1));
+}
+// 白天一張、傍晚／晚上／凌晨直向疊成一張
+async function renderRoom(rid,room,rel,assetOf){
+  const imgs=await baseImages(rid,room);
+  const day=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf},room.layers||[],assetOf,room.lights,0);
+  fs.writeFileSync(path.join(ROOT,rel),day.toBuffer('image/webp',82));
+  const atlas=N.createCanvas(1500,3000),ag=atlas.getContext('2d');
+  for(const p of [1,2,3]){const c=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf,periodImg:imgs.periods[p],periodTf:imgs.periodTf[p],lut:imgs.lut[p],tintOnly:!imgs.periods[p]},room.layers||[],assetOf,room.lights,p);ag.drawImage(c,0,(p-1)*1000)}
+  fs.writeFileSync(path.join(ROOT,rel.replace(/\.webp$/,'-periods.webp')),atlas.toBuffer('image/webp',80));
 }
 // 底圖：預設用 editor/assets/bases/<房>_<時段>.webp；底圖分頁換過的用自訂圖。
 // 自訂了白天、但沒有自訂某個時段：用原本「白天→該時段」的色調對應表調色。
