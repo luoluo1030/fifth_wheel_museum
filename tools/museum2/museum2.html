@@ -370,7 +370,7 @@ const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
 // 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
 let ROOF=null;const roofLoad=loadImg('img/rooms/roof.webp').then(i=>ROOF=i);
-const drawRoof=(r,x,y)=>{if(ROOF&&r.roof?.[PERIOD])cx.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
+const drawRoof=(r,x,y,g=cx)=>{if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
 await Promise.all([roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
 [...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,a.xspr].filter(Boolean))])].forEach(loadSpr);
 $('load').remove();
@@ -978,9 +978,19 @@ for(const r of Object.values(ROOMS)){r.ox=r.col*EX[0]+r.row*SX[0];r.oy=r.col*EX[
 const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
 const VOID_ROOM=Object.values(ROOMS).find(r=>r.floor===1&&r.col===1&&r.row===1);// 從 2F 往下看到的那間
 const IM={};const getIm=r=>IM[r.img]||(pic(r.img).then(i=>IM[r.img]=i),null);
-// 四周房間：縮小再放大＝模糊
-const BLUR=new Map();// 上面多留 50px（縮小後 5px）給屋頂尖角
-function blurOf(im,r){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=105;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,5,150,100);if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,65,.6,20,4.4);BLUR.set(im,c)}return c}
+// 四周房間：整層先不透明地拼成一張小圖，再連續縮小、放大＝柔焦。整張一起模糊，房間邊緣和重疊的地方才不會有鋸齒和透影
+let NB={key:''};
+const NB_Q=4,NB_PAD=240;
+function nbCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingQuality='high';return [c,g]}
+function neighborLayer(list){
+  const got=list.filter(r=>IM[r.img]),key=[RID,PERIOD,ROOF?1:0,...got.map(r=>r.img)].join('|');
+  if(NB.key===key)return NB;
+  const x=Math.min(...list.map(r=>r.ox))-NB_PAD,y=Math.min(...list.map(r=>r.oy))-NB_PAD;
+  const n=v=>Math.ceil(v/NB_Q/8)*8,w=n(Math.max(...list.map(r=>r.ox))+W+NB_PAD-x),h=n(Math.max(...list.map(r=>r.oy))+H+NB_PAD-y);
+  const [c,g]=nbCanvas(w,h);g.scale(1/NB_Q,1/NB_Q);
+  for(const r of got){g.globalAlpha=r.void?.56:1;g.drawImage(IM[r.img],r.ox-x,r.oy-y,W,H);if(!r.void)drawRoof(r,r.ox-x,r.oy-y,g)}
+  let cur=c;for(const k of [2,4,2,1]){const [d,e]=nbCanvas(w/k,h/k);e.drawImage(cur,0,0,w/k,h/k);cur=d}
+  return NB={key,c:cur,x,y,w:w*NB_Q,h:h*NB_Q}}
 // 預先載入：先抓門口隔壁（含電梯另一頭）的房間，抓完才輪到同樓層其他房間；換了房間就改從新房間重排。省流量模式只抓隔壁
 async function preload(rid){
   const near=Object.values(ROOMS[rid].doors).map(o=>o.to);if(rid==='lobby')near.push('hall2');if(rid==='hall2')near.push('lobby');
@@ -1116,9 +1126,9 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
     cx.restore();break}
   case 'tv':case 'arcade':case 'film':case 'scope':{const pp=f.poly||[[f.r[0],f.r[1]],[f.r[2],f.r[1]],[f.r[2],f.r[3]],[f.r[0],f.r[3]]];const xs=pp.map(q=>q[0]),ys=pp.map(q=>q[1]);const x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys),w=x1-x0,h=y1-y0;
     const sp=new Path2D();pp.forEach(([x,y],i)=>i?sp.lineTo(x,y):sp.moveTo(x,y));sp.closePath();cx.save();cx.clip(sp);
-    if(f.t==='tv'){const sc=Math.floor((t/2600)+(f.s||0)*2)%TVP.length,p=TVP[sc];cx.globalAlpha=.88;cx.fillStyle=p[0];cx.fillRect(x0,y0,w,h);cx.fillStyle=p[1];cx.fillRect(x0,y0+h*.62,w,h*.38);
-      const bx=x0+((t/18)%(w+20))-10;cx.fillStyle=p[2];cx.fillRect(bx,y0+h*.45,8,8);cx.fillRect(x0+w*.7,y0+h*.18,6,6);cx.globalAlpha=.12;cx.fillStyle='#000';for(let y=y0;y<y1;y+=3)cx.fillRect(x0,y,w,1);
-      if((t%2600)<120){cx.globalAlpha=.8;cx.fillStyle='#fff';cx.fillRect(x0,y0,w,h)}}
+    if(f.t==='tv'){const sc=Math.floor((t/2600)+(f.s||0)*2)%TVP.length,p=TVP[sc];if(f.bw){cx.globalAlpha=.16;cx.fillStyle='#fff';cx.fillRect(x0,y0+(t/40)%(h+14)-10,w,7)}else{cx.globalAlpha=.88;cx.fillStyle=p[0];cx.fillRect(x0,y0,w,h);cx.fillStyle=p[1];cx.fillRect(x0,y0+h*.62,w,h*.38);
+      const bx=x0+((t/18)%(w+20))-10;cx.fillStyle=p[2];cx.fillRect(bx,y0+h*.45,8,8);cx.fillRect(x0+w*.7,y0+h*.18,6,6)}cx.globalAlpha=.12;cx.fillStyle='#000';for(let y=y0;y<y1;y+=3)cx.fillRect(x0,y,w,1);
+      if((t%2600)<120&&!f.bw){cx.globalAlpha=.8;cx.fillStyle='#fff';cx.fillRect(x0,y0,w,h)}}
     else if(f.t==='arcade'){const c=['#ff4d6d','#4dd2ff','#ffe14d','#7cff6b','#c77dff'];cx.globalAlpha=.85;cx.fillStyle='#0b1020';cx.fillRect(x0,y0,w,h);
       const k=Math.floor(t/180+(f.s||0)*5);for(let j=0;j<5;j++)for(let i=0;i<4;i++)if((k+i*3+j*5)%7<3){cx.fillStyle=c[(i+j+k)%5];cx.fillRect(x0+3+i*w/4,y0+3+j*h/5,w/4-3,h/5-3)}}
     else if(f.t==='film'){const fl=.12+.08*Math.sin(t/60)+.05*Math.sin(t/23);cx.globalAlpha=fl;cx.fillStyle='#fff6d8';cx.fillRect(x0,y0,w,h);
@@ -1208,9 +1218,10 @@ function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n
   cx.globalAlpha=.85;cx.strokeStyle='#fff6d0';cx.lineWidth=6;cx.lineCap='round';cx.lineJoin='round';const off=8+pulse*6;
   for(const k of [0,14]){const bx=vx*(off+k),by=vy*(off+k);cx.beginPath();cx.moveTo(bx-vx*10-vy*12,by-vy*10+vx*12);cx.lineTo(bx,by);cx.lineTo(bx-vx*10+vy*12,by-vy*10-vx*12);cx.stroke()}
   cx.restore()}
-function drawNeighbors(){const fl=R.floor;const list=Object.values(ROOMS).filter(r=>r.floor===fl&&r!==R&&!(TR&&r===TR.A)).sort((a,b)=>(a.row+a.col)-(b.row+b.col));
-  const vd=fl===2&&VOID_ROOM?{...VOID_ROOM,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
-  for(const r of list){const im=IM[r.img];if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im,r),r.ox,r.oy-50,W,H+50)}cx.globalAlpha=1}
+function drawNeighbors(){const fl=R.floor,list=Object.values(ROOMS).filter(r=>r.floor===fl&&r!==R);
+  if(fl===2&&VOID_ROOM)list.push({...VOID_ROOM,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1});
+  if(!list.length)return;list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
+  const n=neighborLayer(list);cx.globalAlpha=.5;cx.drawImage(n.c,n.x,n.y,n.w,n.h);cx.globalAlpha=1}
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
