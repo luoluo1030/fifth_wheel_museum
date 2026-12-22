@@ -193,7 +193,7 @@ function drawActor(){
   const occ=derived.occ.filter(o=>MuseumDepth.occludes(o,actor,b));
   g.save();g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(actor.x,actor.y,16,6,0,0,Math.PI*2);g.fill();g.restore();
   const bw=b[2]-b[0],bh=b[3]-b[1];actorCv.width=bw;actorCv.height=bh;ax.clearRect(0,0,bw,bh);ax.save();ax.translate(actor.x-b[0],actor.y-bob-b[1]);if(sp.flip)ax.scale(-1,1);ax.drawImage(sp.im,-w/2,-h+6,w,h);ax.restore();
-  if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
+  if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){const own=o.glass&&(room().layers||[]).find(q=>q.id===occOwner(derived.occ.indexOf(o)));if(own){ax.drawImage(C.glassMask(env,own,assetOf(own.asset),o.p),o.b[0],o.b[1]);continue}ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
   g.drawImage(actorCv,b[0],b[1]);
 }
 
@@ -369,6 +369,7 @@ function renderInspector(){
   if(tab==='depth'){const o=selObj();
     if(o){const s=section(o.name);s.append(el('p','人物和這件家具的前後關係：','sub'),choice([['auto','依腳底前後'],['front','永遠在人物前面'],['none','不遮擋']],o.occ||'auto',v=>mutate(()=>o.occ=v)));
       if((o.occ||'auto')==='auto'){s.append(el('p',o.depthLine?.length?'接地線是你畫的，會跟著家具移動。':'接地線是自動算的（家具貼地的下緣）。人物腳底在這條線後面時會被家具擋住。','sub'),btn(o.depthLine?.length?'重畫接地線':'自己畫接地線',()=>setTool('depthLine'),'small primary'));if(o.depthLine?.length)s.append(btn('改回自動',()=>mutate(()=>delete o.depthLine)))}
+      if(o.occ!=='none'){const see=C.hasGlass({...o,glass:undefined},assetOf(o.asset));s.append(el('p','人物站在後面時，透過玻璃看得到嗎：','sub'),choice([['auto','自動（'+(see?'有玻璃':'沒玻璃')+'）'],['on','透出人物'],['off','整件擋住']],o.glass===undefined?'auto':o.glass?'on':'off',v=>mutate(()=>{if(v==='auto')delete o.glass;else o.glass=v==='on'})),el('p','依素材本身的透明度：玻璃越透明，後面的人越清楚。','sub'))}
       box.append(s);return}
     if(sel?.type==='add'){const a=r.add[sel.i];if(!a){sel=null;return renderInspector()}const s=section(a.name||'手畫遮擋');s.append(field('名稱',a.name||'',v=>mutate(()=>a.name=String(v).slice(0,60)),{type:'text'}),choice([[false,'依腳底前後'],[true,'永遠在前面']],!!a.front,v=>mutate(()=>a.front=v)));
       if(!a.front)s.append(field('接地 Y',a.y,v=>mutate(()=>a.y=v),{min:0,max:H}));s.append(btn('刪除',()=>mutate(()=>{r.add.splice(sel.i,1);sel=null}),'small danger'));box.append(s);return}
@@ -1099,6 +1100,7 @@ async function openPhone(size){
   $('phoneIframe').removeAttribute('srcdoc');$('phoneIframe').src='about:blank';
   try{const r=room(),urls={};if(!r.legacy){const info0=await baseInfo(rid,r,0);for(const p of [0,1,2,3]){const info=p?await baseInfo(rid,r,p):info0;const c=C.compose(env,info,r.layers||[],assetOf,r.lights,p);urls['preview/scene-'+rid+(p?'_'+p:'')+'.webp']=await new Promise(res=>c.toBlob(b=>res(URL.createObjectURL(b)),'image/webp',.85))}}
     const baked={...C.clone(derived.baked),img:r.legacy?BASE[rid].img:'preview/scene-'+rid+'.webp'};delete baked.ground;
+    if(!r.legacy){const at=C.glassAtlas(env,r,derived.baked.occ,derived.baked.occOwner,assetOf),src='preview/scene-'+rid+'-glass.webp';C.setGlass(baked,at,src);if(at)urls[src]=await new Promise(res=>at.canvas.toBlob(b=>res(URL.createObjectURL(b)),'image/png'))}
     const actors=await previewActors(urls),arcade=await previewArcade(urls);const E=evt&&project.events[evt];window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,arcade,music:previewMusic(),time:{h:clock.h,weekend:clock.weekend},fest:evt,festivals:E?{[evt]:{name:E.name,from:E.from,to:E.to,music:E.music||{},rooms:{}}}:null};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
     if(Object.keys(project.texts||{}).length){// 文字改過：讀遊戲頁、套上新文字，用 srcdoc 開
       let html=await fetch('../index.html?t='+Date.now()).then(r=>r.text());html=MuseumText.apply('index.html',html,project.texts);

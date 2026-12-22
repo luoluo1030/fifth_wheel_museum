@@ -1302,8 +1302,9 @@ function actorBounds(a){
   const e=a.act?40*(a.scale||1):0;
   return [Math.floor(a.x-Math.max(30,w/2)-18-e),Math.floor(a.y-h*(a.act?1.12:1)-24-e),Math.ceil(a.x+Math.max(30,w/2)+18+e),Math.ceil(a.y+18+e/2)];
 }
+const glassIm=new WeakMap();// 玻璃展櫃的遮擋圖；還沒載入時先整塊擋住
 function roomDepth(r){
-  let occ=depthCache.get(r);if(!occ){const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);occ=MuseumDepth.room(r,SCENE_OVERRIDES[id]);depthCache.set(r,occ)}return occ;
+  let occ=depthCache.get(r);if(!occ){const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);occ=MuseumDepth.room(r,SCENE_OVERRIDES[id]);depthCache.set(r,occ);if(r.glass)pic(r.glass).then(i=>{if(i)glassIm.set(r,i)})}return occ;
 }
 function drawDepthActor(a,t){
   const b=actorBounds(a),occ=roomDepth(R).filter(o=>MuseumDepth.occludes(o,a,b));
@@ -1313,7 +1314,9 @@ function drawDepthActor(a,t){
   actorCtx.setTransform(1,0,0,1,0,0);actorCtx.clearRect(0,0,w,h);
   actorCtx.save();actorCtx.translate(-x,-y);drawActor(a,t,actorCtx);
   actorCtx.globalCompositeOperation='destination-out';actorCtx.fillStyle='#000';
-  for(const o of occ){actorCtx.beginPath();o.p.forEach(([x,y],i)=>i?actorCtx.lineTo(x,y):actorCtx.moveTo(x,y));actorCtx.closePath();actorCtx.fill()}
+  const glass=glassIm.get(R);
+  for(const o of occ){if(glass&&o.glass){const gw=o.b[2]-o.b[0],gh=o.b[3]-o.b[1];actorCtx.drawImage(glass,o.glass[0],o.glass[1],gw,gh,o.b[0],o.b[1],gw,gh);continue}
+    actorCtx.beginPath();o.p.forEach(([x,y],i)=>i?actorCtx.lineTo(x,y):actorCtx.moveTo(x,y));actorCtx.closePath();actorCtx.fill()}
   actorCtx.restore();cx.drawImage(actorCanvas,x,y);
 }
 const DARR={N:[1,-.55],W:[-1,-.55],E:[1,.55],S:[-1,.55]};
