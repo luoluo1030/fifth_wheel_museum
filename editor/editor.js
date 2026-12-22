@@ -153,7 +153,7 @@ function draw(){
   }
   if(tab==='positions'||view.markers)drawMarkers(rr);
   if(tab==='lights')for(const l of r.lights||[]){const on=sel?.type==='light'&&sel.id===l.id;g.save();g.setLineDash([rr*2,rr]);g.lineWidth=rr/(on?2:3);g.strokeStyle=l.color||'#ffd68c';g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*(l.flat??.55),0,0,Math.PI*2);g.stroke();g.restore();dot(g,[l.x,l.y],rr*1.4,l.color||'#ffd68c');if(on)dot(g,[l.x+l.r,l.y],rr*1.2,'#fff')}
-  if(tab==='objects'){const o=selObj();if(o&&!o.hidden&&view.handles){const {c,top,rot}=handles(o);g.save();g.lineWidth=Math.max(1,rr/3);g.strokeStyle=o.locked?'#8da697':'#ffddad';g.setLineDash(o.locked?[rr,rr]:[]);poly(g,c);g.stroke();g.setLineDash([]);if(!o.locked){g.beginPath();g.moveTo(...top);g.lineTo(...rot);g.stroke();for(const p of [...c,rot])dot(g,p,rr,'#ffddad')}g.restore()}
+  if(tab==='objects'){const o=selObj();if(o&&!o.hidden&&view.handles){const {c,top,rot,tilt}=handles(o);g.save();g.lineWidth=Math.max(1,rr/3);g.strokeStyle=o.locked?'#8da697':'#ffddad';g.setLineDash(o.locked?[rr,rr]:[]);poly(g,c);g.stroke();g.setLineDash([]);if(!o.locked){g.beginPath();g.moveTo(...top);g.lineTo(...rot);g.stroke();for(const p of [...c,rot])dot(g,p,rr,'#ffddad');tiltIcon(tilt,rr)}g.restore()}
     for(const [kind,map] of [['hot',r.binds?.hot],['fx',r.binds?.fx]])if(o)for(const [k,b] of Object.entries(map||{}))if(b.obj===o.id){const m=kind==='hot'?derived.baked.hot.find(h=>h.id===k):null;if(m)dot(g,[m.x,m.y],rr*1.1,'#fff2cb')}}
   if(tab==='actors'||tab==='preview')drawActors(rr);
   if(tab==='preview')drawActor();
@@ -186,7 +186,13 @@ function drawMarkers(rr){
   }
 }
 function selObj(){return sel?.type==='obj'?(room().layers||[]).find(o=>o.id===sel.id)||null:null}
-function handles(o){const c=C.corners(o),top=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2],cx=(c[0][0]+c[2][0])/2,cy=(c[0][1]+c[2][1])/2,dx=top[0]-cx,dy=top[1]-cy,L=Math.hypot(dx,dy)||1,rr=R()*4;return {c,top,rot:[top[0]+dx/L*rr,top[1]+dy/L*rr]}}
+function handles(o){const c=C.corners(o),top=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2],cx=(c[0][0]+c[2][0])/2,cy=(c[0][1]+c[2][1])/2,dx=top[0]-cx,dy=top[1]-cy,L=Math.hypot(dx,dy)||1,rr=R()*4;
+  // 傾斜圓鈕：放在沒傾斜時的下緣外面，拖的時候位置才不會跑掉；超出畫面就收進來
+  const f=C.corners(C.flat(o)),bm=[(f[2][0]+f[3][0])/2,(f[2][1]+f[3][1])/2],ex=bm[0]-(f[0][0]+f[2][0])/2,ey=bm[1]-(f[0][1]+f[2][1])/2,E=Math.hypot(ex,ey)||1,k=R()*6;
+  return {c,top,rot:[top[0]+dx/L*rr,top[1]+dy/L*rr],tilt:[C.clamp(bm[0]+ex/E*k,k/2,W-k/2),C.clamp(bm[1]+ey/E*k,k/2,H-k/2)]}}
+function tiltIcon(p,rr){const r=rr*2.2,a=r*.62,h=r*.24;dot(g,p,r,'#2f7fd6','#fff');g.save();g.strokeStyle='#fff';g.lineWidth=rr/3;g.beginPath();for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=p[0]+x*a,Y=p[1]+y*a;g.moveTo(...p);g.lineTo(X,Y);g.moveTo(X-x*h+y*h,Y-y*h+x*h);g.lineTo(X,Y);g.lineTo(X-x*h-y*h,Y-y*h-x*h)}g.stroke();g.restore()}
+// 角度：整數、限制在 ±75°，接近 0 就回正；0 不寫進存檔
+function setTilt(o,k,v){v=Math.round(C.clamp(v,-C.TILT,C.TILT));if(Math.abs(v)<2)v=0;if(v)o[k]=v;else delete o[k]}
 const actorCv=canvas(10,10),ax=actorCv.getContext('2d');
 function drawActor(){
   const me=project.actors?.[A.PLAYER],sp=me&&poseImg(A.PLAYER,{dir:actor.dir||'down',moving:!!actor.moving,ms:actor.ms||0,speed:me.speed});if(!sp)return;
@@ -201,7 +207,7 @@ function drawActor(){
 /* ================= 分頁、工具列、左側面板、屬性 ================= */
 const TABS={
   base:{title:'底圖',hint:'每個時段可以換一張空房底圖。只換白天時，其他時段會先自動調色。可以疊上原本的底圖對位，也能調整地板的四個角。',legend:[['#7fd0ff','地板範圍']]},
-  objects:{title:'擺物件',hint:'點家具拖曳移動，角點縮放，上方圓點旋轉。從左邊素材庫點一下或拖進畫面就能新增。',legend:[]},
+  objects:{title:'擺物件',hint:'點家具拖曳移動，角點縮放，上方圓點旋轉，下方藍色圓鈕 3D 傾斜。從左邊素材庫點一下或拖進畫面就能新增。',legend:[]},
   lights:{title:'光源',hint:'在傍晚、晚上、凌晨會亮的局部光（檯燈、窗光）。選「＋放一盞燈」再點畫面。',legend:[]},
   collision:{title:'碰撞',hint:'綠色是可以走的地方。點家具可以看它擋住的範圍（紅色），在右邊改擋路方式；也可以手動加阻擋區或通行區。',legend:[['#68d49c','可走'],['#ff7883','阻擋區'],['#4ed191','通行區']]},
   depth:{title:'前後圖層',hint:'金色是家具輪廓，人物腳底在青色接地線後面時會被家具擋住。點家具可以改遮擋方式或重畫接地線。',legend:[['#f4bd6d','家具輪廓'],['#77d5f0','接地線'],['#c396ff','永遠在前面']]},
@@ -345,7 +351,10 @@ function renderInspector(){
     const s=section('物件屬性');s.append(field('名稱',o.name,v=>editObj(x=>x.name=String(v).slice(0,150)||'未命名'),{type:'text'}));
     const g1=el('div',null,'grid2');g1.append(field('X',Math.round(o.x),v=>editObj(x=>x.x=v),{min:-500,max:2000}),field('Y',Math.round(o.y),v=>editObj(x=>x.y=v),{min:-500,max:1500}),field('寬',Math.round(o.w),v=>editObj(x=>{if(lockAspect)x.h=x.h*v/x.w;x.w=v}),{min:4,max:4500}),field('高',Math.round(o.h),v=>editObj(x=>{if(lockAspect)x.w=x.w*v/x.h;x.h=v}),{min:4,max:4500}),field('旋轉 °',Math.round(o.rotation*10)/10,v=>editObj(x=>x.rotation=((v%360)+360)%360),{min:-3600,max:3600}),field('不透明度 %',Math.round((o.opacity??1)*100),v=>editObj(x=>x.opacity=v/100),{min:0,max:100}));
     s.append(g1,lbl('等比例縮放',lockAspect,v=>lockAspect=v));
-    const g2=el('div',null,'grid2');g2.append(btn(o.flipX?'✓ 水平鏡像':'水平鏡像',()=>editObj(x=>x.flipX=!x.flipX)),btn(o.flipY?'✓ 垂直鏡像':'垂直鏡像',()=>editObj(x=>x.flipY=!x.flipY)),btn('重設變形',()=>editObj(x=>{const a=assetOf(x.asset);if(a){x.w=a.rect[2];x.h=a.rect[3]}x.rotation=0;x.flipX=x.flipY=false;x.opacity=1})),btn('裁切',openCrop),btn(o.locked?'解除鎖定':'鎖定',()=>mutate(()=>o.locked=!o.locked)),btn(o.hidden?'顯示':'隱藏',()=>mutate(()=>o.hidden=!o.hidden)),btn('複製到其他房間',copyToRoomDialog),btn('刪除',removeObj,'small danger'));s.append(g2);
+    s.append(el('h4','3D 傾斜'),tiltRange(o,'tiltY','左右傾斜'),tiltRange(o,'tiltX','前後傾斜'));
+    if(C.tilted(o))s.append(btn('取消傾斜',()=>editObj(x=>{delete x.tiltX;delete x.tiltY})));
+    s.append(el('p','也可以直接拖家具下方的藍色圓鈕；按住 Shift 每 15° 一格。整張圖會像紙板一樣斜過去。','sub'));
+    const g2=el('div',null,'grid2');g2.append(btn(o.flipX?'✓ 水平鏡像':'水平鏡像',()=>editObj(x=>x.flipX=!x.flipX)),btn(o.flipY?'✓ 垂直鏡像':'垂直鏡像',()=>editObj(x=>x.flipY=!x.flipY)),btn('重設變形',()=>editObj(x=>{const a=assetOf(x.asset);if(a){x.w=a.rect[2];x.h=a.rect[3]}x.rotation=0;x.flipX=x.flipY=false;x.opacity=1;delete x.tiltX;delete x.tiltY})),btn('裁切',openCrop),btn(o.locked?'解除鎖定':'鎖定',()=>mutate(()=>o.locked=!o.locked)),btn(o.hidden?'顯示':'隱藏',()=>mutate(()=>o.hidden=!o.hidden)),btn('複製到其他房間',copyToRoomDialog),btn('刪除',removeObj,'small danger'));s.append(g2);
     const bound=boundTo(o);s.append(el('h4','跟著這件家具走的東西'));
     if(!bound.length)s.append(el('p','沒有。可以在「門與位置」把展品或特效綁到這件家具。','sub'));
     for(const b of bound){const row=el('div',null,'row');row.append(el('span',b.label,'sub'),el('span',null,'grow'),btn('解除',()=>unbind(b.kind,b.key)));s.append(row)}
@@ -399,7 +408,7 @@ function bindingOf(m){return (m.cat==='hot'||m.cat==='fx')&&room().binds?.[m.cat
 function absHot(id){return derived.baked.hot.find(h=>h.id===id)}
 function bindTo(kind,key,objId,m){mutate(()=>{const r=room();r.binds??={hot:{},fx:{}};r.binds[kind]??={};
   if(kind==='hot'){const h=absHot(key);if(!objId){delete r.binds.hot[key];(r.points??={}).hot??={};r.points.hot[key]={x:h.x,y:h.y,ax:h.ax,ay:h.ay};return}
-    const o=r.layers.find(x=>x.id===objId);r.binds.hot[key]={obj:o.id,ref:C.refOf(o),pts:{x:C.toNorm(o,[h.x,h.y]),a:C.toNorm(o,[h.ax,h.ay])}};if(r.points?.hot)delete r.points.hot[key];return}
+    const o=r.layers.find(x=>x.id===objId);r.binds.hot[key]={obj:o.id,ref:C.refOf(o),pts:{x:C.toNorm(o,[h.x,h.y]),a:C.toNorm(C.flat(o),[h.ax,h.ay])}};if(r.points?.hot)delete r.points.hot[key];return}
   // 特效：綁定後以「綁定時」家具的位置為準
   const j=derived.baked.fx.findIndex((x,i)=>fxIndex(i)==key),f=j>=0?derived.baked.fx[j]:base().fx[key];const bf=base().fx[key];
   if(!objId){const c=C.fxCenter(f),c0=C.fxCenter(bf);delete r.binds.fx[key];(r.points??={}).fx??={};r.points.fx[key]={dx:Math.round(c[0]-c0[0]),dy:Math.round(c[1]-c0[1])};return}
@@ -412,7 +421,7 @@ function moveMarker(m,p,commit){const r=room(),P=p.map(v=>Math.round(C.clamp(v,0
     if(m.cat==='center')r.points.center=P;
     else if(m.cat==='doors'){(r.points.doors??={})[m.id]??={};const q=r.points.doors[m.id];if(m.kind==='x'){q.x=P[0];q.y=P[1]}else{q.sx=P[0];q.sy=P[1]}}
     else if(m.cat==='npc'||m.cat==='pets'){(r.points[m.cat]??={})[m.id]={x:P[0],y:P[1]}}
-    else if(m.cat==='hot'){const bd=r.binds?.hot?.[m.id],o=bd&&r.layers.find(x=>x.id===bd.obj);if(o){bd.pts??={};const h=absHot(m.id);bd.pts.x??=C.toNorm(o,[h.x,h.y]);bd.pts.a??=C.toNorm(o,[h.ax,h.ay]);bd.pts[m.kind==='a'?'a':'x']=C.toNorm(o,P)}
+    else if(m.cat==='hot'){const bd=r.binds?.hot?.[m.id],o=bd&&r.layers.find(x=>x.id===bd.obj);if(o){bd.pts??={};const h=absHot(m.id);bd.pts.x??=C.toNorm(o,[h.x,h.y]);bd.pts.a??=C.toNorm(C.flat(o),[h.ax,h.ay]);bd.pts[m.kind==='a'?'a':'x']=C.toNorm(m.kind==='a'?C.flat(o):o,P)}
       else{(r.points.hot??={})[m.id]??={};const q=r.points.hot[m.id];if(m.kind==='a'){q.ax=P[0];q.ay=P[1]}else{q.x=P[0];q.y=P[1]}}}
     else if(m.cat==='fx'){(r.points.fx??={})[m.id]??={dx:0,dy:0};const q=r.points.fx[m.id];q.dx+=P[0]-m.p[0];q.dy+=P[1]-m.p[1]}};
   if(commit)mutate(apply);else{apply();invalidate(true);requestDraw()}}
@@ -423,6 +432,10 @@ function resetMarker(m){mutate(()=>{const r=room(),p=r.points||{};
   else if(m.cat==='fx')delete p.fx?.[m.id]})}
 
 /* ================= 物件操作 ================= */
+// 傾斜滑桿＋角度輸入：拉的時候先畫給你看，放開才記一步復原
+function tiltRange(o,k,label){const w=el('div',null,'row'),v=o[k]||0,l=el('label',label+' °','field'),i=el('input'),n=el('input');i.type='range';n.type='number';for(const x of [i,n]){x.min=-C.TILT;x.max=C.TILT;x.step=1;x.value=v;x.disabled=!!o.locked;x.setAttribute('aria-label',label)}n.style.width='72px';l.style.flex='1';
+  const done=t=>{setTilt(o,k,v);editObj(x=>setTilt(x,k,t))};
+  i.oninput=()=>{n.value=i.value;setTilt(o,k,+i.value);requestDraw()};i.onchange=()=>done(+i.value);n.onchange=()=>{const t=Number(n.value);if(Number.isFinite(t))done(t);else n.value=v};l.append(i);w.append(l,n);return w}
 function editObj(fn){const o=selObj();if(o&&!o.locked)mutate(()=>fn(o))}
 function reorder(where){const o=selObj();if(!o)return;mutate(()=>{const L=room().layers,i=L.indexOf(o);L.splice(i,1);const to=where==='front'?L.length:where==='back'?0:C.clamp(i+(where==='up'?1:-1),0,L.length);L.splice(to,0,o)})}
 function newObj(id,p=[750,650]){const a=assetOf(id),[,,w,h]=a.rect,s=Math.min(1,550/Math.max(w,h));return {id:C.uid('obj'),asset:id,name:libName(id)||'物件',x:Math.round(p[0]),y:Math.round(p[1]),w:Math.max(4,Math.round(w*s)),h:Math.max(4,Math.round(h*s)),rotation:0,flipX:false,flipY:false,opacity:1,crop:[0,0,1,1],locked:false,hidden:false,col:'auto',occ:'auto'}}
@@ -452,7 +465,7 @@ cv.addEventListener('pointerdown',e=>{
   if(tool==='depthLine'||tool==='colPoly'){if(tool==='colPoly'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
   if(tool==='addLight'){const l={id:C.uid('light'),name:'燈 '+((r.lights||[]).length+1),x:Math.round(p[0]),y:Math.round(p[1]),r:120,color:'#ffd68c',strength:.7,flat:.55,periods:[0,.55,1,.8]};mutate(()=>{(r.lights??=[]).push(l);sel={type:'light',id:l.id}});setTool('select');return}
   if(tab==='objects'){let o=selObj(),kind=null,corner=-1;
-    if(o&&!o.locked&&!o.hidden){const h=handles(o);if(near(p,h.rot,rr))kind='rotate';else{corner=h.c.findIndex(q=>near(p,q,rr));if(corner>=0)kind='scale'}}
+    if(o&&!o.locked&&!o.hidden){const h=handles(o);if(near(p,h.tilt,rr*1.5))kind='tilt';else if(near(p,h.rot,rr))kind='rotate';else{corner=h.c.findIndex(q=>near(p,q,rr));if(corner>=0)kind='scale'}}
     if(!kind){o=hitObj(p);sel=o?{type:'obj',id:o.id}:null;refresh();if(!o||o.locked)return;kind='move'}
     start({kind,id:o.id,orig:C.clone(o),corner,angle:Math.atan2(p[1]-o.y,p[0]-o.x)});return}
   if(tab==='base'){
@@ -479,8 +492,9 @@ cv.addEventListener('pointermove',e=>{
   drag.changed=true;
   switch(drag.kind){
     case 'move':{const o=r.layers.find(x=>x.id===drag.id);o.x=sn(drag.orig.x+dx);o.y=sn(drag.orig.y+dy);break}
-    case 'scale':{const o=r.layers.find(x=>x.id===drag.id),d=drag.orig,q=C.local(d,p),[l,t,rr,b]=C.cropBox(d),[cx,cy]=[[l,t],[rr,t],[rr,b],[l,b]][drag.corner];let sx=Math.abs(cx)>1?C.clamp(q[0]/cx,.05,20):1,sy=Math.abs(cy)>1?C.clamp(q[1]/cy,.05,20):1;if(lockAspect!==e.shiftKey){const s=C.clamp((q[0]*cx+q[1]*cy)/(cx*cx+cy*cy||1),.05,20);sx=sy=s}o.w=Math.round(C.clamp(d.w*sx,4,4500)*10)/10;o.h=Math.round(C.clamp(d.h*sy,4,4500)*10)/10;break}
+    case 'scale':{const o=r.layers.find(x=>x.id===drag.id),d=drag.orig;if(C.tilted(d)){const w=C.corners(d)[drag.corner],vx=w[0]-d.x,vy=w[1]-d.y,s=C.clamp(((p[0]-d.x)*vx+(p[1]-d.y)*vy)/(vx*vx+vy*vy||1),.05,20);o.w=Math.round(C.clamp(d.w*s,4,4500)*10)/10;o.h=Math.round(C.clamp(d.h*s,4,4500)*10)/10;break}const q=C.local(d,p),[l,t,rr,b]=C.cropBox(d),[cx,cy]=[[l,t],[rr,t],[rr,b],[l,b]][drag.corner];let sx=Math.abs(cx)>1?C.clamp(q[0]/cx,.05,20):1,sy=Math.abs(cy)>1?C.clamp(q[1]/cy,.05,20):1;if(lockAspect!==e.shiftKey){const s=C.clamp((q[0]*cx+q[1]*cy)/(cx*cx+cy*cy||1),.05,20);sx=sy=s}o.w=Math.round(C.clamp(d.w*sx,4,4500)*10)/10;o.h=Math.round(C.clamp(d.h*sy,4,4500)*10)/10;break}
     case 'rotate':{const o=r.layers.find(x=>x.id===drag.id);let a=drag.orig.rotation+(Math.atan2(p[1]-drag.orig.y,p[0]-drag.orig.x)-drag.angle)*180/Math.PI;if(e.shiftKey)a=Math.round(a/15)*15;o.rotation=Math.round((((a%360)+360)%360)*10)/10;break}
+    case 'tilt':{const o=r.layers.find(x=>x.id===drag.id),k=3/R(),sn15=v=>e.shiftKey?Math.round(v/15)*15:v;setTilt(o,'tiltY',sn15((drag.orig.tiltY||0)+dx*k));setTilt(o,'tiltX',sn15((drag.orig.tiltX||0)-dy*k));$('coord').textContent=`左右 ${o.tiltY||0}°　前後 ${o.tiltX||0}°`;break}
     case 'quad':{r.quad??=C.clone(base().quad);r.quad[drag.i]=p.map(Math.round);break}
     case 'bgMove':{const t=bgTf();t.x=Math.round(drag.orig.x+dx);t.y=Math.round(drag.orig.y+dy);break}
     case 'bgScale':{const t=bgTf(),s=Math.max(.1,(p[0]-drag.orig.x)/drag.orig.w);t.w=Math.round(drag.orig.w*s);t.h=Math.round(drag.orig.h*s);break}
@@ -1205,7 +1219,7 @@ function runValidation(){
   const objs=new Set((r.layers||[]).filter(o=>!o.hidden).map(o=>o.id));
   for(const [k,bd] of Object.entries(r.binds?.hot||{}))if(!objs.has(bd.obj))warns.push('互動點「'+(base().hot.find(h=>h.id===k)?.lab||k)+'」綁的家具已隱藏或刪除');
   for(const [k,bd] of Object.entries(r.binds?.fx||{}))if(!objs.has(bd.obj))warns.push(fxLabel(base().fx[k])+' 綁的家具已隱藏或刪除，特效不會出現');
-  for(const [k,bd] of Object.entries(r.binds?.fx||{})){const o=(r.layers||[]).find(x=>x.id===bd.obj);if(o&&(Math.abs(((o.rotation-bd.ref.rotation)%360+540)%360-180)>2||o.flipX!==bd.ref.flipX))warns.push(fxLabel(base().fx[k])+'：家具旋轉或鏡像過，動畫不會跟著轉')}
+  for(const [k,bd] of Object.entries(r.binds?.fx||{})){const o=(r.layers||[]).find(x=>x.id===bd.obj);if(o&&(Math.abs(((o.rotation-bd.ref.rotation)%360+540)%360-180)>2||o.flipX!==bd.ref.flipX||(o.tiltX||0)!==(bd.ref.tiltX||0)||(o.tiltY||0)!==(bd.ref.tiltY||0)))warns.push(fxLabel(base().fx[k])+'：家具旋轉、傾斜或鏡像過，動畫不會跟著轉')}
   box.className='message'+(issues.length?' error':warns.length?' warn':'');box.replaceChildren(el('strong',issues.length?`發現 ${issues.length} 個問題`:warns.length?`${count} 個位置都走得到，有 ${warns.length} 個提醒`:`✓ ${count} 個位置都走得到`));
   for(const m of issues)box.append(el('div','✗ '+m));for(const m of warns)box.append(el('div','⚠ '+m));
 }

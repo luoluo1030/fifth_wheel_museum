@@ -9,16 +9,26 @@ const MuseumSceneCore=(()=>{
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const uid=p=>(p||'obj')+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
 
+  /* ---------- 3D 傾斜：整張圖像一片紙板繞自己的中心傾斜 ----------
+     tiltY 左右傾斜（正＝右邊往後退）、tiltX 前後傾斜（正＝上緣往後退），單位是度；沒寫就是 0。
+     順序：鏡像 → 傾斜 → 平面旋轉。視距跟著家具大小走，縮放後透視的樣子不變。 */
+  const TILT=75,tilted=o=>!!(o.tiltX||o.tiltY),flat=o=>tilted(o)?{...o,tiltX:0,tiltY:0}:o;
+  function tiltOf(o){const a=(o.tiltX||0)*Math.PI/180,b=(o.tiltY||0)*Math.PI/180;return {d:2.2*Math.max(o.w,o.h),ca:Math.cos(a),sa:Math.sin(a),cb:Math.cos(b),sb:Math.sin(b)}}
+  function tilt(o,[x,y],t=tiltOf(o)){const {d,ca,sa,cb,sb}=t,s=d/Math.max(d*.2,d-y*sa+x*sb*ca);return [x*cb*s,(y*ca+x*sb*sa)*s]}
+  // 反過來：畫面上的點 → 傾斜前的點。超過地平線（看不到那片紙板）的點回傳很遠的位置
+  function untilt(o,[X,Y],t=tiltOf(o)){const {d,ca,sa,cb,sb}=t,a1=X*sb*ca-d*cb,b1=-X*sa,a2=Y*sb*ca-d*sb*sa,b2=-(Y*sa+d*ca),det=a1*b2-a2*b1;if(Math.abs(det)<1e-9)return [1e9,1e9];
+    const x=(-X*d*b2+Y*d*b1)/det,y=(-a1*Y*d+a2*X*d)/det;return d-y*sa+x*sb*ca>0?[x,y]:[1e9,1e9]}
+
   /* ---------- 家具的位置變換（與物件配置工作室相同） ---------- */
-  function local(o,p){const a=o.rotation*Math.PI/180,dx=p[0]-o.x,dy=p[1]-o.y;return [(dx*Math.cos(a)+dy*Math.sin(a))*(o.flipX?-1:1),(-dx*Math.sin(a)+dy*Math.cos(a))*(o.flipY?-1:1)]}
-  function world(o,p){const a=o.rotation*Math.PI/180,x=p[0]*(o.flipX?-1:1),y=p[1]*(o.flipY?-1:1);return [o.x+x*Math.cos(a)-y*Math.sin(a),o.y+x*Math.sin(a)+y*Math.cos(a)]}
+  function local(o,p){const a=o.rotation*Math.PI/180,dx=p[0]-o.x,dy=p[1]-o.y;let q=[dx*Math.cos(a)+dy*Math.sin(a),-dx*Math.sin(a)+dy*Math.cos(a)];if(tilted(o))q=untilt(o,q);return [q[0]*(o.flipX?-1:1),q[1]*(o.flipY?-1:1)]}
+  function world(o,p){const a=o.rotation*Math.PI/180;let x=p[0]*(o.flipX?-1:1),y=p[1]*(o.flipY?-1:1);if(tilted(o))[x,y]=tilt(o,[x,y]);return [o.x+x*Math.cos(a)-y*Math.sin(a),o.y+x*Math.sin(a)+y*Math.cos(a)]}
   // 正規化座標（-.5～.5，相對於寬高），家具縮放時一起縮放
   const toNorm=(o,p)=>{const q=local(o,p);return [q[0]/o.w,q[1]/o.h]};
   const fromNorm=(o,n)=>world(o,[n[0]*o.w,n[1]*o.h]);
   function cropBox(o){const [l,t,r,b]=o.crop||[0,0,1,1];return [(l-.5)*o.w,(t-.5)*o.h,(r-.5)*o.w,(b-.5)*o.h]}
   function corners(o){const [l,t,r,b]=cropBox(o);return [[l,t],[r,t],[r,b],[l,b]].map(p=>world(o,p))}
   function bounds(o){const c=corners(o),xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
-  const tkey=o=>[o.asset,o.x,o.y,o.w,o.h,o.rotation,o.flipX,o.flipY,(o.crop||[]).join(','),o.opacity].join('|');
+  const tkey=o=>[o.asset,o.x,o.y,o.w,o.h,o.rotation,o.flipX,o.flipY,(o.crop||[]).join(','),o.opacity,o.tiltX||0,o.tiltY||0].join('|');
   // 把「綁定當時」的家具位置 ref 換成家具目前的位置：a → 同一個家具上的同一點
   function follow(ref,o,p){return fromNorm(o,toNorm(ref,p))}
   function scaleOf(ref,o){return Math.sqrt((o.w*o.h)/(ref.w*ref.h||1))||1}
@@ -30,9 +40,10 @@ const MuseumSceneCore=(()=>{
     if(x1<x0||y1<y0||!a?.pixels)return null;
     const w=x1-x0+1,h=y1-y0+1,out=new Uint8Array(w*h),[sx,sy,sw,sh]=a.rect,[l,t,r,bb]=o.crop||[0,0,1,1],op=o.opacity??1;
     const rad=o.rotation*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad),fx=o.flipX?-1:1,fy=o.flipY?-1:1;
+    const T=tilted(o)&&tiltOf(o);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const px=(x0+i)*S+S/2,py=(y0+j)*S+S/2,dx=px-o.x,dy=py-o.y;
-      const u=(dx*cs+dy*sn)*fx/o.w+.5,v=(-dx*sn+dy*cs)*fy/o.h+.5;
+      const px=(x0+i)*S+S/2,py=(y0+j)*S+S/2,dx=px-o.x,dy=py-o.y;let qx=dx*cs+dy*sn,qy=-dx*sn+dy*cs;if(T)[qx,qy]=untilt(o,[qx,qy],T);
+      const u=qx*fx/o.w+.5,v=qy*fy/o.h+.5;
       if(u<l||u>=r||v<t||v>=bb)continue;
       const X=Math.floor(sx+u*sw),Y=Math.floor(sy+v*sh);
       out[j*w+i]=a.pixels[(Y*a.pixelWidth+X)*4+3]*op;
@@ -249,7 +260,7 @@ const MuseumSceneCore=(()=>{
   }
   function fxCenter(f){if(Array.isArray(f.poly))return [f.poly.reduce((s,p)=>s+p[0],0)/f.poly.length,f.poly.reduce((s,p)=>s+p[1],0)/f.poly.length];
     if(Array.isArray(f.r)&&f.r.length===4)return [(f.r[0]+f.r[2])/2,(f.r[1]+f.r[3])/2];if(f.t==='anim')return [f.x+f.w/2,f.y+f.h/2];return [f.x,f.y]}
-  const refOf=o=>({x:o.x,y:o.y,w:o.w,h:o.h,rotation:o.rotation,flipX:o.flipX,flipY:o.flipY});
+  const refOf=o=>({x:o.x,y:o.y,w:o.w,h:o.h,rotation:o.rotation,flipX:o.flipX,flipY:o.flipY,...(o.tiltX?{tiltX:o.tiltX}:{}),...(o.tiltY?{tiltY:o.tiltY}:{})});
   // 找包住某一點的家具（最上層、像素不透明優先）
   function objectAt(room,p,assetOf,{opaque=true}={}){
     const L=(room.layers||[]).filter(o=>!o.hidden);
@@ -273,7 +284,8 @@ const MuseumSceneCore=(()=>{
     // 綁定的互動點：bd.pts 是在家具上手動微調過的位置（正規化座標）
     for(const h of r.hot){const bd=b.hot?.[h.id],o=bd&&objs.get(bd.obj);if(o&&!o.hidden){
       [h.x,h.y]=bd.pts?.x?fromNorm(o,bd.pts.x).map(Math.round):bindPoint(bd.ref,o,[h.x,h.y]);
-      [h.ax,h.ay]=bd.pts?.a?fromNorm(o,bd.pts.a).map(Math.round):bindPoint(bd.ref,o,[h.ax,h.ay])}}
+      // 站位在地上，不跟著紙板傾斜
+      [h.ax,h.ay]=bd.pts?.a?fromNorm(flat(o),bd.pts.a).map(Math.round):bindPoint(bd.ref&&flat(bd.ref),flat(o),[h.ax,h.ay])}}
     // 特效：綁定的家具被刪掉或隱藏時，特效一起拿掉；points.fx[i] 是手動平移
     const fxIndex=[];
     r.fx=(r.fx||[]).map((f,i)=>{const bd=b.fx?.[i],o=bd&&objs.get(bd.obj);if(bd&&(!o||o.hidden))return null;let g=o?moveFx(f,bd.ref,o):f;const d=room.points?.fx?.[i];if(d&&(d.dx||d.dy))g=moveFx(g,{x:0,y:0,w:1,h:1,rotation:0},{x:d.dx||0,y:d.dy||0,w:1,h:1,rotation:0});fxIndex.push(i);return g}).filter(Boolean);
@@ -333,7 +345,25 @@ const MuseumSceneCore=(()=>{
   function festMusic(music,ev,rooms){const m=clone(music||{});if(!ev?.music)return m;m.rooms??={};for(const id of rooms){const s=ev.music[id]||ev.music['*'];if(s)m.rooms[id]={...(m.rooms[id]||{}),song:s,periods:[]}}return m}
 
   /* ---------- 圖片：底圖、家具、時段打光、局部光源 ---------- */
-  function drawObject(g,o,a,img){if(o.hidden||(o.opacity??1)<=0||!a)return;const [sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
+  const newCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c}return require('@napi-rs/canvas').createCanvas(w,h)};
+  // 傾斜的家具：先照平常的大小畫一張平的（兩倍解析度），再逐點換算成傾斜後的樣子（每點取 4 個樣本，邊緣才不會鋸齒）
+  const warpCache=new Map();
+  function warped(o,a,img){
+    const src=img||a.image,key=tkey(o)+'|'+(o.opacity??1);let v=warpCache.get(key);if(v&&v.src===src)return v;
+    const Q=Math.min(2,2048/Math.max(o.w,o.h)),[L,T,R,B]=cropBox(o),fw=Math.max(1,Math.ceil((R-L)*Q)),fh=Math.max(1,Math.ceil((B-T)*Q)),fc=newCanvas(fw,fh),fg=fc.getContext('2d'),[sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
+    fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';fg.drawImage(src,sx+l*sw,sy+t*sh,(r-l)*sw,(b-t)*sh,0,0,fw,fh);const F=fg.getImageData(0,0,fw,fh).data,kx=fw/(R-L),ky=fh/(B-T);
+    const bb=bounds(o),x0=Math.max(-W,Math.floor(bb[0])-1),y0=Math.max(-H,Math.floor(bb[1])-1),x1=Math.min(2*W,Math.ceil(bb[2])+1),y1=Math.min(2*H,Math.ceil(bb[3])+1),w=x1-x0,h=y1-y0;if(w<1||h<1)return null;
+    const c=newCanvas(w,h),g=c.getContext('2d'),D=g.createImageData(w,h),O=D.data,M=tiltOf(o),rad=o.rotation*Math.PI/180,cs=Math.cos(rad),sn=Math.sin(rad),fx=o.flipX?-1:1,fy=o.flipY?-1:1;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){let pr=0,pg=0,pb=0,pa=0;
+      for(let n=0;n<4;n++){const dx=x0+i+(n&1?.75:.25)-o.x,dy=y0+j+(n&2?.75:.25)-o.y,q=untilt(o,[dx*cs+dy*sn,-dx*sn+dy*cs],M),u=(q[0]*fx-L)*kx-.5,v=(q[1]*fy-T)*ky-.5;
+        if(u<=-1||v<=-1||u>=fw||v>=fh)continue;const X=Math.floor(u),Y=Math.floor(v),au=u-X,av=v-Y;
+        for(let m=0;m<4;m++){const ix=X+(m&1),iy=Y+(m>>1);if(ix<0||iy<0||ix>=fw||iy>=fh)continue;const k=(iy*fw+ix)*4,e=(m&1?au:1-au)*(m>>1?av:1-av)*F[k+3];pr+=F[k]*e;pg+=F[k+1]*e;pb+=F[k+2]*e;pa+=e}}
+      if(pa>0){const k=(j*w+i)*4;O[k]=pr/pa;O[k+1]=pg/pa;O[k+2]=pb/pa;O[k+3]=pa/4}}
+    g.putImageData(D,0,0);v={src,c,x:x0,y:y0};if(warpCache.size>40)warpCache.delete(warpCache.keys().next().value);warpCache.set(key,v);return v;
+  }
+  function drawObject(g,o,a,img){if(o.hidden||(o.opacity??1)<=0||!a)return;
+    if(tilted(o)){const v=warped(o,a,img);if(v){g.save();g.globalAlpha=o.opacity??1;g.drawImage(v.c,v.x,v.y);g.restore()}return}
+    const [sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
     g.save();g.globalAlpha=o.opacity??1;g.translate(o.x,o.y);g.rotate(o.rotation*Math.PI/180);g.scale(o.flipX?-1:1,o.flipY?-1:1);
     g.drawImage(img||a.image,sx+l*sw,sy+t*sh,(r-l)*sw,(b-t)*sh,(l-.5)*o.w,(t-.5)*o.h,(r-l)*o.w,(b-t)*o.h);g.restore()}
   function drawBase(g,bg,tf){if(!bg)return;if(tf)g.drawImage(bg,tf.x,tf.y,tf.w,tf.h);else g.drawImage(bg,0,0,W,H)}
@@ -389,7 +419,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
+  return {W,H,MK,MW,MH,S,PERIODS,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
