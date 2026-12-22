@@ -48,7 +48,8 @@ let holdDraft=false; // 還沒選完要用哪一版之前不能存，不然舊�
 async function saveDraft(){if(holdDraft)return;try{await dbOp('kv','readwrite',s=>s.put({project,base:BASELINE,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=M3.same({...cleanShape(project),uploads:{}},BASELINE)?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
 async function loadRepo(){
   const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
-  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);BASELINE=cleanShape(shapeOf(sc));BASELINE.uploads={};
+  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);BASELINE=C.clone(cleanShape(shapeOf(sc)));BASELINE.uploads={};// 要複製一份：和草稿共用的話，改了家具會被當成沒改過
+ 
   CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
 }
 
