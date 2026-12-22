@@ -31,6 +31,20 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
   o.col='custom';o.colPoly=[[[-.2,.3],[.2,.3],[.2,.45],[-.2,.45]]];const c1=C.blockCells(o,assetOf(o.asset)).length;o.w*=2;o.h*=2;const c2=C.blockCells(o,assetOf(o.asset)).length;
   assert(c2>c1*3,'自訂碰撞要跟著縮放');o.col='none';assert.strictEqual(C.blockCells(o,assetOf(o.asset)).length,0,'不擋路');
 
+  // 3D 傾斜：座標來回一致、四角和畫出來的範圍相符、碰撞和遮擋跟著變；沒傾斜的家具完全不受影響
+  {const t=C.clone(scene.rooms[id]).layers.find(x=>x.id===bd.obj),as=assetOf(t.asset),box=C.bounds(t);
+    for(const [tx,ty,rot,flip] of [[0,45,0,false],[45,0,0,false],[-30,-60,20,true],[75,75,0,false],[-75,75,200,true]]){const q={...t,tiltX:tx,tiltY:ty,rotation:rot,flipX:flip};
+      for(const n of [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5],[.1,-.3]]){const m=C.toNorm(q,C.fromNorm(q,n));assert(Math.hypot(m[0]-n[0],m[1]-n[1])<1e-6,`傾斜座標來回 ${tx},${ty}`)}}
+    const y45={...t,tiltY:45},c=C.corners(y45),L=Math.hypot(c[0][0]-c[3][0],c[0][1]-c[3][1]),Rr=Math.hypot(c[1][0]-c[2][0],c[1][1]-c[2][1]);
+    assert(L>Rr*1.2,'往右傾斜：右邊要比左邊小');assert(C.bounds(y45)[2]-C.bounds(y45)[0]<(box[2]-box[0])*.85,'往右傾斜會變窄');
+    const cv=N.createCanvas(C.W,C.H),g=cv.getContext('2d');C.drawObject(g,y45,as);const d=g.getImageData(0,0,C.W,C.H).data,tb=C.trimBox(d,C.W,C.H,40),bb=C.bounds(y45);
+    assert(tb&&tb[0]>=bb[0]-2&&tb[1]>=bb[1]-2&&tb[0]+tb[2]<=bb[2]+2&&tb[1]+tb[3]<=bb[3]+2,'畫出來的範圍要在四角裡面');
+    const ra=C.rasterAlpha(y45,as);let bad=0,n=0;for(let j=0;j<ra.h;j++)for(let i=0;i<ra.w;i++){n++;const X=(ra.x0+i)*C.S+1,Y=(ra.y0+j)*C.S+1;if((ra.a[j*ra.w+i]>128)!==(d[(Y*C.W+X)*4+3]>128))bad++}assert(bad<n*.06,'碰撞用的輪廓要和畫面一致 '+bad+'/'+n);
+    assert.notStrictEqual(JSON.stringify(C.occluders({...y45,occ:'auto'},as)),JSON.stringify(C.occluders({...t,occ:'auto'},as)),'遮擋跟著傾斜');
+    assert.strictEqual(JSON.stringify(C.refOf(t)),JSON.stringify(C.refOf({...t,tiltX:0,tiltY:0})),'沒傾斜時存檔格式不變');
+    const rt=C.clone(scene.rooms[id]);Object.assign(rt.layers.find(x=>x.id===bd.obj),{tiltY:45});const ht=C.bakeRoom(id,base[id],rt,assetOf).hot.find(h=>h.id===hid),h00=C.bakeRoom(id,base[id],scene.rooms[id],assetOf).hot.find(h=>h.id===hid);
+    assert.deepStrictEqual([ht.ax,ht.ay],[h00.ax,h00.ay],'站位在地上，不跟著傾斜');}
+
   // 特效：綁定家具刪除後特效一起拿掉；手動平移
   const fid=Object.keys(scene.rooms).find(k=>!scene.rooms[k].legacy&&Object.keys(scene.rooms[k].binds?.fx||{}).length);
   if(fid){const r2=C.clone(scene.rooms[fid]),[fi,fb]=Object.entries(r2.binds.fx)[0];const n=C.bakeRoom(fid,base[fid],r2,assetOf).fx.length;
