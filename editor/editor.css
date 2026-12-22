@@ -131,3 +131,5 @@ body.fest-mode .header{box-shadow:inset 0 -3px 0 #ff9a5c}body.fest-mode #fest{bo
 .ag-play{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);touch-action:none;margin-bottom:8px}
 @media(max-width:560px){.ag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .merge-row{justify-content:space-between;gap:10px;padding:5px 8px;border:1px solid #3d434d;border-radius:6px}.merge-row .grow{flex:1;font-size:12.5px}
+.text-pane.lay-pane{padding:0;overflow:hidden;background-color:#141614;background-image:radial-gradient(#353a33 .7px,transparent .7px);background-size:16px 16px}.lay-pane canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}.lay-link{font-size:12.5px;gap:8px;padding:4px 0}.lay-link.ok{color:#9ae6b4}.lay-link.no{color:#ff9aa3}
+.lay-mode #left .list{max-height:none}
