@@ -44,6 +44,14 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .snd input{width:0;opacity:0;transition:width .2s,opacity .2s;accent-color:#8c4935;cursor:pointer}
 .snd:hover input,.snd:focus-within input{width:84px;opacity:1}
 @media (pointer:coarse){.snd input{display:none}}
+.emo{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;align-items:flex-end;gap:8px}.emo[hidden],.emo-list[hidden]{display:none}
+.emo>button{width:46px;height:46px;padding:0;display:grid;place-items:center;border:2px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:3px 3px 0 var(--ink);font-size:24px;line-height:1;cursor:pointer}
+.emo-list{display:flex;flex-direction:column;gap:4px;padding:6px;border:2px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:3px 3px 0 var(--ink)}
+.emo-list button{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}.emo-list button:hover{background:#0000001a}
+.emo-list button span{font-size:20px;width:26px;text-align:center}.emo-list button b{flex:1;text-align:left;white-space:nowrap}
+.stage:has(.dlg:not([hidden])) .emo{display:none}
+.emo button:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
+@media (pointer:coarse){.emo-list kbd{display:none}}
 .dice:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .dice:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
 .dice.roll span{animation:roll .42s cubic-bezier(.3,.7,.4,1)}
@@ -234,6 +242,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="toast" id="toast" role="status"></div>
     <button type="button" class="dice" id="dice" title="隨機傳送門（R）" aria-label="隨機傳送門：傳送到隨機一間展間"><span aria-hidden="true">🎲</span></button>
     <div class="snd"><button type="button" id="sndbtn" aria-pressed="false" title="聲音（M）" aria-label="聲音開關">🔊</button><input type="range" id="sndvol" min="0" max="100" step="5" aria-label="音量"></div>
+    <div class="emo" id="emo"><button type="button" id="emobtn" aria-expanded="false" aria-controls="emo-list" title="動作（1～5）" aria-label="做動作">😊</button><div class="emo-list" id="emo-list" hidden></div></div>
     <div class="warp" id="warp" aria-hidden="true"></div>
     <div class="fade" id="fade"></div>
 
@@ -274,7 +283,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="joy" id="joy" role="application" aria-label="搖桿：按住往任何方向拖"><i></i></div>
     <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
   </div>
-  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
+  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>1</kbd>～<kbd>5</kbd> 或左下角 😊 做動作，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
   <div class="note"><b>試玩版</b><span id="roomcount">1F 9 間、2F 5 間可以蓋章，另有 3 間預留空房。</span>展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
 </div>
 <script>
@@ -291,7 +300,7 @@ let PERIOD=periodNow();
 for(const r of Object.values(ROOMS)){r.img0=r.img;r.img=PERIOD?r.img0.replace('.webp',`_${PERIOD}.webp`):r.img0}
 const SPR={"c_cc":[[167,300],[161,294],[161,294],[163,300]],"c_guest1":[[150,300],[142,300],[141,300],[150,300]],"c_guest2":[[127,300],[156,300],[156,300],[116,300]],"c_guest3":[[173,300],[159,300],[158,300],[164,300]],"c_luoluo":[[133,300],[115,300],[117,300],[129,300]],"c_noreen":[[129,300],[137,302],[137,302],[123,300]],"c_plum":[[131,300],[116,307],[116,307],[131,300]],"c_visitor":[[144,300],[150,300],[151,300],[143,300]],"i_items":[[196,200],[155,200],[164,200],[200,199]],"p_beast":[[172,180],[270,200],[198,157]],"p_orange":[[149,188],[220,200],[194,147]],"p_tofu":[[226,192],[252,200],[215,188]]};
 // 人物名冊與時間表（場景編輯器「人物」分頁產生）；自訂角色的圖在 img/spr/u_*
-const ACTORS=PREVIEW?.actors||{"luoluo":{"name":"珞珞","builtin":true,"spr":"c_luoluo","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"lobby","mode":"stand","x":878,"y":498,"dir":"left"}]},"guest2":{"name":"參觀者","builtin":true,"spr":"c_guest2","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"atrium","mode":"wander","x":558,"y":830,"dir":"up"}]},"guest1":{"name":"參觀者","builtin":true,"spr":"c_guest1","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"game","mode":"wander","x":330,"y":650,"dir":"right"}]},"noreen":{"name":"諾琳","builtin":true,"spr":"c_noreen","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"music","mode":"stand","x":958,"y":598,"dir":"left"}]},"pet_beast":{"name":"小野獸","pet":true,"spr":"p_beast","scale":1,"speed":65,"talk":true,"shy":false,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":818,"y":858,"dir":"down"}]},"pet_orange":{"name":"小橘","pet":true,"spr":"p_orange","scale":1,"speed":65,"talk":true,"shy":false,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":1150,"y":758,"dir":"down"}]},"pet_tofu":{"name":"豆包","pet":true,"spr":"p_tofu","scale":1,"speed":65,"talk":true,"shy":true,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":386,"y":778,"dir":"down"}]},"cc":{"name":"CC","builtin":true,"spr":"c_cc","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"studio","mode":"wander","x":598,"y":798,"dir":"down"}]},"plum":{"name":"大梅","builtin":true,"spr":"c_plum","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"library","mode":"wander","x":898,"y":798,"dir":"left"}]},"guest3":{"name":"參觀者","builtin":true,"spr":"c_guest3","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"arcade","mode":"wander","x":998,"y":718,"dir":"left"}]}};for(const a of Object.values(ACTORS))if(a.sizes)SPR[a.spr]=a.sizes;
+const ACTORS=PREVIEW?.actors||{"luoluo":{"name":"珞珞","builtin":true,"spr":"c_luoluo","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"lobby","mode":"stand","x":878,"y":498,"dir":"left"}],"actions":[{"name":"揮手","motion":"sway","icon":"👋","sec":1.8,"idle":true,"touch":true},{"name":"比愛心","motion":"nod","icon":"💗","sec":2.2,"idle":true,"touch":true},{"name":"打遊戲","motion":"shake","icon":"🎮","sec":4,"idle":true,"touch":true},{"name":"打哈欠","motion":"stretch","icon":"🥱","sec":2.6,"idle":true,"touch":true}]},"guest2":{"name":"參觀者","builtin":true,"spr":"c_guest2","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"atrium","mode":"wander","x":558,"y":830,"dir":"up"}],"actions":[{"name":"看導覽","motion":"lean","icon":"🗺️","sec":4,"idle":true,"touch":true},{"name":"推眼鏡","motion":"nod","icon":"👓","sec":1.8,"idle":true,"touch":true},{"name":"驚嘆","motion":"jump","icon":"❗","sec":1.4,"idle":true,"touch":true}]},"guest1":{"name":"參觀者","builtin":true,"spr":"c_guest1","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"game","mode":"wander","x":330,"y":650,"dir":"right"}],"actions":[{"name":"打掌機","motion":"shake","icon":"🎮","sec":4,"idle":true,"touch":true},{"name":"歡呼","motion":"jump","icon":"🎉","sec":1.8,"idle":true,"touch":true},{"name":"抓頭","motion":"sway","icon":"❓","sec":2,"idle":true,"touch":true}]},"noreen":{"name":"諾琳","builtin":true,"spr":"c_noreen","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"music","mode":"stand","x":958,"y":598,"dir":"left"}],"actions":[{"name":"哼一聲","motion":"lean","icon":"💢","sec":1.8,"idle":true,"touch":true},{"name":"唱歌","motion":"sway","icon":"🎵","sec":4,"idle":true,"touch":true},{"name":"搖尾巴","motion":"shake","icon":"🐺","sec":2.4,"idle":true,"touch":true},{"name":"發呆","motion":"none","icon":"💭","sec":4,"idle":true,"touch":true}]},"pet_beast":{"name":"小野獸","pet":true,"spr":"p_beast","scale":1,"speed":65,"talk":true,"shy":false,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":818,"y":858,"dir":"down"}],"actions":[{"name":"伸懶腰","motion":"stretch","icon":"🐾","sec":2.6,"idle":true,"touch":true},{"name":"舔毛","motion":"nod","icon":"💧","sec":3,"idle":true,"touch":true},{"name":"翻肚","motion":"roll","icon":"💗","sec":3,"idle":true,"touch":true}]},"pet_orange":{"name":"小橘","pet":true,"spr":"p_orange","scale":1,"speed":65,"talk":true,"shy":false,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":1150,"y":758,"dir":"down"}],"actions":[{"name":"伸懶腰","motion":"stretch","icon":"🐾","sec":2.6,"idle":true,"touch":true},{"name":"舔毛","motion":"nod","icon":"💧","sec":3,"idle":true,"touch":true},{"name":"翻肚","motion":"roll","icon":"💗","sec":3,"idle":true,"touch":true}]},"pet_tofu":{"name":"豆包","pet":true,"spr":"p_tofu","scale":1,"speed":65,"talk":true,"shy":true,"slots":[{"days":"all","from":0,"to":24,"room":"pets","mode":"wander","x":386,"y":778,"dir":"down"}],"actions":[{"name":"僵住","motion":"none","icon":"❗","sec":2.4,"idle":true,"touch":true},{"name":"縮起來","motion":"crouch","icon":"💦","sec":3,"idle":true,"touch":true},{"name":"偷看","motion":"peek","icon":"👀","sec":3,"idle":true,"touch":true}]},"cc":{"name":"CC","builtin":true,"spr":"c_cc","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"studio","mode":"wander","x":598,"y":798,"dir":"down"}],"actions":[{"name":"畫畫","motion":"lean","icon":"🎨","sec":4,"idle":true,"touch":true},{"name":"施魔法","motion":"float","icon":"🪄","sec":3,"idle":true,"touch":true},{"name":"開心轉圈","motion":"spin","icon":"✨","sec":1.8,"idle":true,"touch":true},{"name":"投代幣","motion":"nod","icon":"🪙","sec":1.8,"idle":true,"touch":true}]},"plum":{"name":"大梅","builtin":true,"spr":"c_plum","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"library","mode":"wander","x":898,"y":798,"dir":"left"}],"actions":[{"name":"看書","motion":"none","icon":"📖","sec":5,"idle":true,"touch":true},{"name":"噓","motion":"lean","icon":"🤫","sec":2,"idle":true,"touch":true},{"name":"躲起來","motion":"crouch","icon":"🫣","sec":3,"idle":true,"touch":true},{"name":"打瞌睡","motion":"doze","icon":"💤","sec":5,"idle":true,"touch":true}]},"guest3":{"name":"參觀者","builtin":true,"spr":"c_guest3","scale":1,"speed":70,"talk":true,"slots":[{"days":"all","from":0,"to":24,"room":"arcade","mode":"wander","x":998,"y":718,"dir":"left"}],"actions":[{"name":"點頭","motion":"nod","icon":"👍","sec":2.2,"idle":true,"touch":true},{"name":"摸鬍子","motion":"lean","icon":"🤔","sec":3,"idle":true,"touch":true},{"name":"回憶往事","motion":"sway","icon":"💭","sec":4,"idle":true,"touch":true}]},"visitor":{"name":"你","builtin":true,"player":true,"spr":"c_visitor","scale":1,"speed":230,"talk":false,"slots":[],"actions":[{"name":"揮手","motion":"sway","icon":"👋","sec":1.8,"idle":true,"touch":true},{"name":"跳躍","motion":"jump","icon":"✨","sec":1.6,"idle":true,"touch":true},{"name":"拍照","motion":"lean","icon":"📸","sec":2,"idle":true,"touch":true},{"name":"翻背包","motion":"crouch","icon":"🎒","sec":2.4,"idle":true,"touch":true}]}};for(const a of Object.values(ACTORS)){if(a.sizes)SPR[a.spr]=a.sizes;if(a.xsizes)SPR[a.xspr]=a.xsizes}
 const SCENE_OVERRIDES={};
 /* Museum navigation — all coordinates use the 1500×1000 room art.
    The same sampled 8×4 px foot ellipse is used by the grid, LOS, spawn and movement. */
@@ -462,6 +471,145 @@ const MuseumDepth=(()=>{
   return {geometry,depthAt,occludes,room};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MuseumDepth;
+
+/* 角色動作與八方向：遊戲、場景編輯器和重建（Node）共用。
+   移動本身是 360° 的，這裡只決定「畫哪一張圖、怎麼動」。
+
+   scene.actors[id] 用到的欄位（都可以不填）：
+     sprites  {down,left,right,up} 或寵物 {idle,walk,sleep}，另加斜向 down_left/down_right/up_left/up_right（寵物八個方向都可以加）
+     walk     {方向:[上傳圖 id…]}  每個方向最多 8 張走路圖
+     actions  [{name,motion,icon,sec,idle,touch,k,frames:[上傳圖 id…]}]  最多 5 個個人動作
+   沒有 actions 欄位的舊資料會補上預設動作；空陣列代表刻意不要動作。 */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MuseumActors=factory()})(typeof self!=='undefined'?self:this,function(){
+  'use strict';
+  const PLAYER='visitor',MAX_ACTIONS=5,MAX_WALK=8,MAX_FRAMES=12;
+  // 從右邊開始順時針（畫面 y 向下）
+  const RING=['right','down_right','down','down_left','left','up_left','up','up_right'];
+  const DIRS=[['down','面向前'],['down_left','左下'],['left','面向左'],['up_left','左上'],['up','面向後'],['up_right','右上'],['right','面向右'],['down_right','右下']];
+  const DIAG=['down_left','down_right','up_left','up_right'],MAIN=['down','left','right','up'],PET=['idle','walk','sleep'];
+  const MIRROR={left:'right',right:'left',down_left:'down_right',down_right:'down_left',up_left:'up_right',up_right:'up_left'};
+  const SIDE={down_left:'left',up_left:'left',down_right:'right',up_right:'right'};
+  /* 位移 → 最接近的方向。等角畫面的 y 被壓扁，所以乘 1.5，讓沿著牆走（約 24°）也算斜向。
+     prev：目前方向。要多轉 6° 才換，搖桿停在兩個方向中間時才不會來回跳圖。 */
+  function dirOf(dx,dy,prev){
+    const a=Math.atan2(dy*1.5,dx)*180/Math.PI,off=k=>Math.abs(((a-k*45)%360+540)%360-180);
+    const p=RING.indexOf(prev);if(p>=0&&off(p)<=28.5)return prev;
+    let b=0;for(let k=1;k<8;k++)if(off(k)<off(b))b=k;return RING[b];
+  }
+
+  /* ---------- 個人動作 ---------- */
+  const MOTIONS=[['none','不動（只換圖／圖示）'],['sway','左右搖'],['jump','跳躍'],['spin','轉圈'],['nod','點頭'],['lean','往前傾'],['shake','發抖'],['stretch','伸展'],['crouch','蹲低'],['float','飄浮'],['peek','左右張望'],['doze','打瞌睡'],['roll','打滾']];
+  const act=(name,motion,icon,sec=2.4,o={})=>({name,motion,icon,sec,idle:true,touch:true,...o});
+  const DEFAULTS={
+    visitor:[act('揮手','sway','👋',1.8),act('跳躍','jump','✨',1.6),act('拍照','lean','📸',2),act('翻背包','crouch','🎒',2.4)],
+    luoluo:[act('揮手','sway','👋',1.8),act('比愛心','nod','💗',2.2),act('打遊戲','shake','🎮',4),act('打哈欠','stretch','🥱',2.6)],
+    noreen:[act('哼一聲','lean','💢',1.8),act('唱歌','sway','🎵',4),act('搖尾巴','shake','🐺',2.4),act('發呆','none','💭',4)],
+    cc:[act('畫畫','lean','🎨',4),act('施魔法','float','🪄',3),act('開心轉圈','spin','✨',1.8),act('投代幣','nod','🪙',1.8)],
+    plum:[act('看書','none','📖',5),act('噓','lean','🤫',2),act('躲起來','crouch','🫣',3),act('打瞌睡','doze','💤',5)],
+    guest1:[act('打掌機','shake','🎮',4),act('歡呼','jump','🎉',1.8),act('抓頭','sway','❓',2)],
+    guest2:[act('看導覽','lean','🗺️',4),act('推眼鏡','nod','👓',1.8),act('驚嘆','jump','❗',1.4)],
+    guest3:[act('點頭','nod','👍',2.2),act('摸鬍子','lean','🤔',3),act('回憶往事','sway','💭',4)],
+    pet_beast:[act('伸懶腰','stretch','🐾',2.6),act('舔毛','nod','💧',3),act('翻肚','roll','💗',3)],
+    pet_orange:[act('伸懶腰','stretch','🐾',2.6),act('舔毛','nod','💧',3),act('翻肚','roll','💗',3)],
+    pet_tofu:[act('僵住','none','❗',2.4),act('縮起來','crouch','💦',3),act('偷看','peek','👀',3)]
+  };
+  const GENERIC=[act('揮手','sway','👋',1.8),act('點頭','nod','💬',2),act('左右張望','peek','👀',2.8)];
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const defaultActions=(id,a)=>copy(DEFAULTS[id]||(a&&a.pet?DEFAULTS.pet_beast:GENERIC));
+  // 舊資料補齊：玩家、預設動作。會回傳新的物件，不改原本的
+  function normalize(actors){
+    const out=copy(actors||{});
+    if(!out[PLAYER])out[PLAYER]={name:'你',builtin:true,player:true,spr:'c_visitor',scale:1,speed:230,talk:false,slots:[]};
+    for(const [id,a] of Object.entries(out)){
+      if(!Array.isArray(a.actions))a.actions=defaultActions(id,a);
+      a.actions=a.actions.filter(Boolean).slice(0,MAX_ACTIONS);
+    }
+    return out;
+  }
+
+  /* 動作的位移／旋轉／縮放。sec：進行了幾秒，dur：總長。回傳值乘在角色圖上（腳底為原點）。 */
+  function motion(kind,sec,dur,o={}){
+    const r={dx:0,dy:0,rot:0,sx:1,sy:1,dir:null,sleep:kind==='doze'||kind==='roll'};
+    if(o.still)return r;
+    const e=Math.max(0,Math.min(1,sec*4,(dur-sec)*4)),w=sec*Math.PI*2;
+    if(kind==='sway')r.rot=Math.sin(w*1.4)*.09*e;
+    else if(kind==='jump'){const h=Math.abs(Math.sin(w*.95));r.dy=-h*34*e;r.sy=1+(h-.4)*.08*e;r.sx=2-r.sy}
+    else if(kind==='spin'){r.dir=RING[((2+Math.floor(sec*10))%8+8)%8];r.dy=-Math.abs(Math.sin(w))*8*e}
+    else if(kind==='nod')r.sy=1-Math.max(0,Math.sin(w*1.2))*.06*e;
+    else if(kind==='lean')r.rot=(.07+Math.sin(w*.5)*.02)*e*(o.face||1);
+    else if(kind==='shake')r.dx=Math.sin(w*7)*2.2*e;
+    else if(kind==='stretch'){const s=Math.sin(Math.min(1,sec/dur)*Math.PI);r.sy=1+s*.1;r.sx=1-s*.05}
+    else if(kind==='crouch'){r.sy=1-.18*e;r.sx=1+.06*e}
+    else if(kind==='float')r.dy=(-16+Math.sin(w*.7)*5)*e;
+    else if(kind==='peek')r.dir=Math.floor(sec/.7)%2?'right':'left';
+    else if(kind==='doze'){r.rot=(.05+Math.sin(w*.3)*.05)*e;r.sy=1-.03*e}
+    else if(kind==='roll')r.rot=Math.sin(w*.8)*.22*e;
+    return r;
+  }
+
+  /* ---------- 選圖 ----------
+     V＝{pet, base:{down,left,right,up}|{idle,walk,sleep}, dirs:{}, walk:{}, acts:[[]]}，每張圖是 {src,flip}。 */
+  const pick=(map,dir)=>map[dir]?[map[dir],false]:MIRROR[dir]&&map[MIRROR[dir]]?[map[MIRROR[dir]],true]:null;
+  const ref=(x,flip)=>x&&{...x,flip:!!x.flip!==!!flip};
+  function stand(V,dir,{side,moving,sleep}={}){
+    if(V.pet&&sleep&&V.base.sleep)return ref(V.base.sleep);
+    const d=pick(V.dirs,dir);if(d)return ref(d[0],d[1]);
+    if(V.pet){if(!moving)return ref(V.base.idle);const h=/right/.test(dir)||!/left/.test(dir)&&side==='right';return ref(V.base.walk,h)}
+    return ref(V.base[SIDE[dir]||dir]||V.base.down);
+  }
+  // 走路一輪的時間：走得快換得快
+  const stride=speed=>Math.max(520,Math.min(1100,150000/(speed||70)));
+  /* s：{dir,side,moving,ms（已走多久）,speed,act:{i,ms},sleep,still}。frames＝用了真的走路／動作圖，程式的上下晃動就不用了 */
+  function pose(V,s){
+    if(s.act){const f=V.acts[s.act.i];if(f&&f.length)return {...ref(f[s.still?0:Math.floor(s.act.ms/160)%f.length]),frames:true,act:true}}
+    if(s.moving&&!s.still){
+      let w=pick(V.walk,s.dir);if(!w&&!pick(V.dirs,s.dir)&&SIDE[s.dir])w=pick(V.walk,SIDE[s.dir]);
+      if(w&&w[0].length){const seq=w[0].length>1?w[0]:[w[0][0],null],f=seq[Math.floor(s.ms/(stride(s.speed)/seq.length))%seq.length];
+        return {...(f?ref(f,w[1]):stand(V,s.dir,s)),frames:true}}
+    }
+    return {...stand(V,s.dir,s),frames:false};
+  }
+
+  /* ---------- 圖片來源與輸出 ---------- */
+  const mainKeys=a=>a.pet?PET:MAIN;
+  // 角色用到的所有上傳圖 id
+  function uploads(a){return [...Object.values(a.sprites||{}),...Object.values(a.walk||{}).flat(),...(a.actions||[]).flatMap(x=>x.frames||[])].filter(Boolean)}
+  /* 編輯器資料 → V。src 是上傳圖 id，或內建圖的編號（數字）。has(id) 檢查圖還在不在 */
+  function sources(a,has=()=>true){
+    const S=a.sprites||{},ok=k=>S[k]&&has(S[k])?S[k]:null,main=mainKeys(a),V={pet:!!a.pet,base:{},dirs:{},walk:{},acts:[],own:false};
+    const any=main.map(ok).find(Boolean)||(!a.builtin&&!a.spr?RING.map(ok).find(Boolean):null);
+    if(any){V.own=true;// 缺的方向：左右互相鏡像，其他用第一張
+      for(const k of main)V.base[k]=ok(k)?{src:ok(k)}:!a.pet&&MIRROR[k]&&ok(MIRROR[k])?{src:ok(MIRROR[k]),flip:true}:{src:any}}
+    else if(a.spr||a.builtin)main.forEach((k,i)=>V.base[k]={src:i});
+    for(const k of a.pet?RING:DIAG)if(ok(k))V.dirs[k]={src:ok(k)};
+    for(const k of RING){const f=(a.walk?.[k]||[]).filter(has).slice(0,MAX_WALK);if(f.length)V.walk[k]=f.map(src=>({src}))}
+    V.acts=(a.actions||[]).map(x=>(x.frames||[]).filter(has).slice(0,MAX_FRAMES).map(src=>({src})));
+    return V;
+  }
+  /* 輸出計畫：{actor（寫進 actors.json）, files:[{name,src,flip,w,h}]}。size(id)＝[寬,高]，圖不在就回傳 null。
+     同一組走路圖／動作圖用同一個比例，最高的那張等於角色高度，換張時才不會忽大忽小。 */
+  function bake(id,a0,size){
+    const a=copy(a0),V=sources(a,x=>!!size(x)),H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,''),files=[],x=[];
+    const put=(n,r,k)=>{const [w,h]=size(r.src),q=k||H/h,W=Math.max(1,Math.round(w*q)),Hh=k?Math.max(1,Math.round(h*q)):H;files.push({name:n,src:r.src,flip:!!r.flip,w:W,h:Hh});return [W,Hh]};
+    const extra=group=>{const k=H/Math.max(...group.map(r=>size(r.src)[1]));return group.map(r=>{x.push(put(name+'_x_'+x.length,r,k));return x.length-1})};
+    if(V.own){a.sizes=mainKeys(a).map((k,i)=>put(name+'_'+i,V.base[k]));a.spr=name}
+    const dirs={},walk={};
+    for(const [k,r] of Object.entries(V.dirs))dirs[k]=extra([r])[0];
+    for(const [k,g] of Object.entries(V.walk))walk[k]=extra(g);
+    a.actions=(a.actions||[]).map((y,i)=>{const {frames,...o}=y;if(V.acts[i].length)o.fr=extra(V.acts[i]);return o});
+    if(x.length){a.xspr=name+'_x';a.xsizes=x;a.anim={dirs,walk}}
+    delete a.sprites;delete a.walk;return {actor:a,files};
+  }
+  // actors.json 的角色 → V（遊戲用）。src＝['b'|'x', 編號]
+  function visual(a){
+    const V={pet:!!a.pet,base:{},dirs:{},walk:{},acts:[]},X=i=>({src:['x',i]});
+    mainKeys(a).forEach((k,i)=>V.base[k]={src:['b',i]});
+    for(const [k,i] of Object.entries(a.anim?.dirs||{}))V.dirs[k]=X(i);
+    for(const [k,f] of Object.entries(a.anim?.walk||{}))V.walk[k]=f.map(X);
+    V.acts=(a.actions||[]).map(y=>(y.fr||[]).map(X));return V;
+  }
+  return {PLAYER,MAX_ACTIONS,MAX_WALK,MAX_FRAMES,RING,DIRS,DIAG,MAIN,MOTIONS,dirOf,normalize,defaultActions,motion,pose,uploads,sources,bake,visual,mainKeys};
+});
 
 /* 博物館的聲音：每間房一首 BGM＋音效，全部用 Web Audio 即時合成（沒有任何外部音檔）。
    每首曲子由「和弦進行＋固定種子產生的旋律＋伴奏型＋鼓組＋環境音」組成，換房間時交叉淡入淡出。
@@ -838,8 +986,8 @@ const pic=src=>PIC[src]||(PIC[src]=(async()=>{
 const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
-await Promise.all([pic(ROOMS.lobby.img),loadSpr('c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
-[...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).map(([id,a])=>a.spr||'c_'+id)])].forEach(loadSpr);
+await Promise.all([pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
+[...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,a.xspr].filter(Boolean))])].forEach(loadSpr);
 $('load').remove();
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
 function sprFoot(g,name,f,x,y,k=1){const a=IMG[name];if(!a)return;const c=f%a.cols,r=Math.floor(f/a.cols),w=a.fw*k,h=a.fh*k;g.drawImage(a.img,c*a.fw,r*a.fh,a.fw,a.fh,x-w/2,y-h,w,h)}
@@ -891,19 +1039,20 @@ const nearestPt=(x,y)=>NAV.safePoint(x,y);
 const los=(x,y,X,Y)=>NAV.clear(x,y,X,Y);
 const findPath=(x,y,X,Y)=>NAV.path(x,y,X,Y);
 /* ---------- 角色 ---------- */
-const DIX={down:0,left:1,right:2,up:3};
 const NAME={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'參觀者',guest2:'參觀者',guest3:'參觀者',visitor:'你',staff:'館員'};
 const LOGIN={cc:'kitoseshiria',plum:'plumulq'};
 const CK=.5,PK=.36;// 角色、寵物的縮放
 function mkActor(kind,x,y,dir,o={}){return {kind,x,y,dir,path:[],moving:false,walkT:0,speed:o.speed||230,...o}}
-const P=mkActor('visitor',0,0,'up');
+const ME=ACTORS.visitor||{};
+const P=mkActor('visitor',0,0,'up',{id:'visitor',speed:ME.speed||230,scale:ME.scale||1,spr:ME.spr||'c_visitor'});
 let NPC=[];
-function dirOf(dx,dy){return Math.abs(dx)>Math.abs(dy)*1.1?(dx>0?'right':'left'):(dy>0?'down':'up')}
+// 移動是 360° 的，面向取最接近的八方向（actor_anim.js）
+const dirOf=MuseumActors.dirOf;
 function stepActor(a,dt){
   if(a===P&&(busy()||fading||TR))return idle(a);
   // Never spawn or recover outside the canonical navigable footprint.
   if(!canStand(a.x,a.y)){const q=nearestPt(a.x,a.y);if(!q)return idle(a);[a.x,a.y]=q;a.path=[];if(a===P)pendingAct=null}
-  const ox=a.x,oy=a.y;let vx=0,vy=0,mag=1;
+  const ox=a.x,oy=a.y;let vx=0,vy=0,mag=1,arrived=false;
   if(a===P){
     if(JOY){vx=JOY[0];vy=JOY[1];mag=Math.min(1,Math.hypot(vx,vy))}
     else if(held.size){if(held.has('left'))vx--;if(held.has('right'))vx++;if(held.has('up'))vy--;if(held.has('down'))vy++}
@@ -927,11 +1076,14 @@ function stepActor(a,dt){
       a.x=nx;a.y=ny;budget-=step;vx=dx;vy=dy;
       if(step>=d-1e-6)a.path.shift();
     }
-    if(!a.path.length){a.retry=0;if(a===P){const arrivedHere=pendingAct;pendingAct=null;if(arrivedHere)arrivedHere();if(TR||fading)return idle(a)}}
+    if(!a.path.length){a.retry=0;if(a===P){const arrivedHere=pendingAct;pendingAct=null;if(arrivedHere){arrived=true;arrivedHere()}if(TR||fading)return idle(a)}}
   }
   const dx=a.x-ox,dy=a.y-oy,moved=Math.hypot(dx,dy);
-  if(moved<1e-6){if(vx||vy)a.dir=dirOf(vx,vy);return idle(a)}
-  a.dir=dirOf(dx,dy);a.moving=true;a.walkT+=dt*1000;
+  // 面向搖桿推的方向或下一個路徑點；貼著牆滑行也不會亂轉。走到目標時保留互動設定的面向
+  if((vx||vy)&&!arrived)a.dir=dirOf(vx,vy,a.dir);
+  if(/left|right/.test(a.dir))a.side=/right/.test(a.dir)?'right':'left';
+  if(moved<1e-6)return idle(a);
+  a.act=null;a.moving=true;a.walkT+=dt*1000;
   if(a===P&&!RM&&IMG.fx_dust){a.dust=(a.dust||0)+moved;if(a.dust>70){a.dust=0;fx.push({n:'fx_dust',x:a.x,y:a.y,t0:performance.now(),len:3,dur:120,k:1.6})}}
 }
 function idle(a){a.moving=false;a.walkT=0}
@@ -1597,7 +1749,7 @@ const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
   plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
 const LIVE={};
-function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);
+function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);reactAct(a);
   if(n==='luoluo')return talkLuoluo();
   if(n==='noreen')return say('noreen',pickRnd(NL));
   if(LOGIN[n]&&LIVE[n])return say(n,['我現在正在直播中！','要不要過來看看？'],{choices:[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]});
@@ -1610,7 +1762,7 @@ setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;MuseumAudio.r
   for(const r of Object.values(ROOMS))r.img=p?r.img0.replace('.webp',`_${p}.webp`):r.img0;
   for(const k in IM)delete IM[k];const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i})},60000);
 const PETLINE=['牠瞇起眼睛，發出呼嚕聲。','牠把頭往你手上蹭了蹭。','牠翻了個身，露出肚子……但你知道那是陷阱。','牠看了你一眼，又繼續睡。'];
-function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎官');burst('fx_heart',a.x,a.y-50,3);a.react=performance.now()+1800;a.path=[];
+function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎官');burst('fx_heart',a.x,a.y-50,3);a.react=performance.now()+1800;a.path=[];reactAct(a);
   if(a.shy){a.react=performance.now()+2500;say('sys',['豆包整隻僵住了。','你輕輕摸了一下……牠沒有逃！','（豆包用一種「好吧就這一次」的眼神看著你）']);ach('豆包捕手');return}
   say('sys',[`你摸了摸${a.pname}。`,pickRnd(PETLINE)])}
 /* ---------- 互動目標 ---------- */
@@ -1712,7 +1864,7 @@ function useDoor(d){
 function ride(rid,hid){MuseumAudio.sfx('ding');travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
 function stepTR(dt){if(!TR)return;const k=Math.min(1,(performance.now()-TR.t0)/TR.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const [x,y]=MuseumNav.atDistance(TR.start,TR.route,TR.length*e),dx=x-P.x,dy=y-P.y;
-  if(dx||dy)P.dir=dirOf(dx,dy);
+  if(dx||dy)P.dir=dirOf(dx,dy,P.dir);
   // Positions are on collision-checked route segments (not a straight lerp).
   P.x=x;P.y=y;P.moving=!!TR.length;P.walkT+=dt*1000;
   if(k>=1){TR=null;P.moving=false;P.walkT=0}
@@ -1721,10 +1873,24 @@ function stepTR(dt){if(!TR)return;const k=Math.min(1,(performance.now()-TR.t0)/T
 function checkDoors(){if(fading||TR||busy())return;let hit=null,hd=1e9;for(const [d,o] of Object.entries(R.doors)){const dd=Math.hypot(P.x-o.x,P.y-o.y);
     if(d===entryDoor){if(dd>70)entryDoor=null;continue}if(dd<34&&dd<hd){hd=dd;hit=d}}
   if(hit&&P.moving&&(JOY||held.size))useDoor(hit)}
+/* ---------- 個人動作 ---------- */
+const actsOf=a=>(ACTORS[a.id]&&ACTORS[a.id].actions)||[];
+const actSec=x=>Math.max(.5,Math.min(20,+x.sec||2.4));
+function playAct(a,i,t=performance.now()){const x=actsOf(a)[i];if(!x)return false;a.act={i,t0:t,end:t+actSec(x)*1000};a.lastAct=i;return true}
+function randomAct(a,when,t){const L=actsOf(a).map((x,i)=>i).filter(i=>actsOf(a)[i][when]!==false),M=L.length>1?L.filter(i=>i!==a.lastAct):L;return M.length?playAct(a,M[Math.floor(Math.random()*M.length)],t):false}
+function reactAct(a){randomAct(a,'touch')}
+// 停下來一陣子就隨機做一個；走路會中斷
+function actTick(a,t){
+  if(a.act&&(t>=a.act.end||a.moving))a.act=null;
+  if(a===P||a.act)return;
+  if(a.moving||a.path.length||a.leaving||busy()||!a.nextAct){if(!a.nextAct||a.moving||a.leaving)a.nextAct=t+2500+Math.random()*6000;return}
+  if(t<a.nextAct)return;a.nextAct=0;randomAct(a,'idle',t)}
+function playerAct(i){if(busy()||fading||TR||!guide.hidden||!ticket.hidden)return;P.path=[];pendingAct=null;if(!playAct(P,i))return;P.moving=false;emoMenu(false)}
+function emoMenu(on){$('emo-list').hidden=!on;$('emobtn').setAttribute('aria-expanded',String(on))}
 /* ---------- NPC 行為 ---------- */
 function wander(a,t){if(a.fixed||a.leaving||busy()||(a.react&&t<a.react))return;
   if(a.shy){const d=Math.hypot(a.x-P.x,a.y-P.y);if(d<150){a.flee=1;const ang=Math.atan2(a.y-P.y,a.x-P.x);const tx=a.x+Math.cos(ang)*90,ty=a.y+Math.sin(ang)*90;if(okAt(tx,ty)&&NAV.localNode(tx,ty)>=0&&los(a.x,a.y,tx,ty)){a.path=[[tx,ty]];return}}else a.flee=0}
-  if(a.path.length)return;
+  if(a.path.length||a.act)return;
   // 照路線走：每個點停 wait 秒，走完來回或繞圈
   if(a.route){const pts=a.slot.route;if(!a.wait){a.wait=t+(pts[a.route.i][2]||0)*1000+1;return}if(t<a.wait)return;a.wait=0;
     let i=a.route.i+a.route.dir;if(i>=pts.length||i<0){if(a.slot.loop==='pingpong'){a.route.dir*=-1;i=a.route.i+a.route.dir}else i=0}
@@ -1807,23 +1973,32 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
 /* ---------- 繪製 ---------- */
 function drawActor(a,t,g=cx){
   g.fillStyle='rgba(27,20,16,.25)';g.beginPath();g.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();
-  const AS=a.scale||1;
-  if(a.pet){const fr=SP[a.spr];if(!fr)return;let i=0,flip=false;
-    if(a.moving){i=1;flip=a.dir==='right'}else if(!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2)i=2;
-    const im=fr[i];if(!im)return;const w=im.width*PK*AS,h=im.height*PK*AS,bob=a.moving&&!RM?Math.abs(Math.sin(a.walkT/90))*4:0;
-    g.save();g.translate(a.x,a.y-bob);if(flip)g.scale(-1,1);g.drawImage(im,-w/2,-h+4,w,h);g.restore();return}
-  const fr=SP[a.spr||'c_'+a.kind];if(!fr)return;const im=fr[DIX[a.dir]]||fr[0];if(!im)return;
-  const w=im.width*CK*AS,h=im.height*CK*AS;let bob=0,rot=0,sq=1;
-  if(!RM){if(a.moving){const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}else sq=1+Math.sin(t/500+a.x)*.012}
-  g.save();g.translate(a.x,a.y-bob);g.rotate(rot);g.scale(1,sq);g.drawImage(im,-w/2,-h+6,w,h);g.restore()}
+  const AS=a.scale||1,V=visualOf(a),x=a.act&&actsOf(a)[a.act.i],ms=x?t-a.act.t0:0,K=(a.pet?PK:CK)*AS;
+  const m=x?MuseumActors.motion(x.motion,ms/1000,actSec(x),{still:RM,face:/left/.test(a.dir)?-1:1}):null;
+  const nap=a.pet&&!a.moving&&!x&&!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2;
+  const p=MuseumActors.pose(V,{dir:m?.dir||a.dir,side:a.side,moving:a.moving||!!(a.pet&&m?.dir),ms:a.walkT,speed:a.speed,act:x?{i:a.act.i,ms}:null,sleep:nap||m?.sleep,still:RM});
+  const im=sprPic(a,p);if(!im)return;
+  const k=K*(p.act&&x.k||1),w=im.width*k,h=im.height*k;let bob=0,rot=0,sq=1;
+  if(!RM&&!m){if(a.moving){if(!p.frames){if(a.pet)bob=Math.abs(Math.sin(a.walkT/90))*4;else{const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}}}else if(!a.pet)sq=1+Math.sin(t/500+a.x)*.012}
+  g.save();g.translate(a.x+(m?m.dx*AS:0),a.y-bob+(m?m.dy*AS:0));g.rotate(m?m.rot:rot);g.scale((p.flip?-1:1)*(m?m.sx:1),m?m.sy:sq);g.drawImage(im,-w/2,-h+(a.pet?4:6),w,h);g.restore()}
+const VIS=new Map();
+function visualOf(a){const id=a.id||a.kind;let v=VIS.get(id);if(!v)VIS.set(id,v=MuseumActors.visual(ACTORS[id]||a));return v}
+function sprPic(a,p){const [set,i]=p.src,b=SP[a.spr||'c_'+a.kind]||[];return (set==='x'?(SP[ACTORS[a.id]?.xspr]||[])[i]:b[i])||b[0]}
+// 動作的小圖示：畫在頭的右上方，不和直播標籤、互動泡泡疊在一起
+function drawActIcon(a,t){const x=a.act&&actsOf(a)[a.act.i];if(!x?.icon)return;const AS=a.scale||1,u=Math.min(1,(t-a.act.t0)/160,(a.act.end-t)/160);if(u<=0)return;
+  const X=a.x+(a.pet?34:46)*AS,Y=a.y-(a.pet?80:138)*AS-(RM?0:Math.sin(t/260)*2);
+  cx.save();cx.globalAlpha=u;cx.fillStyle='#fffdf6';cx.strokeStyle='#3a2a22';cx.lineWidth=3;cx.beginPath();cx.moveTo(X-16,Y+8);cx.lineTo(X-24,Y+25);cx.lineTo(X-4,Y+17);cx.closePath();cx.fill();cx.stroke();
+  cx.beginPath();cx.arc(X,Y,20,0,Math.PI*2);cx.fill();cx.stroke();cx.beginPath();cx.moveTo(X-14,Y+9);cx.lineTo(X-20,Y+20);cx.lineTo(X-5,Y+15);cx.closePath();cx.fill();
+  cx.fillStyle='#3a2a22';cx.font='22px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(x.icon,X,Y+1);cx.restore()}
 // Render each actor to its own transparent scratch surface. Occlusion erases
 // only that actor's pixels, so another NPC, ground shadow, GIF or room texture
 // cannot be accidentally painted over by a crop of the full room.
 const actorCanvas=document.createElement('canvas'),actorCtx=actorCanvas.getContext('2d');
 function actorBounds(a){
-  const fr=a.pet?SP[a.spr]:SP[a.spr||'c_'+a.kind],ims=(fr||[]).filter(Boolean),scale=(a.pet?PK:CK)*(a.scale||1);
+  const ims=[...(SP[a.spr||'c_'+a.kind]||[]),...(SP[ACTORS[a.id]?.xspr]||[])].filter(Boolean),scale=(a.pet?PK:CK)*(a.scale||1);
   const w=ims.length?Math.max(...ims.map(i=>i.width))*scale:100,h=ims.length?Math.max(...ims.map(i=>i.height))*scale:180;
-  return [Math.floor(a.x-Math.max(30,w/2)-18),Math.floor(a.y-h-24),Math.ceil(a.x+Math.max(30,w/2)+18),Math.ceil(a.y+18)];
+  const e=a.act?40*(a.scale||1):0;
+  return [Math.floor(a.x-Math.max(30,w/2)-18-e),Math.floor(a.y-h*(a.act?1.12:1)-24-e),Math.ceil(a.x+Math.max(30,w/2)+18+e),Math.ceil(a.y+18+e/2)];
 }
 function roomDepth(r){
   let occ=depthCache.get(r);if(!occ){const id=Object.keys(ROOMS).find(k=>ROOMS[k]===r);occ=MuseumDepth.room(r,SCENE_OVERRIDES[id]);depthCache.set(r,occ)}return occ;
@@ -1854,7 +2029,7 @@ let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
   if(TR)stepTR(dt);else stepActor(P,dt);
-  if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t)}checkDoors();
+  if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t);actTick(a,t)}actTick(P,t);checkDoors();
   updCam(dt);
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#2b2826';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
@@ -1869,7 +2044,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   // the local object depth line. Avoid repainting the flattened BG.
   const ALL=[P,...NPC].sort((a,b)=>a.y-b.y||a.x-b.x);
   for(const a of ALL){cx.save();if(a===P&&TR)cx.globalAlpha=Math.min(1,.25+k*1.5);drawDepthActor(a,t);cx.restore()}
-  drawGuideMarker();
+  drawGuideMarker();for(const a of ALL)drawActIcon(a,t);
   for(const a of NPC)if(LOGIN[a.kind]&&LIVE[a.kind]&&IMG.ui_live_badge){const lb=IMG.ui_live_badge,lf=RM?0:Math.floor(t/750)%2;cx.drawImage(lb.img,lf*lb.fw,0,lb.fw,lb.fh,a.x-40,a.y-200,80,40)}
   for(let i=fx.length-1;i>=0;i--){const e=fx[i];const age=t-e.t0;if(age<0)continue;if(age>(e.life||e.len*e.dur)){fx.splice(i,1);continue}const f=Math.floor(age/e.dur)%e.len;
     if(e.screen){sprFoot(cx,e.n,f,camX-R.ox+e.sx*VW,camY-R.oy+e.sy*VH+age/16*e.vy*3,3);continue}
@@ -1901,7 +2076,8 @@ let JOY=null,DRAG=null;
 addEventListener('keydown',e=>{if(DD.isOpen()){DD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
-  if(e.code==='Escape')closeDlg();
+  if(e.code==='Escape'){emoMenu(false);closeDlg()}
+  {const n=/^(?:Digit|Numpad)([1-5])$/.exec(e.code);if(n&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!busy()){playerAct(+n[1]-1);return}}
   if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){MuseumAudio.toggleMute();return}
   if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!busy()){e.preventDefault();warp()}});
 addEventListener('keyup',e=>{if(KM[e.code])held.delete(KM[e.code])});
@@ -1935,6 +2111,9 @@ joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
 const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;JOY=null;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 if(IMG.ui_btn_a){const abc=$('abc');paintTo(abc,'ui_btn_a',0);const ab=$('abtn');ab.addEventListener('pointerdown',()=>paintTo(abc,'ui_btn_a',1));ab.addEventListener('pointerup',()=>paintTo(abc,'ui_btn_a',0));ab.addEventListener('pointerleave',()=>paintTo(abc,'ui_btn_a',0))}
 $('abtn').addEventListener('click',interact);
+ME.actions?.forEach((x,i)=>{const b=document.createElement('button');b.type='button';const ic=document.createElement('span');ic.textContent=x.icon||'・';ic.setAttribute('aria-hidden','true');const n=document.createElement('b');n.textContent=x.name;const k=document.createElement('kbd');k.textContent=i+1;b.append(ic,n,k);b.addEventListener('click',e=>{e.currentTarget.blur();playerAct(i)});$('emo-list').appendChild(b)});
+if(!ME.actions?.length)$('emo').hidden=true;
+$('emobtn').addEventListener('click',e=>{e.currentTarget.blur();if(!busy())emoMenu($('emo-list').hidden)});
 $('dice').addEventListener('click',e=>{e.currentTarget.blur();warp()});
 $('reset').addEventListener('click',()=>{closeTicket();closeGuide();cancelGuideRoute();SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
