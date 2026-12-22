@@ -19,9 +19,11 @@
       <button id="resetRoom" class="danger">還原這間房（回到正式版）</button>
       <a href="../" target="_blank" rel="noopener">開啟正式遊戲</a>
     </div></details>
-    <button id="exportBtn" class="primary">匯出場景檔</button>
+    <button id="exportBtn">匯出場景檔</button>
+    <button id="publishBtn" class="primary" title="直接存進網站（需要伍輪後台的 GitHub 登入）">💾 存到網站</button>
   </div>
 </header>
+<div id="buildState" class="build-state" hidden role="status"></div>
 <nav class="tabs" aria-label="編輯分頁">
   <button data-tab="base">🖼 底圖</button>
   <button data-tab="objects" class="active">🪑 擺物件</button>
@@ -52,6 +54,7 @@
 <input id="fileImage" type="file" accept="image/png,image/webp,image/jpeg" multiple hidden>
 <input id="fileBase" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="fileScene" type="file" accept=".json,application/json" hidden>
+<dialog id="pubDialog"><div class="dlg-head"><h2 id="pubTitle"></h2><button class="icon close" data-close>×</button></div><div id="pubBody"></div><div class="dlg-actions" id="pubActions"></div></dialog>
 <dialog id="cropDialog"><div class="dlg-head"><h2>裁切物件</h2><button class="icon close" data-close>×</button></div><p class="sub">拖曳邊角調整保留範圍，拖曳框內移動。</p><canvas id="cropCanvas"></canvas><div class="dlg-actions"><button id="cropReset">還原全部</button><span class="grow"></span><button data-close>取消</button><button id="cropApply" class="primary">套用</button></div></dialog>
 <dialog id="roomDialog"><div class="dlg-head"><h2 id="roomDlgTitle"></h2><button class="icon close" data-close>×</button></div><div id="roomDlgBody"></div><div class="dlg-actions"><span class="grow"></span><button data-close>取消</button><button id="roomDlgOk" class="primary">確定</button></div></dialog>
 <dialog id="versionsDialog" class="wide"><div class="dlg-head"><h2>版本紀錄</h2><button class="icon close" data-close>×</button></div>

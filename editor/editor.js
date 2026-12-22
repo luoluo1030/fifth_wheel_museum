@@ -8,7 +8,7 @@ const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','
 const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
 const DB_NAME='fw-museum-scene-v2';
 const cv=$('cv'),g=cv.getContext('2d');
-let BASE=null,REPO=null,REPO_TEXTS='{}',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
+let REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
 let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
 const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
 let actor={x:0,y:0,path:[]},held=new Set();
@@ -43,7 +43,7 @@ function scheduleSave(){$('saveState').textContent='儲存中…';clearTimeout(s
 async function saveDraft(){try{await dbOp('kv','readwrite',s=>s.put({project,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
 async function loadRepo(){
   const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
-  BASE=b;const sc=JSON.parse(s);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_HASH=hash(s);
+  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_HASH=hash(s);
   CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
 }
 
@@ -957,6 +957,90 @@ $('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom
 $('resetRoom').onclick=()=>{if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
 $('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
+
+/* ================= 💾 存到網站（直接寫進 GitHub 的博物館 repo） =================
+   沿用伍輪後台「用 GitHub 登入」的憑證（同一個網域 luoluo1030.github.io 的 localStorage fw-gh-auth）。
+   存檔＝一個 commit：scene.json＋新上傳的圖片（editor/assets/uploads/）＋音檔（audio/）。
+   推上去後「重建場景」Action 會自動重建遊戲，這裡輪詢 Action 的結果。 */
+const GH={owner:'luoluo1030',repo:'fifth_wheel_museum',branch:'main',api:'https://api.github.com',auth:'https://fw-live.cheryl-hsieh-1030.workers.dev',admin:'https://luoluo1030.github.io/fifth_wheel_v2/admin/'};
+function normScene(x){return JSON.stringify({r:x.rooms||{},t:x.texts||{},a:x.actors||null,m:x.music||null})}
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+async function ghToken(){
+  // 在後台分頁裡開的話，交給後台續期（同一個續期憑證不能兩邊各用一次）
+  try{if(window.parent!==window&&window.parent.FW?.gh?.token){const t=await window.parent.FW.gh.token();if(t)return t}}catch(e){}
+  let S=null;try{S=JSON.parse(lsGet('fw-gh-auth')||'null')}catch(e){}
+  if(S?.t){if(!S.exp||S.exp-5*60e3>Date.now())return S.t;
+    if(!S.r||(S.rexp&&S.rexp<Date.now()))return '';
+    const r=await fetch(GH.auth+'/gh/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({r:S.r}),cache:'no-store'}).catch(()=>null);
+    const d=r&&await r.json().catch(()=>({}));if(!r?.ok||!d?.t)return '';
+    const N={t:d.t,exp:+d.exp||0,r:d.r||S.r,rexp:+d.rexp||S.rexp};try{localStorage.setItem('fw-gh-auth',JSON.stringify(N))}catch(e){}return N.t}
+  return lsGet('fw-gh-token')||''}
+async function ghApi(tok,path,{method='GET',body,raw}={}){
+  const h={Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(tok)h.Authorization='Bearer '+tok;if(body)h['Content-Type']='application/json';
+  let r;try{r=await fetch(GH.api+path,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'})}catch(e){throw Object.assign(Error('連不上 GitHub，請檢查網路'),{status:0})}
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}
+    const msg=r.status===401?'GitHub 登入過期了，請到伍輪後台重新登入':r.status===403||r.status===404&&method!=='GET'?'這個帳號沒有博物館 repo 的寫入權限（「伍輪後台登入」App 需要也裝在 fifth_wheel_museum）':m||'GitHub 回應 '+r.status;
+    throw Object.assign(Error(msg),{status:r.status})}
+  return raw?r.text():r.status===204?null:r.json()}
+const R_=p=>`/repos/${GH.owner}/${GH.repo}${p}`;
+const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(o)};
+// 要上傳的檔案：data URL 的圖片和音檔各自存成檔案，scene.json 只記路徑
+function publishFiles(){const sc=sceneFile(),files=[],out=C.clone(sc);
+  for(const [id,u] of Object.entries(out.uploads||{}))if(u.data){const m=/^data:image\/(webp|png|jpeg);base64,(.+)$/.exec(u.data);if(!m)continue;const rel='editor/assets/uploads/'+id+'.'+(m[1]==='jpeg'?'jpg':m[1]);files.push({path:rel,b64:m[2]});out.uploads[id]={name:u.name,w:u.w,h:u.h,src:rel}}
+  const EXT={mpeg:'mp3',mp3:'mp3',mp4:'m4a','x-m4a':'m4a',aac:'m4a',ogg:'ogg'};
+  for(const [id,sg] of Object.entries(out.music?.songs||{}))if(typeof sg.file==='string'&&sg.file.startsWith('data:')){const m=/^data:audio\/([\w.+-]+);base64,(.+)$/.exec(sg.file);if(!m||!EXT[m[1]])continue;const rel='audio/'+id+'.'+EXT[m[1]];files.push({path:rel,b64:m[2]});sg.file=rel}
+  files.push({path:'tools/museum2/scene.json',b64:b64(JSON.stringify(out,null,1)+'\n')});return {files,scene:out}}
+function changeList(remote){const out=[],rr=remote.rooms||{};
+  for(const [id] of ROOMS){if(JSON.stringify(project.rooms[id]??null)!==JSON.stringify(rr[id]??null))out.push('🏠 '+roomLabel(id))}
+  const t0=remote.texts||{},t1=project.texts||{},tk=new Set([...Object.keys(t0),...Object.keys(t1)]);const tn=[...tk].filter(k=>t0[k]!==t1[k]).length;if(tn)out.push('📝 文字 '+tn+' 句');
+  const a0=remote.actors||C.defaultActors(BASE),a1=project.actors||{},ak=new Set([...Object.keys(a0),...Object.keys(a1)]);const an=[...ak].filter(k=>JSON.stringify(a0[k]??null)!==JSON.stringify(a1[k]??null));if(an.length)out.push('👥 人物：'+an.map(k=>a1[k]?actorName(k):(a0[k].name||k)+'（刪除）').join('、'));
+  if(JSON.stringify(remote.music||{songs:{},rooms:{},sfx:{}})!==JSON.stringify(cleanMusic())&&JSON.stringify(remote.music||null)!==JSON.stringify(cleanMusic()))out.push('🎵 音樂設定');
+  return out}
+let pubBusy=false;
+async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn');btnP.disabled=true;
+  try{
+    const tok=await ghToken();if(!tok){pubDialog('需要先登入','請先到伍輪後台按「用 GitHub 登入」，登入後回到這裡再按一次「💾 存到網站」。',[['打開伍輪後台',()=>window.open(GH.admin,'_blank')]]);return}
+    for(let attempt=0;attempt<3;attempt++){
+      say('讀取網站上的版本…');
+      const ref=await ghApi(tok,R_('/git/ref/heads/'+GH.branch)),head=ref.object.sha,cm=await ghApi(tok,R_('/git/commits/'+head));
+      const remoteTxt=await ghApi(tok,R_('/contents/tools/museum2/scene.json?ref='+head),{raw:true}),remote=JSON.parse(remoteTxt);
+      const {files,scene}=publishFiles(),mine=normScene(scene),rn=normScene(remote);
+      if(rn===mine&&!files.some(f=>f.path!=='tools/museum2/scene.json')){REPO_FULL=rn;markSaved(remote);say('網站上已經是這個版本了');return}
+      if(attempt===0){
+        if(rn!==REPO_FULL){const go=await pubAsk('網站上的版本被改過','你開始編輯之後，網站上的場景被改過（可能是另一個人存了，或自動重建）。直接存會用你的版本蓋掉那些修改。',['用我的版本覆蓋','先取消']);if(go!==0)return}
+        const list=changeList(remote),big=files.filter(f=>f.path!=='tools/museum2/scene.json'),mb=big.reduce((t,f)=>t+f.b64.length*.75,0)/1e6;
+        const go=await pubAsk('存到網站','這次會更新：\n'+(list.length?list.map(x=>'・'+x).join('\n'):'・（只有圖片或音檔）')+(big.length?'\n\n另外上傳 '+big.length+' 個檔案（'+mb.toFixed(1)+' MB）':'')+'\n\n存完後遊戲會自動重建，大約 2～3 分鐘後網站更新。',['💾 存到網站','取消'],true);
+        if(go!==0)return}
+      say('上傳中…');
+      const tree=[];for(const f of files){const b=await ghApi(tok,R_('/git/blobs'),{method:'POST',body:{content:f.b64,encoding:'base64'}});tree.push({path:f.path,mode:'100644',type:'blob',sha:b.sha})}
+      const t=await ghApi(tok,R_('/git/trees'),{method:'POST',body:{base_tree:cm.tree.sha,tree}});
+      const msg='場景編輯器：'+(pubAsk.note||changeList(remote).join('、')||'更新圖片與音檔').slice(0,200);
+      const c=await ghApi(tok,R_('/git/commits'),{method:'POST',body:{message:msg,tree:t.sha,parents:[head]}});
+      try{await ghApi(tok,R_('/git/refs/heads/'+GH.branch),{method:'PATCH',body:{sha:c.sha,force:false}})}
+      catch(e){if(e.status===422&&attempt<2){say('剛好有人也在存，重試中…');continue}throw e}
+      REPO_FULL=mine;markSaved(scene);await saveVersion('存到網站 '+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}));
+      watchBuild(c.sha,c.html_url);return}
+    throw Error('網站一直有新的修改，請稍後再試')
+  }catch(e){console.error(e);say('存到網站失敗：'+e.message,true);setBuild('fail','存檔失敗：'+e.message)}
+  finally{pubBusy=false;btnP.disabled=false}}
+function markSaved(sc){REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});saveDraft()}
+function setBuild(st,text,link){const b=$('buildState');b.hidden=false;b.className='build-state '+st;b.replaceChildren(document.createTextNode(text));if(link){const a=el('a',' 看紀錄');a.href=link;a.target='_blank';a.rel='noopener';b.append(a)}}
+async function watchBuild(sha,url){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…');const t0=Date.now();
+  while(Date.now()-t0<12*60e3){await new Promise(r=>setTimeout(r,12000));
+    let runs=null;try{runs=(await ghApi('',R_('/actions/runs?head_sha='+sha+'&per_page=10'))).workflow_runs||[]}catch(e){continue}
+    const run=runs.find(r=>/rebuild-scene/.test(r.path||'')||r.name==='重建場景');if(!run)continue;
+    if(run.status!=='completed'){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…',run.html_url);continue}
+    if(run.conclusion==='success'){setBuild('ok','✅ 重建完成，網站約 1 分鐘後更新',run.html_url);say('遊戲已重建完成');return}
+    setBuild('fail','❌ 重建失敗，網站沒有更新（你的修改已經存進 repo）',run.html_url);say('重建失敗，請看紀錄',true);return}
+  setBuild('busy','⏳ 重建還沒結束，可以稍後到 GitHub 看',`https://github.com/${GH.owner}/${GH.repo}/actions`)}
+function pubAsk(title,text,opts,note){return new Promise(res=>{const d=$('pubDialog');$('pubTitle').textContent=title;const b=$('pubBody');b.replaceChildren(el('p',text,'pub-text'));pubAsk.note='';
+  if(note){const l=el('label','說明（選填，會寫進 GitHub 紀錄）','field'),i=el('input');i.maxLength=120;i.oninput=()=>pubAsk.note=i.value.trim();l.append(i);b.append(l)}
+  const a=$('pubActions');a.replaceChildren(el('span',null,'grow'));let done=false;const fin=v=>{if(done)return;done=true;d.close();res(v)};
+  opts.forEach((o,i)=>a.append(btn(o,()=>fin(i),i===0?'primary':'')));d.onclose=()=>fin(-1);d.showModal()})}
+function pubDialog(title,text,extra=[]){const d=$('pubDialog');$('pubTitle').textContent=title;$('pubBody').replaceChildren(el('p',text,'pub-text'));const a=$('pubActions');a.replaceChildren(el('span',null,'grow'));for(const [t,f] of extra)a.append(btn(t,()=>{f();d.close()},'primary'));a.append(btn('關閉',()=>d.close()));d.onclose=null;d.showModal()}
+$('publishBtn').onclick=publish;
+if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
+
 window.__editor={get lit(){return {size:litCache.size,pending:litPending,key:litKey()}},get project(){return project},get derived(){return derived},chooseRoom,setTab,mutate,assetOf,room};
 
 /* ================= 啟動 ================= */
