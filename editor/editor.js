@@ -8,6 +8,8 @@ const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','
 const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
 const DB_NAME='fw-museum-scene-v2';
 const cv=$('cv'),g=cv.getContext('2d');
+// 畫布上面多留 PAD 給屋頂尖角；房間座標不變，(0,0) 仍是房間圖左上角
+const PAD=60,CH=H+PAD;cv.height=CH;g.setTransform(1,0,0,1,0,PAD);let roofImg=null;
 let BASELINE=null,REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',REPO_ARCADE='',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
 let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
 const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
@@ -48,7 +50,7 @@ let holdDraft=false; // 還沒選完要用哪一版之前不能存，不然舊�
 async function saveDraft(){if(holdDraft)return;try{await dbOp('kv','readwrite',s=>s.put({project,base:BASELINE,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=M3.same({...cleanShape(project),uploads:{}},BASELINE)?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
 async function loadRepo(){
   const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
-  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);BASELINE=C.clone(cleanShape(shapeOf(sc)));BASELINE.uploads={};// 要複製一份：和草稿共用的話，改了家具會被當成沒改過
+  BASE=b;if(!roofImg)img('../img/rooms/roof.webp').then(i=>{roofImg=i;requestDraw();requestLay()}).catch(()=>{});const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);BASELINE=C.clone(cleanShape(shapeOf(sc)));BASELINE.uploads={};// 要複製一份：和草稿共用的話，改了家具會被當成沒改過
  
   CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
 }
@@ -132,7 +134,7 @@ const maskCanvas=canvas(C.MW,C.MH);
 function drawMask(ctx,mask,color=[40,225,125,90]){const x=maskCanvas.getContext('2d'),d=x.createImageData(C.MW,C.MH);for(let k=0;k<mask.length;k++)if(mask[k]){d.data[k*4]=color[0];d.data[k*4+1]=color[1];d.data[k*4+2]=color[2];d.data[k*4+3]=color[3]}x.putImageData(d,0,0);ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas,0,0,W,H);ctx.restore()}
 function draw(){
   renderQueued=false;if(!project||!derived)return;
-  drawRoom(g);
+  g.clearRect(0,-PAD,W,CH);drawRoom(g);C.drawRoof(g,roofImg,C.roofOf(base(),room()),period);
   const r=room(),rr=R();g.lineJoin='round';
   if(view.grid){g.save();g.strokeStyle='rgba(255,255,255,.14)';g.beginPath();for(let x=0;x<W;x+=20){g.moveTo(x,0);g.lineTo(x,H)}for(let y=0;y<H;y+=20){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();g.restore()}
   if(tab==='base'){
@@ -447,7 +449,7 @@ function removeObj(){const o=selObj();if(!o||o.locked)return;const b=boundTo(o);
   mutate(()=>{const r=room();for(const x of b)if(x.kind==='hot'){const h=absHot(x.key);delete r.binds.hot[x.key];(r.points??={}).hot??={};r.points.hot[x.key]={x:h.x,y:h.y,ax:h.ax,ay:h.ay}}r.layers=r.layers.filter(x=>x!==o);sel=null})}
 
 /* ================= 畫布操作 ================= */
-function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*CH/r.height-PAD]}
 const near=(a,b,r)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=r;
 function rectPts(a,b){const l=Math.min(a[0],b[0]),r=Math.max(a[0],b[0]),t=Math.min(a[1],b[1]),bo=Math.max(a[1],b[1]);return [[l,t],[r,t],[r,bo],[l,bo]].map(p=>p.map(Math.round))}
 function hitObj(p,list){const r=room();for(const o of [...(list||r.layers||[])].reverse()){if(o.hidden)continue;const a=assetOf(o.asset);if(!a)continue;const q=C.local(o,p),[l,t,rr,b]=C.cropBox(o);if(q[0]<l||q[0]>rr||q[1]<t||q[1]>b)continue;const u=q[0]/o.w+.5,v=q[1]/o.h+.5,[sx,sy,sw,sh]=a.rect;if((a.pixels[(Math.floor(sy+v*sh)*a.pixelWidth+Math.floor(sx+u*sw))*4+3]||0)>24)return o}return null}
@@ -1163,7 +1165,7 @@ function textValidation(box){
 }
 
 /* ================= 縮放、房間、時段 ================= */
-function fit(){const v=$('viewport'),w=Math.max(80,v.clientWidth-24),h=Math.max(80,v.clientHeight-24),b=Math.min(w,h*W/H);cv.style.width=Math.round(b*zoom)+'px';cv.style.height=Math.round(b*zoom*H/W)+'px';$('zoomVal').textContent=Math.round(zoom*100)+'%';requestDraw()}
+function fit(){const v=$('viewport'),w=Math.max(80,v.clientWidth-24),h=Math.max(80,v.clientHeight-24),b=Math.min(w,h*W/CH);cv.style.width=Math.round(b*zoom)+'px';cv.style.height=Math.round(b*zoom*CH/W)+'px';$('zoomVal').textContent=Math.round(zoom*100)+'%';requestDraw()}
 function setZoom(z){zoom=C.clamp(z,.4,5);fit()}
 function setPeriod(p){period=p;if(tab==='music'){if(MA()?.playing)MA().room(rid,p);refresh()}document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',+b.dataset.period===p));if(tab==='base')baseSlot=p;requestDraw();if(tab==='base')renderInspector()}
 async function chooseRoom(id){
@@ -1487,7 +1489,7 @@ async function jumpTo(it){
   if(it.room&&it.room!==rid)await chooseRoom(it.room);
   if(it.actor){actSel={id:it.actor,slot:Math.max(0,it.slot||0)};const s=project.actors[it.actor]?.slots?.[actSel.slot];if(s){clock.h=s.from;if(s.days==='weekend')clock.weekend=true;else if(s.days==='weekday')clock.weekend=false}setTab('actors')}
   else if(it.tab&&TABS[it.tab])setTab(it.tab);
-  if(it.pos){focusPt={x:it.pos[0],y:it.pos[1],t:performance.now()};requestAnimationFrame(()=>{const v=$('viewport');v.scrollLeft=it.pos[0]/W*cv.clientWidth-v.clientWidth/2;v.scrollTop=it.pos[1]/H*cv.clientHeight-v.clientHeight/2});requestDraw()}
+  if(it.pos){focusPt={x:it.pos[0],y:it.pos[1],t:performance.now()};requestAnimationFrame(()=>{const v=$('viewport');v.scrollLeft=it.pos[0]/W*cv.clientWidth-v.clientWidth/2;v.scrollTop=(it.pos[1]+PAD)/CH*cv.clientHeight-v.clientHeight/2});requestDraw()}
   say(it.text)}
 $('checkBtn').onclick=async()=>{$('checkBtn').closest('details').open=false;say('全館檢查中…');const ck=await checkAll((i,n)=>{$('saveState').textContent='全館檢查 '+i+'/'+n});saveDraft();checkDialog(ck,false)};
 
@@ -1594,11 +1596,11 @@ function layDraw(){const c=lay.cv;if(!c||!lay.view)return;const dpr=devicePixelR
   const x=c.getContext('2d'),v=lay.view,p=layNow(),d=lay.drag;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);x.translate(v.x,v.y);x.scale(v.k,v.k);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';const px=1/v.k;
   const diamond=(o,fill,stroke)=>{x.beginPath();x.moveTo(o[0]+745,o[1]+300);x.lineTo(o[0]+1420,o[1]+625);x.lineTo(o[0]+750,o[1]+965);x.lineTo(o[0]+75,o[1]+598);x.closePath();if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2.5*px;x.stroke()}};
   if(lay.floor===2){const o=layCell(1,1);x.setLineDash([14*px,8*px]);diamond(o,null,'#667');x.setLineDash([])}
-  for(const id of layOrder(p)){const o=LY.origin(p.cells[id]),pic=lay.pics.get(id),mv=d?.kind==='swap'&&d.moved&&d.id===id;if(!pic){diamond(o,'#2a2e2a','#444');continue}x.globalAlpha=mv?.25:1;x.drawImage(pic.im,...o);x.globalAlpha=1}
+  for(const id of layOrder(p)){const o=LY.origin(p.cells[id]),pic=lay.pics.get(id),mv=d?.kind==='swap'&&d.moved&&d.id===id;if(!pic){diamond(o,'#2a2e2a','#444');continue}x.globalAlpha=mv?.25:1;x.drawImage(pic.im,...o);C.drawRoof(x,roofImg,C.roofOf(BASE[id],project.rooms[id]),0,...o);x.globalAlpha=1}
   if(lay.sel&&p.cells[lay.sel]?.floor===lay.floor&&!(d?.kind==='swap'&&d.moved))diamond(LY.origin(p.cells[lay.sel]),null,'#ffd27a');
   if(!(d&&d.moved&&d.kind==='swap'))for(const q of p.pairs){if(p.cells[q.far].floor!==lay.floor)continue;layLink(x,p,q,px)}
   if(d?.kind==='nudge'&&d.guides)for(const g of d.guides){x.strokeStyle='#ff6bd6';x.lineWidth=2*px;if(g.p){x.beginPath();x.arc(...g.p,16*px,0,7);x.stroke()}else{const s=g.s==='W'||g.s==='E'?-1:1;x.setLineDash([10*px,6*px]);x.beginPath();x.moveTo(-3000,g.v-s*3000*LY.SLOPE);x.lineTo(5000,g.v+s*5000*LY.SLOPE);x.stroke();x.setLineDash([])}}
-  if(d?.kind==='swap'&&d.moved){if(d.over)diamond(LY.origin(p.cells[d.over]),'#ffd27a44','#ffd27a');const pic=lay.pics.get(d.id),o=LY.origin(p.cells[d.id]);if(pic){x.globalAlpha=.85;x.drawImage(pic.im,o[0]+d.dx,o[1]+d.dy);x.globalAlpha=1}}
+  if(d?.kind==='swap'&&d.moved){if(d.over)diamond(LY.origin(p.cells[d.over]),'#ffd27a44','#ffd27a');const pic=lay.pics.get(d.id),o=LY.origin(p.cells[d.id]);if(pic){x.globalAlpha=.85;x.drawImage(pic.im,o[0]+d.dx,o[1]+d.dy);C.drawRoof(x,roofImg,C.roofOf(BASE[d.id],project.rooms[d.id]),0,o[0]+d.dx,o[1]+d.dy);x.globalAlpha=1}}
   if(lay.floor===2){const o=layCell(1,1);layLabel(x,'中庭挑空',o[0]+W/2,o[1]+560,px,'#99a')}
   for(const id of layIds()){const o=LY.origin(p.cells[id]),mv=d?.kind==='swap'&&d.moved&&d.id===id;layLabel(x,layName(id),o[0]+W/2+(mv?d.dx:0),o[1]+640+(mv?d.dy:0),px,id===lay.sel?'#ffd27a':'#fff')}
   $('zoomVal').textContent=Math.round(v.k*100)+'%'}

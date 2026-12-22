@@ -1,6 +1,7 @@
 """用範本零件組出每間房四個時段的底圖：python3 tools/museum2/base_template/room.py [房間…]，輸出到 editor/assets/bases/。"""
 import cv2,numpy as np,functools
 import straight as Z
+from roof import apex
 from walls import L,rect,back,line,UW,VH,K
 @functools.lru_cache(None)
 def R(room,side,p):
@@ -126,12 +127,16 @@ ROOMS={
  'e2':{'W':{'bays':{'B':BF}},'N':{'bays':{'B':BF,'C':BL},'wins':(397,612)}},
  'e3':{'W':{'bays':{'A':BL}},'N':{'bays':{'A':BL,'C':BL},'wins':(397,612)}},
 }
+def finish(r,p):      # 底圖＋屋頂尖角
+    a=build(ROOMS[r],p).astype(np.float32);b,cap=apex(a,a if r=='atrium' else build(ROOMS['atrium'],p).astype(np.float32),ROOMS[r])
+    return [cv2.cvtColor(x.round().astype(np.uint8),cv2.COLOR_BGRA2RGBA) for x in (b,cap)]
 if __name__=='__main__':
     import sys
     from pathlib import Path
     from PIL import Image
-    out=Path(__file__).resolve().parents[3]/'editor/assets/bases'
+    root=Path(__file__).resolve().parents[3];out=root/'editor/assets/bases'
     for r in sys.argv[1:] or ROOMS:
-        for p in range(4):
-            a=build(ROOMS[r],p);Image.fromarray(cv2.cvtColor(a,cv2.COLOR_BGRA2RGBA)).save(out/f'{r}_{p}.webp',quality=88,method=6)
+        got=[finish(r,p) for p in range(4)]
+        for p,(a,_) in enumerate(got):Image.fromarray(a).save(out/f'{r}_{p}.webp',quality=88,method=6)
+        if r=='atrium':Image.fromarray(np.vstack([c for _,c in got])).save(root/'img/rooms/roof.webp',quality=92,method=6)      # 每間房都一樣
         print(r,'ok')

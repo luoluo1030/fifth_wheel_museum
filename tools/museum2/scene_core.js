@@ -275,10 +275,18 @@ const MuseumSceneCore=(()=>{
     return binds;
   }
 
+  /* ---------- 屋頂尖角 ----------
+     橫梁的尖頂在圖片上緣以上，另外存成 img/rooms/roof.webp（每個時段一列），畫房間時疊在上面。
+     只有範本底圖（base.roof）有；換成自己的底圖的時段不畫。 */
+  const ROOF={x:650,w:200,h:44};
+  function roofOf(base,room){const per=room?.background?.periods||[];if(!base.roof||per[0])return null;const v=[0,1,2,3].map(p=>per[p]?0:1);return v.some(Boolean)?v:null}
+  function drawRoof(g,im,roof,p,x=0,y=0){if(im&&roof?.[p])g.drawImage(im,0,p*ROOF.h,ROOF.w,ROOF.h,x+ROOF.x,y-ROOF.h,ROOF.w,ROOF.h)}
+
   /* ---------- 把場景烤成遊戲用的房間資料 ---------- */
   function bakeRoom(id,base,room,assetOf){
     const r=clone(base),objs=new Map((room.layers||[]).map(o=>[o.id,o]));
     if(room.quad)r.quad=clone(room.quad);
+    const roof=roofOf(base,room);if(roof)r.roof=roof;else delete r.roof;
     r.mask=encode(roomMask(base,room,assetOf));
     const b=room.binds||{};
     // 綁定的互動點：bd.pts 是在家具上手動微調過的位置（正規化座標）
@@ -419,7 +427,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
+  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
