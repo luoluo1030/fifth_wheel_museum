@@ -8,7 +8,7 @@ const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','
 const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
 const DB_NAME='fw-museum-scene-v2';
 const cv=$('cv'),g=cv.getContext('2d');
-let REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',REPO_ARCADE='',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
+let BASELINE=null,REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',REPO_ARCADE='',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
 let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
 const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
 let actor={x:0,y:0,path:[]},held=new Set();
@@ -44,10 +44,11 @@ function stepHistory(from,to){if(!from.length)return;to.push(snap());restore(fro
 function idb(){return new Promise(res=>{try{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('versions',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function dbOp(store,mode,fn){return new Promise((res,rej)=>{if(!db)return rej(Error('瀏覽器不能儲存草稿'));const tx=db.transaction(store,mode),s=tx.objectStore(store),r=fn(s);tx.oncomplete=()=>res(r?.result);tx.onerror=()=>rej(tx.error)})}
 function scheduleSave(){$('saveState').textContent='儲存中…';clearTimeout(saveTimer);saveTimer=setTimeout(saveDraft,400)}
-async function saveDraft(){try{await dbOp('kv','readwrite',s=>s.put({project,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS&&JSON.stringify(cleanArcade())===REPO_ARCADE?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
+let holdDraft=false; // 還沒選完要用哪一版之前不能存，不然舊草稿會被當成選好了
+async function saveDraft(){if(holdDraft)return;try{await dbOp('kv','readwrite',s=>s.put({project,base:BASELINE,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS&&JSON.stringify(cleanArcade())===REPO_ARCADE?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
 async function loadRepo(){
   const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
-  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);
+  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);BASELINE=cleanShape(shapeOf(sc));BASELINE.uploads={};
   CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
 }
 
@@ -1075,7 +1076,7 @@ $('fileScene').onchange=async e=>{const f=e.target.files[0];e.target.value='';if
     for(const [id,u] of Object.entries(j.uploads))project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};
     for(const [id,r] of Object.entries(j.rooms)){const cur=project.rooms[id];if(!cur||cur.legacy)continue;cur.layers=r.layers.map(o=>({...o,col:'auto',occ:'auto'}));await ensureAssets(cur);cur.binds=C.autoBind(BASE[id],cur,assetOf)}}
   else throw Error('不是場景檔');history=[];future=[];await chooseRoom(rid);scheduleSave();say('已匯入')}catch(err){say('匯入失敗：'+err.message,true)}};
-async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music,arcade:project.arcade||{}}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
+async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music,arcade:project.arcade||{},events:cleanEvents(),lib:project.lib||{}}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
 async function listVersions(){try{return (await dbOp('versions','readonly',s=>s.getAll())||[]).sort((a,b)=>b.t-a.t)}catch(e){return []}}
 async function renderVersions(){const list=$('versionList');list.replaceChildren();const vs=await listVersions();
   const repo=el('div',null,'version');repo.append(el('strong','網站上的正式版'),el('span',null,'grow'),btn('比較',()=>compare({name:'正式版',rooms:JSON.parse(REPO),texts:JSON.parse(REPO_TEXTS),arcade:JSON.parse(REPO_ARCADE),uploads:project.uploads})));list.append(repo);
@@ -1089,7 +1090,7 @@ $('compareRoom').onchange=drawCompare;
 async function drawCompare(){const id=$('compareRoom').value;for(const [cvId,rooms,ups] of [['cmpA',cmp.rooms,cmp.uploads],['cmpB',project.rooms,project.uploads]]){const c=$(cvId),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const r=rooms[id];if(!r){x.fillStyle='#888';x.fillText('這一版沒有這間房',20,30);continue}
   const saved=project.uploads;project.uploads={...saved,...ups};try{await ensureAssets(r);const info=await baseInfo(id,r,0);const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);for(const o of r.layers||[])C.drawObject(tx,o,assetOf(o.asset));x.drawImage(t,0,0,c.width,c.height)}finally{project.uploads=saved}}}
 $('compareClose').onclick=()=>$('compare').hidden=true;
-$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=fullActors(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);if(cmp.arcade)project.arcade=C.clone(cmp.arcade);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
+$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=fullActors(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);if(cmp.arcade)project.arcade=C.clone(cmp.arcade);if(cmp.lib)project.lib=C.clone(cmp.lib);if(cmp.events){project.events=C.clone(cmp.events);festWork={};if(evt&&!project.events[evt])await setEvent(null)}project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
 $('compareRestoreRoom').onclick=async()=>{const id=$('compareRoom').value;await saveVersion('還原前自動備份');const before=snap();project.rooms[id]=C.clone(cmp.rooms[id]);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();say('已還原 '+roomName(id))};
 
 /* ================= 手機預覽（真正的遊戲） ================= */
@@ -1145,7 +1146,7 @@ $('undo').onclick=()=>stepHistory(history,future);$('redo').onclick=()=>stepHist
 $('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('zoomFit').onclick=()=>setZoom(1);
 $('resetRoom').onclick=()=>{if(evt){if(!confirm('拿掉「'+roomName(rid)+'」的節慶佈置，回到平常的樣子？可以用復原找回。'))return;mutate(()=>{delete festWork[rid];delete project.events[evt].rooms?.[rid];sel=null});chooseRoom(rid);return}
   if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
-$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{},arcade:sc.arcade||{}};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
+$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project=shapeOf(sc);history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
 
 /* ================= 💾 存到網站（直接寫進 GitHub 的博物館 repo） =================
@@ -1153,6 +1154,26 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewpo
    存檔＝一個 commit：scene.json＋新上傳的圖片（editor/assets/uploads/）＋音檔（audio/）。
    推上去後「重建場景」Action 會自動重建遊戲，這裡輪詢 Action 的結果。 */
 const GH={owner:'luoluo1030',repo:'fifth_wheel_museum',branch:'main',api:'https://api.github.com',auth:'https://fw-live.cheryl-hsieh-1030.workers.dev',admin:'https://luoluo1030.github.io/fifth_wheel_v2/admin/'};
+/* 草稿和網站版本合併（規則在 tools/museum2/scene_merge.js）。
+   草稿會記住 BASELINE（開始編輯時的網站版本），打開編輯器和存到網站時都用它判斷是誰改的，舊草稿不會再蓋掉網站的新內容。 */
+const M3=MuseumMerge;
+function shapeOf(sc){return {music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{},arcade:sc.arcade||{}}}
+function cleanShape(p){const keep=project;project=p;try{return {...p,music:cleanMusic(),events:cleanEvents(),arcade:cleanArcade()}}finally{project=keep}}
+const UNIT={rooms:k=>'🏠 '+roomLabel(k),texts:k=>'📝 '+k.slice(0,24),actors:k=>'👥 '+(project.actors[k]?actorName(k):k),events:k=>'🎉 '+(project.events[k]?.name||k),lib:k=>'📦 素材 '+libName(k),'music.songs':k=>'🎵 '+songName(k),'music.rooms':k=>'🎵 '+roomLabel(k)+'的音樂','music.sfx':k=>'🔔 音效 '+k,'arcade.art':k=>'🕹 街機圖 '+k,'arcade.tint':k=>'🕹 街機顏色 '+k};
+const unitName=c=>(UNIT[c.map]||(k=>c.map+' '+k))(c.key);
+// 兩邊都改過的地方一項一項選；關掉視窗回 false
+function askConflicts(list,saving){return new Promise(res=>{const d=$('pubDialog');$('pubTitle').textContent='這些地方網站上的版本和你的草稿不一樣';
+  const b=$('pubBody');b.replaceChildren(el('p','每一項選要用哪一版。你的草稿已經先自動存成一版，選錯可以從「🕘 版本」找回來。','pub-text'));
+  const pick=list.map(()=>null),box=el('div',null,'chk-list'),rows=[];
+  const paint=()=>{ok.disabled=pick.includes(null);rows.forEach((r,i)=>r.replaceChildren(el('span',unitName(list[i]),'grow'),choice([['mine',list[i].mine===undefined?'我的（刪除）':'我的草稿'],['site',list[i].site===undefined?'網站的（刪除）':'網站的版本']],pick[i],v=>{pick[i]=v;paint()})))};
+  for(const c of list){const r=el('div',null,'row merge-row');rows.push(r);box.append(r)}b.append(box);
+  const a=$('pubActions');let done=false;const fin=v=>{if(done)return;done=true;d.close();if(v){list.forEach((c,i)=>{if(pick[i]==='site')M3.useSite(project,c)});festWork={}}res(v)};
+  a.replaceChildren(btn('全部用我的',()=>{pick.fill('mine');paint()}),btn('全部用網站的',()=>{pick.fill('site');paint()}),el('span',null,'grow'));if(saving)a.append(btn('先取消',()=>fin(false)));const ok=btn('確定',()=>fin(true),'primary');a.append(ok);paint();
+  d.onclose=()=>fin(false);d.showModal()})}
+// 存檔時網站已經有更新的版本：先合併，再回到編輯器裡的狀態
+async function adoptSite(remote){syncFest();const m=M3.merge(BASELINE,cleanShape(project),cleanShape(shapeOf(remote)));await saveVersion('合併網站新版前的草稿');
+  const before=project;clearTimeout(saveTimer);holdDraft=true;try{project=m.scene;festWork={};if(m.conflicts.length&&!await askConflicts(m.conflicts,true)){project=before;festWork={};return false}holdDraft=false;
+  REPO_FULL=normScene(remote);markSaved(remote);history=[];future=[];if(evt&&!project.events[evt])await setEvent(null);await chooseRoom(rid);scheduleSave();return true}finally{holdDraft=false}}
 function normScene(x){return JSON.stringify({r:x.rooms||{},t:x.texts||{},a:x.actors||null,m:x.music||null,e:x.events&&Object.keys(x.events).length?x.events:null,l:x.lib&&Object.keys(x.lib).length?x.lib:null,g:x.arcade||null})}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 async function ghToken(){
@@ -1201,8 +1222,10 @@ async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn
       const remoteTxt=await ghApi(tok,R_('/contents/tools/museum2/scene.json?ref='+head),{raw:true}),remote=JSON.parse(remoteTxt);
       const {files,scene}=publishFiles(),mine=normScene(scene),rn=normScene(remote);
       if(rn===mine&&!files.some(f=>f.path!=='tools/museum2/scene.json')){REPO_FULL=rn;markSaved(remote);say('網站上已經是這個版本了');return}
+      // 網站在你編輯時更新過，或草稿裡有舊的 legacy 房間：先合併，再重新檢查一次
+      if(rn!==REPO_FULL||roomIds.some(k=>project.rooms[k]?.legacy&&remote.rooms?.[k]&&!remote.rooms[k].legacy)){
+        if(!await adoptSite(remote))return;say('已合併網站上的新內容，重新檢查後再存');pubBusy=false;return await publish()}
       if(attempt===0){
-        if(rn!==REPO_FULL){const go=await pubAsk('網站上的版本被改過','你開始編輯之後，網站上的場景被改過（可能是另一個人存了，或自動重建）。直接存會用你的版本蓋掉那些修改。',['用我的版本覆蓋','先取消']);if(go!==0)return}
         const list=changeList(remote),big=files.filter(f=>f.path!=='tools/museum2/scene.json'),mb=big.reduce((t,f)=>t+f.b64.length*.75,0)/1e6;
         const go=await pubAsk('存到網站',(ck.bad.length||ck.warn.length?'':'✓ 全館檢查通過（'+ck.rooms+' 個房間版本）\n\n')+'這次會更新：\n'+(list.length?list.map(x=>'・'+x).join('\n'):'・（只有圖片或音檔）')+(big.length?'\n\n另外上傳 '+big.length+' 個檔案（'+mb.toFixed(1)+' MB）':'')+'\n\n存完後遊戲會自動重建，大約 2～3 分鐘後網站更新。',['💾 存到網站','取消'],true);
         if(go!==0)return}
@@ -1218,7 +1241,7 @@ async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn
     throw Error('網站一直有新的修改，請稍後再試')
   }catch(e){console.error(e);say('存到網站失敗：'+e.message,true);setBuild('fail','存檔失敗：'+e.message)}
   finally{pubBusy=false;btnP.disabled=false}}
-function markSaved(sc){REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));saveDraft()}
+function markSaved(sc){BASELINE=C.clone(cleanShape(shapeOf(sc)));BASELINE.uploads={};REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));saveDraft()}
 function setBuild(st,text,link){const b=$('buildState');b.hidden=false;b.className='build-state '+st;b.replaceChildren(document.createTextNode(text));if(link){const a=el('a',' 看紀錄');a.href=link;a.target='_blank';a.rel='noopener';b.append(a)}}
 async function watchBuild(sha,url){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…');const t0=Date.now();
   while(Date.now()-t0<12*60e3){await new Promise(r=>setTimeout(r,12000));
@@ -1365,12 +1388,13 @@ window.__editor={arcade:ag,get lit(){return {size:litCache.size,pending:litPendi
 
 /* ================= 啟動 ================= */
 (async()=>{
-  try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
-    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{},arcade:sc.arcade||{}};
-    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors=fullActors(project.actors||sc.actors);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};project.events??=sc.events||{};project.lib??=sc.lib||{};project.arcade??=sc.arcade||{};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
-    roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';festControls();
+  let startMerge=null;try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
+    project=shapeOf(sc);
+    if(d?.project?.rooms){const mine=shapeOf(d.project),site=shapeOf(sc),m=M3.merge(d.base||null,cleanShape(mine),cleanShape(site));startMerge={m,mine}}
+    roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';if(startMerge){holdDraft=true;project=startMerge.m.scene;if(startMerge.m.taken.length||startMerge.m.conflicts.length){const keep=project;project=startMerge.mine;await saveVersion('合併網站新版前的草稿');project=keep}}festControls();
     const q=new URLSearchParams(location.search);const start=roomIds.includes(q.get('room'))?q.get('room'):'lobby';
     setTab(TABS[q.get('tab')]?q.get('tab'):'objects');await chooseRoom(start);fit();
+    if(startMerge){if(startMerge.m.conflicts.length){while(!await askConflicts(startMerge.m.conflicts));await chooseRoom(rid)}else if(startMerge.m.taken.length)say('網站上有新內容，已經合進你的草稿');holdDraft=false;saveDraft()}
   }catch(e){console.error(e);document.body.append(el('div','載入失敗：'+e.message+'（請從 GitHub Pages 的 /editor/ 開啟）','banner'))}
 })();
 })();

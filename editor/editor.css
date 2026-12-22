@@ -130,3 +130,4 @@ body.fest-mode .header{box-shadow:inset 0 -3px 0 #ff9a5c}body.fest-mode #fest{bo
 .ag-pics .ag-old{position:absolute;right:4px;bottom:4px;width:34px;background:#161817cc;border:1px solid var(--line);border-radius:5px}.ag-slot.wide .ag-old{width:70px}.ag-tints{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}.text-pane>h3{font-size:14px;margin:18px 0 0}
 .ag-play{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);touch-action:none;margin-bottom:8px}
 @media(max-width:560px){.ag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.merge-row{justify-content:space-between;gap:10px;padding:5px 8px;border:1px solid #3d434d;border-radius:6px}.merge-row .grow{flex:1;font-size:12.5px}
