@@ -16,8 +16,10 @@ assert.deepStrictEqual(b.files.map(f=>[f.path,f.w,f.h]),[['img/ticket/u_b2.webp'
 assert.deepStrictEqual(P.ticket(b.ticket),b.ticket);assert.strictEqual(P.guideFull(P.cleanGuide(b.guide)).rooms.lobby.img,'img/guide/u_g4.webp');
 assert.throws(()=>P.bake(c,{},()=>null),/找不到/);
 // 畫得出來，隱藏的元件不畫，暱稱會自動帶入
-const draw=(doc,name)=>{const cv=createCanvas(P.TW,P.TH),g=cv.getContext('2d');P.draw(g,doc,{name,date:'2026-12-22',serial:'FW-20261222-0A1B2C',color:'forest',avatar:'c_visitor'});return Buffer.from(g.getImageData(0,0,P.TW,P.TH).data)};
-const a0=draw(P.ticket(null),'AAA');assert(!a0.equals(draw(P.ticket(null),'WWWWW')));const h=P.ticket(null);h.els.find(e=>e.id==='name').hide=1;assert(draw(h,'AAA').equals(draw(h,'WWWWW')));
+// 比對畫了哪些字，不比對像素：CI 的機器沒有字型，文字會畫成空白
+const texts=(doc,name)=>{const g=createCanvas(P.TW,P.TH).getContext('2d'),out=[],fill=g.fillText.bind(g);g.fillText=(s,...a)=>{out.push(String(s));fill(s,...a)};P.draw(g,doc,{name,date:'2026-12-22',serial:'FW-20261222-0A1B2C',color:'forest',avatar:'c_visitor'});return out};
+const a0=texts(P.ticket(null),'測試暱稱');for(const s of ['測試暱稱','2026-12-22','FW-20261222-0A1B2C'])assert(a0.some(x=>x.includes(s)),s+' 沒有畫在門票上');
+const h=P.ticket(null);h.els.find(e=>e.id==='name').hide=1;const a1=texts(h,'測試暱稱');assert(!a1.some(x=>x.includes('測試暱稱')),'隱藏的元件不能畫');assert.strictEqual(a1.length,a0.length-1);
 for(const id of ['name','date','serial'])assert(P.TICKET.els.find(e=>e.id===id).bind,id+' 要自動帶入');
 // 合併：門票整份、導覽每間房各一個單位
 const B={rooms:{}},site={rooms:{},guide:{rooms:{lobby:{intro:'站上'}}}},mine={rooms:{},ticket:c,guide:{rooms:{music:{intro:'我的'}}},layout:{a:{col:1,row:1}}};
