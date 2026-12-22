@@ -1,7 +1,6 @@
 name: 測試
 # 每個 PR（和推到 main）都跑一次 npm test：場景資料、文字目錄、音樂、版面、光影、遊戲開機與走完所有門口。
 # 改房間、碰撞或編輯器時，壞掉的地方會在合併前被擋下來。
-# 註：npm run test:nav（逐格碰撞路徑）目前在 main 上就有一處中庭出生點偏移，修好後再加進來。
 on:
   pull_request:
   push:
@@ -27,4 +26,6 @@ jobs:
           python3 tools/museum2/build.py
           git diff --exit-code index.html || { echo "::error::index.html 不是最新的：請執行 python3 tools/museum2/build.py 再提交"; exit 1; }
       - run: npm test
+      - name: 逐格碰撞路徑（門口、出生點、展品站位）
+        run: npm run test:nav
       - run: REDUCED_MOTION=1 node tools/museum2/tests/runtime.test.cjs
