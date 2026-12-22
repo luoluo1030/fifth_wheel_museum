@@ -98,6 +98,8 @@ npm test
 - `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js、guide_view.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
 - `rooms_base.json`：房間原本的門、展品、NPC、特效與地板範圍；`scene.json` 只記錄改動。
 - `editor/assets/packs/*.js`：每間房的家具圖集；`editor/assets/bases/`：四個時段的空房底圖。重建圖集：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。
+- 17 間底圖共用同一個範本（大小、牆高、地板斜度、門的位置都一樣）：`tools/museum2/base_template/room.py` 用現有素材組出四個時段的底圖，`convert.py` 是當初把家具、互動點換到新底圖的一次性工具，之後不要再跑，會蓋掉編輯器的修改。
+- `tools/museum2/base_v1/`：換範本以前的底圖和配置。要把某間還原：`node tools/museum2/base_restore.cjs <房間代號>`，再重建。
 - 音樂館、小夥伴起居室、創作工坊的家具圖集還沒進 repo，這三間（以及用到它們素材的中庭、遊戲館）暫時沿用原本的房間，編輯器只能檢視。
 
 ## 二樓樓層導覽
