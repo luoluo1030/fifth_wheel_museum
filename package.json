@@ -4,7 +4,7 @@
   "description": "伍輪奇物博物館：重建場景與遊戲用的工具（遊戲本身不需要安裝任何套件）",
   "scripts": {
     "build:scene": "node tools/museum2/build_scene.cjs",
-    "test": "node tools/museum2/text_catalog.cjs --check && node tools/museum2/tests/scene.test.cjs && node tools/museum2/tests/text.test.cjs && node tools/museum2/tests/music.test.cjs && node tools/museum2/tests/festival.test.cjs && node tools/museum2/tests/actors.test.cjs && node tools/museum2/tests/layout.test.cjs && node tools/museum2/tests/lighting.test.cjs && node tools/museum2/tests/runtime.test.cjs",
+    "test": "node tools/museum2/text_catalog.cjs --check && node tools/museum2/tests/scene.test.cjs && node tools/museum2/tests/text.test.cjs && node tools/museum2/tests/music.test.cjs && node tools/museum2/tests/festival.test.cjs && node tools/museum2/tests/actors.test.cjs && node tools/museum2/tests/layout.test.cjs && node tools/museum2/tests/lighting.test.cjs && node tools/museum2/tests/stats.test.cjs && node tools/museum2/tests/runtime.test.cjs",
     "test:nav": "node tools/museum2/tests/navigation.test.cjs",
     "texts": "node tools/museum2/text_catalog.cjs"
   },

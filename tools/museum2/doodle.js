@@ -88,7 +88,7 @@ const DD=(()=>{
     try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({w:W,px,nick:q('#dd-nick').value.trim(),t:q('#dd-t').value.trim(),v:devId(),website:q('#dd-hp').value})});
       const d=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(d.error||'送出失敗（'+r.status+'），等一下再試');
-      msg('📮 送出了！館員看過之後，就會掛上觀眾創作牆。');snap();px=blank(W);q('#dd-t').value='';keep();draw();sync()}
+      stat('doodle');msg('📮 送出了！館員看過之後，就會掛上觀眾創作牆。');snap();px=blank(W);q('#dd-t').value='';keep();draw();sync()}
     catch(e){msg(e.message==='Failed to fetch'?'連不上伺服器，等一下再試':e.message,true)}
     finally{sending=false;b.disabled=false}}
   function onClick(e){const b=e.target.closest('button');if(!b||!root.contains(b))return;
