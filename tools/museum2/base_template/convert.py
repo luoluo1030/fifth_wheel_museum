@@ -74,4 +74,4 @@ def main():
     SUF='\n' if (HERE/'scene.json').read_text().endswith('\n') else ''
     d=lambda x:json.dumps(x,ensure_ascii=False,separators=(',',':'))
     (HERE/'rooms_base.json').write_text(d(base));(HERE/'scene.json').write_text(json.dumps(scene,ensure_ascii=False,indent=1)+SUF)
-main()
+if __name__=='__main__':main()
