@@ -821,6 +821,7 @@ const ACT={
   exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
   desk(){say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
   chest,
+  redeem(){const n=SV.st.length;say('staff',['歡迎來到印章兌換台！\n'+`你有 ${n} 個章、${SV.ach.length} 個成就。`+(SV.chest?'\n寶箱的鑰匙已經換給你了。':n>=NEED?'\n章夠了，可以去打開右邊牆旁的寶箱！':`\n再蓋 ${NEED-n} 個章，就能打開右邊牆旁的寶箱。`)],{extra:passport()})},
   notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
   cal(){link(['牆上的月曆圈了好幾個日子。','旁邊寫著：「直播日！」「歌回！」「不要再買遊戲！」（最後一個被劃掉了）'],'看這週的直播表','#schedule')},
   /* 中庭 */
@@ -912,7 +913,7 @@ const ACT={
   claw(){const g=pickRnd(GAMES);say('sys',['你投了一枚代幣，占卜機的燈閃了閃……',Math.random()<.35&&g?`吐出一張籤：「今日宜玩《${g.n}》」。`:'吐出一張籤：「今日宜早睡」。'])},
   booth(){say('sys',['大頭貼機的簾子半開著。','牆上貼滿了照片，有好幾張是珞珞和諾琳在做鬼臉。'])},
   gumball(){const g=pickRnd(GAMES);link(['你轉了一下扭蛋糖果機，滾出一顆糖。','糖紙上印著：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
-  prize(){say('staff',['這裡可以用印章換獎品喔。',`你有 ${SV.st.length} 個章、${SV.ach.length} 個成就。`],{extra:passport()})},
+  prize(){say('staff',['這裡是獎品展示櫃，娃娃都還在等新主人。','印章兌換搬到 1F 博物館大廳的印章兌換台了，帶著護照過去就可以。'])},
   score(){const s=AG.scores(),d=document.createElement('div');d.className='agsc';let ok=0;for(const [k,n,goal] of AG_LIST){const v=Math.max(0,Math.floor(+s[k]||0)),r=document.createElement('p'),a=document.createElement('span'),b=document.createElement('b');if(v>=goal)ok++;a.textContent=(v>=goal?'⭐ ':'・ ')+n;b.textContent=v?`${v}／${goal}`:`還沒玩／${goal}`;r.append(a,b);d.appendChild(r)}
     say('sys',[ok===AG_LIST.length?'列印機吐出一張成績單，六台全部達標！':`列印機吐出一張成績單，六台裡有 ${ok} 台達標。`],{extra:d})},
   /* 空房 */

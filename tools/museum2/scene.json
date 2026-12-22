@@ -50,6 +50,29 @@
      "occ": "auto"
     },
     {
+     "id": "lobby-board",
+     "asset": "upload-f73e8743-b388-4b5a-b6f6-bf1c8615ef89",
+     "name": "布告欄",
+     "x": 947,
+     "y": 208,
+     "w": 80,
+     "h": 128,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
      "id": "lobby-004",
      "asset": "lobby-004",
      "name": "物件 04",
@@ -3854,18 +3877,6 @@
        "flipY": false
       }
      },
-     "notice": {
-      "obj": "lobby-023",
-      "ref": {
-       "x": 739.5,
-       "y": 796.1,
-       "w": 295,
-       "h": 285,
-       "rotation": 0,
-       "flipX": false,
-       "flipY": false
-      }
-     },
      "cal": {
       "obj": "lobby-011",
       "ref": {
@@ -3885,6 +3896,30 @@
        "y": 494,
        "w": 202,
        "h": 208,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "redeem": {
+      "obj": "lobby-023",
+      "ref": {
+       "x": 739.5,
+       "y": 796.1,
+       "w": 295,
+       "h": 285,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "notice": {
+      "obj": "lobby-board",
+      "ref": {
+       "x": 947,
+       "y": 208,
+       "w": 80,
+       "h": 128,
        "rotation": 0,
        "flipX": false,
        "flipY": false
@@ -63045,6 +63080,12 @@
    "w": 1800,
    "h": 1800,
    "src": "editor/assets/uploads/upload-529cd0fa-98bf-42d4-82e7-d060c7f9877a.webp"
+  },
+  "upload-f73e8743-b388-4b5a-b6f6-bf1c8615ef89": {
+   "name": "布告欄",
+   "w": 202,
+   "h": 322,
+   "src": "editor/assets/uploads/upload-f73e8743-b388-4b5a-b6f6-bf1c8615ef89.webp"
   }
  },
  "texts": {},
