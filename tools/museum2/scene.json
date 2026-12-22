@@ -63858,7 +63858,7 @@
        "flipY": false
       }
      },
-     "g_pin": {
+     "g_merge": {
       "obj": "arcade-009",
       "ref": {
        "x": 894.3,

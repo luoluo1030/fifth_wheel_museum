@@ -295,7 +295,7 @@ const ASSETS=%%ASSETS%%;
 const ROOMS=%%ROOMS%%;
 /* 場景編輯器的手機預覽／試玩：?scenePreview=1 時讀取編輯器（同網域的上層頁面）給的草稿房間，不寫入正式進度 */
 const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search),fe=window.frameElement&&window.frameElement.dataset;if(!q.has('scenePreview')&&!(fe&&fe.scenePreview))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
-  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room),time:p.time||null,actors:p.actors||null,music:p.music||null,rooms:p.rooms||{},fest:p.fest||null,festivals:p.festivals||null}}catch(e){return null}})();
+  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room),time:p.time||null,actors:p.actors||null,arcade:p.arcade||null,music:p.music||null,rooms:p.rooms||{},fest:p.fest||null,festivals:p.festivals||null}}catch(e){return null}})();
 /* 節慶佈置：在節慶日期內（台北時間）換成節慶版的房間與音樂；?fest=<id> 可以指定、?fest=none 關掉 */
 const FESTIVALS=PREVIEW&&PREVIEW.festivals||%%FESTIVALS%%;
 const FEST_ID=(()=>{const q=new URLSearchParams(location.search).get('fest');if(PREVIEW)return PREVIEW.fest&&FESTIVALS[PREVIEW.fest]?PREVIEW.fest:null;if(q)return FESTIVALS[q]?q:null;
@@ -840,9 +840,11 @@ $('ticket-download').onclick=downloadTicket;
 %%DOODLE%%
 /* ---------- 🕹 街機廳小遊戲 ---------- */
 // 六款遊戲在 img/arcade/games.js，走到機台按下去才下載；最高分存在 SV.ag（只在這台瀏覽器）
-const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['pin','扭蛋彈珠台',500]];
+const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['merge','公仔合合樂',2500]];
+// 站長在場景編輯器「🕹 街機」換過的圖（img/arcade/u_*.webp）與顏色
+const ARCADE=PREVIEW?.arcade||%%ARCADE%%;
 const AG=(()=>{let G=null,loading=null;const scores=()=>SV.ag&&typeof SV.ag==='object'?SV.ag:(SV.ag={});
-  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=%%ARCADEV%%';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({scores,pic,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
+  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=%%ARCADEV%%';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({scores,pic,art:ARCADE,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
       names:()=>GAMES.filter(g=>!g.h).map(g=>g.n),roomName:r=>ROOMS[r]?.name||r,
       record(id,n){scores()[id]=n;save();if(AG_LIST.every(([k,,goal])=>(+scores()[k]||0)>=goal))ach('街機廳霸主')},
       music(on){if(on)MuseumAudio.room(RID,PERIOD);else MuseumAudio.stop()},
@@ -1026,7 +1028,7 @@ const ACT={
   g_duel(){AG.open('duel')},
   g_cat(){AG.open('cat')},
   g_stars(){AG.open('stars')},
-  g_pin(){AG.open('pin')},
+  g_merge(){AG.open('merge')},
   claw(){const g=pickRnd(GAMES);say('sys',['你投了一枚代幣，占卜機的燈閃了閃……',Math.random()<.35&&g?`吐出一張籤：「今日宜玩《${g.n}》」。`:'吐出一張籤：「今日宜早睡」。'])},
   booth(){say('sys',['大頭貼機的簾子半開著。','牆上貼滿了照片，有好幾張是珞珞和諾琳在做鬼臉。'])},
   gumball(){const g=pickRnd(GAMES);link(['你轉了一下扭蛋糖果機，滾出一顆糖。','糖紙上印著：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},

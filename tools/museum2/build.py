@@ -42,7 +42,9 @@ scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
 doodle = source('doodle.js')
 # 街機廳小遊戲另外下載；檔案內容變了，網址的版本碼就跟著變，瀏覽器才不會用到舊檔
 arcade_v = hashlib.sha256(open(os.path.join(ROOT, 'img/arcade/games.js'), 'rb').read()).hexdigest()[:10]
-values={'ARCADEV':arcade_v,'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
+arcade_path = os.path.join(HERE, 'arcade.json')
+arcade = json.load(open(arcade_path, encoding='utf-8')) if os.path.exists(arcade_path) else {}
+values={'ARCADEV':arcade_v,'ARCADE':dump(arcade),'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
