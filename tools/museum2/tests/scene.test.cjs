@@ -38,6 +38,16 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     const c0=C.fxCenter(C.bakeRoom(fid,base[fid],scene.rooms[fid],assetOf).fx[j]),c1=C.fxCenter(moved.fx[j]);assert(Math.abs(c1[0]-c0[0]-30)<1.5&&Math.abs(c1[1]-c0[1]+10)<1.5,'特效平移');
     r2.layers=r2.layers.filter(x=>x.id!==fb.obj);assert.strictEqual(C.bakeRoom(fid,base[fid],r2,assetOf).fx.length,n-Object.values(r2.binds.fx).filter(x=>x.obj===fb.obj).length,'刪掉家具時特效一起拿掉')}
 
+  // 玻璃展櫃：透明的地方擦得少、外框全擦；手動指定優先；盆栽葉縫不算玻璃
+  {const cu=scene.rooms.curio,gl=cu.layers.filter(x=>C.hasGlass(x,assetOf(x.asset)));
+    assert(!C.hasGlass({...scene.rooms.lobby.layers.find(x=>x.asset==='lobby-018')||{glass:false}},assetOf('lobby-018')),'盆栽不是玻璃');
+    if(gl.length){const g0=gl[0],as=assetOf(g0.asset),q=C.occluders(g0,as)[0];assert.strictEqual(q.glass,1);
+      const m=C.glassMask(N.env,g0,as,q.p),a=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let solid=0,see=0;for(let k=3;k<a.length;k+=4){if(a[k]===255)solid++;else if(a[k]>=8&&a[k]<200)see++}
+      assert(solid>1000&&see>1000,'玻璃遮擋圖要同時有實心外框和透明玻璃');
+      assert.strictEqual(C.hasGlass({...g0,glass:false},as),false,'可以手動改成整件擋住')}
+    for(const [id,r] of Object.entries(rooms)){const g=r.occ.filter(o=>o.glass);assert.strictEqual(!!g.length,!!r.glass,id+' 玻璃圖');if(!r.glass)continue;
+      const im=await N.loadImageFile(r.glass);assert(im,id+' 缺少 '+r.glass);for(const o of g){const b=Depth.geometry(o).b;assert(o.glass[0]+b[2]-b[0]<=im.width&&o.glass[1]+b[3]-b[1]<=im.height,id+' 玻璃圖範圍')}}}
+
   // 綠幕去背
   const w=40,h=30,d=new Uint8ClampedArray(w*h*4);for(let k=0;k<w*h;k++){const x=k%w,y=(k/w)|0,inside=x>10&&x<30&&y>8&&y<22;d.set(inside?[200,60,50,255]:[0,255,0,255],k*4)}
   assert(C.isGreenScreen(d,w,h),'認得出綠幕');C.chromaKey(d);assert.strictEqual(d[3],0,'綠色變透明');assert.strictEqual(d[(15*w+20)*4+3],255,'主體保留');

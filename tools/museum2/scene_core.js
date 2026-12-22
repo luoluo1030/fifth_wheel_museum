@@ -163,11 +163,45 @@ const MuseumSceneCore=(()=>{
     if(!cells.length)return [corners(o).map(p=>toNorm(o,p))];
     return cellsToPolys(cells).map(p=>p.map(q=>toNorm(o,q).map(n=>Math.round(n*10000)/10000)));
   }
+  /* ---------- 玻璃：人站在展櫃後面時，透過玻璃看得到 ----------
+     判斷：被外框圍住、半透明的範圍夠大就算玻璃（葉縫、桌腳間的空隙、地上的陰影、燈光光暈不算）。
+     o.glass＝true／false 可以手動指定；沒寫就自動判斷。 */
+  function hasGlass(o,asset){
+    if(typeof o.glass==='boolean')return o.glass;
+    const v=analyze(o,asset),r=v.r;if(!r)return false;if(v.glass!==undefined)return v.glass;
+    const {w,h,a}=r,out=new Uint8Array(w*h),st=[],TH=200*(o.opacity??1);
+    const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const k=y*w+x;if(!out[k]&&a[k]<TH){out[k]=1;st.push(k)}};
+    for(let x=0;x<w;x++){push(x,0);push(x,h-1)}for(let y=0;y<h;y++){push(0,y);push(w-1,y)}
+    while(st.length){const k=st.pop(),x=k%w,y=(k-x)/w;push(x-1,y);push(x+1,y);push(x,y-1);push(x,y+1)}
+    let see=0,tint=0;for(let k=0;k<a.length;k++)if(!out[k]&&a[k]<TH){see++;if(a[k]>=8)tint++}
+    return v.glass=tint>=400&&tint>=see*.6;
+  }
+  // 玻璃家具的遮擋圖：黑色＋家具本身的透明度，只留 poly 這一塊。遊戲用它擦掉人物，玻璃越透明、人越清楚
+  // （玻璃部分再打 4 折，隔著淡淡的反光也認得出是誰；外框和展品維持完全擋住）
+  const glassCache=new WeakMap();
+  function glassMask(env,o,asset,poly){
+    let c=glassCache.get(poly);if(c)return c;
+    const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+    c=env.canvas(w,h);const g=c.getContext('2d');g.translate(-x,-y);g.beginPath();poly.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.clip();drawObject(g,o,asset);
+    const d=g.getImageData(0,0,w,h);for(let k=0;k<d.data.length;k+=4){d.data[k]=d.data[k+1]=d.data[k+2]=0;const v=d.data[k+3],t=clamp((v-160)/56,0,1);d.data[k+3]=Math.round(v*.4*(1-t)+255*t)}
+    g.putImageData(d,0,0);glassCache.set(poly,c);return c;
+  }
+  // 一間房的玻璃遮擋圖直向疊成一張；at[i]＝第 i 個遮擋在圖上的位置
+  function glassAtlas(env,room,occ,owner,assetOf){
+    const by=new Map((room.layers||[]).map(o=>[o.id,o])),at={},list=[];let w=0,h=0;
+    occ.forEach((q,i)=>{const o=q.glass&&by.get(owner[i]);if(!o)return;const c=glassMask(env,o,assetOf(o.asset),q.p);at[i]=[0,h];list.push([c,h]);w=Math.max(w,c.width);h+=c.height+2});
+    if(!list.length)return null;
+    const canvas=env.canvas(w,h),g=canvas.getContext('2d');for(const [c,y] of list)g.drawImage(c,0,y);
+    return {canvas,at};
+  }
+  // 把玻璃圖的路徑與位置寫進房間資料（atlas 是 null 就清掉）
+  function setGlass(r,atlas,src){delete r.glass;r.occ.forEach((q,i)=>{if(atlas?.at[i])q.glass=atlas.at[i];else delete q.glass});if(atlas)r.glass=src;return r}
   function occluders(o,asset){
     const mode=o.occ||'auto';if(mode==='none'||o.hidden)return [];
     const v=analyze(o,asset),out=[];
     for(const p of v.parts){if(!p.poly)continue;
       const occ={p:p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
+      if(hasGlass(o,asset))occ.glass=1;
       if(mode==='front')occ.front=true;
       else if(o.depthLine?.length>=2)occ.depth=o.depthLine.map(n=>fromNorm(o,n).map(Math.round)).sort((a,b)=>a[0]-b[0]);
       else{const d=[];for(let i=0;i<p.bot.length;i+=4)d.push(p.bot[i].map(Math.round));d.push(p.bot.at(-1).map(Math.round));occ.depth=d.filter((q,i,a)=>i===0||q[0]!==a[i-1][0])}
@@ -355,7 +389,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,
+  return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};

@@ -35,11 +35,11 @@ async function main(){
   for(const [rid,b] of Object.entries(base)){
     if(only&&!only.includes(rid))continue;
     const room=scene.rooms[rid]||{layers:[]};
-    if(room.legacy){console.log(rid,'沿用舊房間（素材未齊）');continue}
+    if(room.legacy){legacyGlass(rid,rooms[rid],room,assetOf);console.log(rid,'沿用舊房間（素材未齊）');continue}
     const missing=(room.layers||[]).filter(o=>!assetOf(o.asset)).map(o=>o.asset);
     if(missing.length)throw Error(rid+' 缺少素材：'+[...new Set(missing)].join(', '));
     const baked=C.bakeRoom(rid,b,room,assetOf);
-    baked.img='img/rooms/scene-'+rid+'.webp';delete baked.ground;
+    baked.img='img/rooms/scene-'+rid+'.webp';delete baked.ground;writeGlass(baked,room,baked.occOwner,assetOf);
     rooms[rid]=baked;
     if(process.argv.includes('--no-images'))continue;
     await renderRoom(rid,room,baked.img,assetOf);
@@ -54,7 +54,7 @@ async function main(){
       const b=base[rid],src=scene.rooms[rid];if(!b||!src||src.legacy)continue;
       const room=C.festRoom(src,d),missing=(room.layers||[]).filter(o=>!assetOf(o.asset)).map(o=>o.asset);
       if(missing.length)throw Error((ev.name||eid)+' '+rid+' 缺少素材：'+[...new Set(missing)].join(', '));
-      const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;TX.roomTexts(baked,b,scene.texts);
+      const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;writeGlass(baked,room,baked.occOwner,assetOf);if(baked.glass)keepFest.add(path.basename(baked.glass));TX.roomTexts(baked,b,scene.texts);
       out.rooms[rid]=baked;keepFest.add(path.basename(baked.img));keepFest.add('scene-'+rid+'--'+eid+'-periods.webp');
       if(only&&!only.includes(rid))continue;
       if(!process.argv.includes('--no-images')){await renderRoom(rid,room,baked.img,assetOf);console.log(rid,'節慶',out.name,'ok')}
@@ -97,6 +97,18 @@ async function main(){
   // 已經烤進 rooms.json，遊戲不需要再套一次覆寫
   fs.writeFileSync(path.join(HERE,'scene_overrides.json'),'{}\n');
   if(changed)fs.writeFileSync(scenePath,JSON.stringify(scene,null,1));
+}
+// 玻璃展櫃的遮擋圖：img/rooms/scene-<房>-glass.webp；沒有玻璃家具就刪掉舊檔
+function writeGlass(r,room,owner,assetOf){
+  const src=r.img.replace(/\.webp$/,'-glass.webp'),file=path.join(ROOT,src),atlas=C.glassAtlas(N.env,room,r.occ,owner,assetOf);
+  C.setGlass(r,atlas,src);if(atlas)fs.writeFileSync(file,atlas.canvas.toBuffer('image/webp',80));else fs.rmSync(file,{force:true});
+}
+// 沿用舊房間資料時，只幫輪廓和現在的家具完全一樣的遮擋加上玻璃
+function legacyGlass(rid,r,room,assetOf){
+  const owner=[];r.occ.forEach(q=>delete q.glass);
+  for(const o of room.layers||[]){const a=assetOf(o.asset);if(!a||!C.hasGlass(o,a))continue;
+    for(const n of C.occluders(o,a)){const i=r.occ.findIndex(q=>JSON.stringify(q.p)===JSON.stringify(n.p));if(i>=0){r.occ[i].glass=1;owner[i]=o.id}}}
+  writeGlass(r,room,owner,assetOf);
 }
 // 白天一張、傍晚／晚上／凌晨直向疊成一張
 async function renderRoom(rid,room,rel,assetOf){
