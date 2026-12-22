@@ -177,6 +177,17 @@ async function main(){
   assert.equal(dlg.hidden,true);assert.equal(fw.SV.st.length,ticketStamps);
   console.log('PASS: ticket desk menu, modal, avatar and color, nickname, unique number, PNG download, local save and passport');
 
+  // 個人動作：數字鍵、走路中斷、NPC 待機動作；搖桿 360° 移動、八方向面向
+  await fw.enter('lobby',...rooms.lobby.center,'down');
+  events.keydown({target:{},code:'Digit2',preventDefault(){}});assert.equal(fw.P.act?.i,1,'number key plays an action');frame(16);
+  fw.setJoy([1,0]);frame(16);assert.equal(fw.P.act,null,'walking cancels the action');fw.setJoy(null);
+  const faces=new Set();for(let k=0;k<72;k++){const a=k*5*Math.PI/180;fw.setJoy([Math.cos(a),Math.sin(a)]);frame(16);frames++;faces.add(fw.P.dir)}fw.setJoy(null);
+  assert.equal(faces.size,8,'joystick reaches eight facings');
+  const x1=fw.P.x,y1=fw.P.y;fw.setJoy([Math.cos(.3),Math.sin(.3)]);frame(16);fw.setJoy(null);
+  assert.ok(Math.abs(Math.atan2(fw.P.y-y1,fw.P.x-x1)-.3)<.02,'movement stays 360 degrees');
+  await fw.enter('lobby',...rooms.lobby.center,'down');let acted=0;for(let i=0;i<900;i++){frame(50);frames++;if(fw.NPC.some(a=>a.act))acted++}
+  assert.ok(acted>0,'NPC plays idle actions');console.log('PASS: actions and eight-direction facing');
+
   // Continuous input and a very close target at both short and long frame intervals.
   await fw.enter('lobby',...rooms.lobby.center,'down');
   for(const v of [[1,0],[1,1],[-1,0],[0,1],[0,-1]]){fw.setJoy(v);for(let i=0;i<20;i++){frame(i%3?16:50);frames++}}

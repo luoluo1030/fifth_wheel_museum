@@ -181,13 +181,13 @@ function drawMarkers(rr){
 }
 function selObj(){return sel?.type==='obj'?(room().layers||[]).find(o=>o.id===sel.id)||null:null}
 function handles(o){const c=C.corners(o),top=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2],cx=(c[0][0]+c[2][0])/2,cy=(c[0][1]+c[2][1])/2,dx=top[0]-cx,dy=top[1]-cy,L=Math.hypot(dx,dy)||1,rr=R()*4;return {c,top,rot:[top[0]+dx/L*rr,top[1]+dy/L*rr]}}
-const sprite=new Image();sprite.src='../img/spr/c_visitor_0.webp';sprite.onload=requestDraw;
 const actorCv=canvas(10,10),ax=actorCv.getContext('2d');
 function drawActor(){
-  if(!sprite.complete||!sprite.naturalWidth)return;const k=.55,w=sprite.naturalWidth*k,h=sprite.naturalHeight*k,b=[Math.floor(actor.x-w/2-18),Math.floor(actor.y-h-24),Math.ceil(actor.x+w/2+18),Math.ceil(actor.y+18)];
+  const me=project.actors?.[A.PLAYER],sp=me&&poseImg(A.PLAYER,{dir:actor.dir||'down',moving:!!actor.moving,ms:actor.ms||0,speed:me.speed});if(!sp)return;
+  const h=sp.h*.5*(me.scale||1),w=sp.im.naturalWidth*h/sp.im.naturalHeight,b=[Math.floor(actor.x-w/2-18),Math.floor(actor.y-h-24),Math.ceil(actor.x+w/2+18),Math.ceil(actor.y+18)],bob=actor.moving&&!sp.frames?Math.abs(Math.sin(actor.ms/110))*7:0;
   const occ=derived.occ.filter(o=>MuseumDepth.occludes(o,actor,b));
   g.save();g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(actor.x,actor.y,16,6,0,0,Math.PI*2);g.fill();g.restore();
-  const bw=b[2]-b[0],bh=b[3]-b[1];actorCv.width=bw;actorCv.height=bh;ax.clearRect(0,0,bw,bh);ax.drawImage(sprite,actor.x-w/2-b[0],actor.y-h+6-b[1],w,h);
+  const bw=b[2]-b[0],bh=b[3]-b[1];actorCv.width=bw;actorCv.height=bh;ax.clearRect(0,0,bw,bh);ax.save();ax.translate(actor.x-b[0],actor.y-bob-b[1]);if(sp.flip)ax.scale(-1,1);ax.drawImage(sp.im,-w/2,-h+6,w,h);ax.restore();
   if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
   g.drawImage(actorCv,b[0],b[1]);
 }
@@ -205,7 +205,7 @@ const TABS={
   texts:{title:'文字',hint:'遊戲裡所有的文字：房間和展品名稱、對話、角色台詞、按鈕與提示。改完右邊會預覽對話框。⟨1⟩ 這類記號是程式會自動填入的內容，請保留。',legend:[]},
   preview:{title:'試走',hint:'點地板讓人物走過去，或用 WASD／方向鍵。想看真正的遊戲畫面，按上方「📱 手機預覽」。',legend:[]}
 };
-function setTab(t){if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors)[0],slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
+function setTab(t){if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors).find(k=>k!==A.PLAYER),slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
 function setTool(t){tool=t;draft=[];drag=null;refresh()}
 function toolbar(){
   const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
@@ -482,11 +482,13 @@ function finishDraft(){
 
 
 /* ================= 人物 ================= */
+// 舊存檔補上玩家與預設動作
+const A=MuseumActors,fullActors=x=>A.normalize(x||C.defaultActors(BASE));
 let actSel=null;const clock={h:14,weekend:false};
 const HOURS=[...Array(49).keys()].map(i=>i/2);
 const hh=h=>{const H=Math.floor(h),M=Math.round((h-H)*60);return String(H).padStart(2,'0')+':'+String(M).padStart(2,'0')};
 const clockLabel=()=>(clock.weekend?'週末 ':'平日 ')+hh(clock.h);
-const DAYS=[['all','每天'],['weekday','平日'],['weekend','週末']],MODES=[['stand','站定'],['wander','閒晃'],['route','照路線走']],DIRS=[['down','面向前'],['left','面向左'],['right','面向右'],['up','面向後']];
+const DAYS=[['all','每天'],['weekday','平日'],['weekend','週末']],MODES=[['stand','站定'],['wander','閒晃'],['route','照路線走']],DIRS=A.DIRS;
 function actorName(id){const a=project.actors[id];if(!a)return id;if(a.builtin){const n=a.name;return project.texts?.[n]??n}return a.name||id}
 function slotLabel(s){return (DAYS.find(d=>d[0]===(s.days||'all'))||DAYS[0])[1]+' '+hh(s.from)+'–'+hh(s.to)}
 function curActor(){return actSel&&project.actors[actSel.id]}
@@ -494,13 +496,17 @@ function curSlot(){const a=curActor();return a?.slots?.[actSel.slot]||null}
 function actorsAt(room){const out=[];for(const [id,a] of Object.entries(project.actors||{})){const s=C.slotAt(a,clock.h,clock.weekend);if(s&&s.room===room)out.push([id,a,s])}return out}
 // 角色圖：內建用 img/spr，自訂用上傳圖
 const sprCache=new Map();
-function sprImg(id,dirIdx){const a=project.actors[id];if(!a)return null;
-  const up=a.sprites&&(a.pet?[a.sprites.idle,a.sprites.walk,a.sprites.sleep]:[a.sprites.down,a.sprites.left,a.sprites.right,a.sprites.up]);
-  if(up&&up.some(Boolean)){let u=up[dirIdx],flip=false;if(!u&&!a.pet&&dirIdx===1&&up[2]){u=up[2];flip=true}if(!u&&!a.pet&&dirIdx===2&&up[1]){u=up[1];flip=true}if(!u)u=up.find(Boolean);const as=assetOf(u);if(!as){loadUpload(u).then(requestDraw);return null}return {im:as.image,flip,h:a.pet?200:300}}
-  if(!a.spr&&!a.builtin)return null;
-  const k=(a.spr||'c_'+id)+'_'+(a.pet?0:dirIdx);if(!sprCache.has(k)){const im=new Image;im.onload=requestDraw;im.src='../img/spr/'+k+'.webp';sprCache.set(k,im)}const im=sprCache.get(k);return im.complete&&im.naturalWidth?{im,flip:false,h:im.naturalHeight}:null}
-const DIRI={down:0,left:1,right:2,up:3};
-function drawActorSprite(id,x,y,dir,alpha=1){const a=project.actors[id],sp=sprImg(id,DIRI[dir]??0);
+// 圖晚一點才載好時，左邊名單和右邊的縮圖也要補畫
+let sprT=0;const sprLoaded=()=>{requestDraw();clearTimeout(sprT);sprT=setTimeout(()=>{if(tab==='actors'&&!$('inspector').contains(document.activeElement))refresh()},120)};
+const visOf=a=>A.sources(a,u=>!!project.uploads[u]);
+// 目前姿勢 → 圖片。h：角色縮放前的高度（人物 300、寵物 200；同一組走路圖／動作圖共用比例）
+function poseImg(id,st){const a=project.actors[id];if(!a)return null;const V=visOf(a),p=A.pose(V,st);if(!p||p.src===undefined)return null;const H=a.pet?200:300;
+  if(typeof p.src==='string'){const as=assetOf(p.src);if(!as){loadUpload(p.src).then(sprLoaded).catch(()=>{});return null}
+    const grp=(p.act?V.acts[st.act.i]:Object.values(V.walk).find(f=>f.some(x=>x.src===p.src)))||[p],mx=Math.max(...grp.map(x=>project.uploads[x.src]?.h||0),1);
+    return {im:as.image,flip:p.flip,frames:p.frames,h:H*(as.image.naturalHeight||as.image.height)/(grp.some(x=>x.src===p.src)?mx:as.image.naturalHeight)*(p.act&&a.actions[st.act.i].k||1)}}
+  const k=(a.spr||'c_'+id)+'_'+p.src;if(!sprCache.has(k)){const im=new Image;im.onload=sprLoaded;im.src='../img/spr/'+k+'.webp';sprCache.set(k,im)}const im=sprCache.get(k);return im.complete&&im.naturalWidth?{im,flip:p.flip,frames:p.frames,h:im.naturalHeight}:null}
+const sprImg=(id,dir='down')=>poseImg(id,{dir});
+function drawActorSprite(id,x,y,dir,alpha=1){const a=project.actors[id],sp=sprImg(id,dir);
   g.save();g.globalAlpha=alpha*.5;g.fillStyle='#000';g.beginPath();g.ellipse(x,y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();g.restore();if(!sp)return;
   const k=(a.pet?.36:.5)*(a.scale||1),h=sp.h*k,w=sp.im.naturalWidth*h/sp.im.naturalHeight;
   g.save();g.globalAlpha=alpha;g.translate(x,y);if(sp.flip)g.scale(-1,1);g.drawImage(sp.im,-w/2,-h+6,w,h);g.restore()}
@@ -539,15 +545,15 @@ function actorToolbar(tb){
 function actorLeft(L){
   const list=el('div',null,'list');
   for(const [id,a] of Object.entries(project.actors)){const s=C.slotAt(a,clock.h,clock.weekend),b=btn('',()=>{actSel={id,slot:Math.max(0,a.slots?.indexOf(s)??0)};if(s&&s.room!==rid)chooseRoom(s.room);else refresh()},'item'+(actSel?.id===id?' active':''));
-    const c=canvas(56,56),sp=sprImg(id,0);if(sp){const x=c.getContext('2d'),k=Math.min(52/sp.im.naturalWidth,52/sp.im.naturalHeight);x.drawImage(sp.im,(56-sp.im.naturalWidth*k)/2,(56-sp.im.naturalHeight*k)/2,sp.im.naturalWidth*k,sp.im.naturalHeight*k)}
-    b.append(c,el('span',actorName(id)+(/^guest\d$/.test(id)?' '+id.slice(5):'')+(a.pet?' 🐾':'')),el('small',s?roomLabel(s.room):'不在館內'));list.append(b)}
+    const c=canvas(56,56),sp=sprImg(id);if(sp){const x=c.getContext('2d'),k=Math.min(52/sp.im.naturalWidth,52/sp.im.naturalHeight);x.drawImage(sp.im,(56-sp.im.naturalWidth*k)/2,(56-sp.im.naturalHeight*k)/2,sp.im.naturalWidth*k,sp.im.naturalHeight*k)}
+    b.append(c,el('span',actorName(id)+(/^guest\d$/.test(id)?' '+id.slice(5):'')+(a.pet?' 🐾':'')),el('small',id===A.PLAYER?'玩家':s?roomLabel(s.room):'不在館內'));list.append(b)}
   const add=el('div',null,'grid2');add.append(btn('＋ 新增人物',()=>newActor(false),'small primary'),btn('＋ 新增寵物',()=>newActor(true),'small'));
   L.append(section('角色（'+clockLabel()+'）',add,list));
   const who=el('div',null,'list');for(const [id,,f] of ROOMS){const n=actorsAt(id);if(n.length)who.append(btn(f+'F・'+roomLabel(id)+'：'+n.map(x=>actorName(x[0])).join('、'),()=>chooseRoom(id),'item'+(id===rid?' active':'')))}
   if(!who.children.length)who.append(el('p','這個時間館內沒有人。','sub'));L.append(section('這個時間每間房有誰',who));
 }
 function newActor(pet){const id=(pet?'pet_':'npc_')+Math.random().toString(36).slice(2,7),c=base().center;
-  mutate(()=>{project.actors[id]={name:pet?'新寵物':'新角色',pet,scale:1,speed:pet?65:70,talk:true,sprites:{},lines:pet?[]:[['你好！']],slots:[{days:'all',from:9,to:18,room:rid,mode:'wander',x:Math.round(c[0]),y:Math.round(c[1]),dir:'down'}]};actSel={id,slot:0}});say('已新增，右邊上傳角色圖')}
+  mutate(()=>{project.actors[id]={name:pet?'新寵物':'新角色',pet,scale:1,speed:pet?65:70,talk:true,sprites:{},actions:A.defaultActions('',{pet}),lines:pet?[]:[['你好！']],slots:[{days:'all',from:9,to:18,room:rid,mode:'wander',x:Math.round(c[0]),y:Math.round(c[1]),dir:'down'}]};actSel={id,slot:0}});say('已新增，右邊上傳角色圖')}
 function actorInspector(box){
   const a=curActor();if(!a){box.append(section('人物',card('選一個角色','左邊點角色，或在畫面上點人物。')));return}
   const id=actSel.id,E=fn=>mutate(()=>fn(a)),s=section(actorName(id));
@@ -555,19 +561,19 @@ function actorInspector(box){
   if(a.builtin)s.append(field('名字',actorName(id),v=>mutate(()=>{project.texts??={};const t=String(v).trim();if(!t||t===a.name)delete project.texts[a.name];else project.texts[a.name]=t}),{type:'text'}));
   else s.append(field('名字',a.name||'',v=>E(x=>x.name=String(v).slice(0,20)||'角色'),{type:'text'}));
   // 圖片
-  const slots=a.pet?[['idle','平常'],['walk','走路'],['sleep','睡覺']]:[['down','前'],['left','左'],['right','右'],['up','後']];
-  const pics=el('div',null,'grid4');for(const [k,lab] of slots){const cell=el('div',null,'spr-slot'),c=canvas(60,80),i=slots.findIndex(x=>x[0]===k),sp=sprImg(id,i);
-    if(sp){const x=c.getContext('2d'),q=Math.min(56/sp.im.naturalWidth,76/sp.im.naturalHeight);x.save();x.translate(30,40);if(sp.flip)x.scale(-1,1);x.drawImage(sp.im,-sp.im.naturalWidth*q/2,-sp.im.naturalHeight*q/2,sp.im.naturalWidth*q,sp.im.naturalHeight*q);x.restore()}
-    cell.append(c,el('small',lab),btn('換圖',()=>pickSprite(id,k),'tiny'));if(a.sprites?.[k])cell.append(btn('移除',()=>E(x=>delete x.sprites[k]),'tiny'));pics.append(cell)}
-  s.append(el('h4','角色圖'),pics,el('p',a.pet?'三張：平常、走路、睡覺。沒給的用「平常」。':'前後左右四張；只給左或右會自動鏡像，只給一張就四個方向都用它。綠幕（#00FF00）會自動去背。','sub'));
-  s.append(range('大小',a.scale||1,v=>E(x=>x.scale=v),.4,2,.05),range('走路速度',a.speed||70,v=>E(x=>x.speed=v),20,220,5));
-  s.append(lbl(a.pet?'可以摸':'可以說話',a.talk!==false,v=>E(x=>x.talk=v)));
+  const me=id===A.PLAYER;
+  s.append(el('h4','角色圖與走路動畫'));
+  if(a.pet){const pics=el('div',null,'grid3');for(const [k,lab] of [['idle','平常'],['walk','走路'],['sleep','睡覺']])pics.append(sprCell(id,k,lab));s.append(pics,el('p','三張：平常、走路、睡覺。沒給的用「平常」。','sub'))}
+  s.append(compass(id),el('p',(a.pet?'八個方向都可以不傳，沒有就用上面三張。':'前後左右是站立圖；斜向沒傳會先用側面圖。只給左或右會自動鏡像。')+'「走路」可以一次選最多 '+A.MAX_WALK+' 張，依檔名順序播放；沒傳就用原本的上下晃動。綠幕（#00FF00）會自動去背。點方向的圖可以在中間預覽那個方向。','sub'));
+  s.append(range('大小',a.scale||1,v=>E(x=>x.scale=v),.4,2,.05),range('走路速度',a.speed||70,v=>E(x=>x.speed=v),20,me?360:220,5));
+  if(!me)s.append(lbl(a.pet?'可以摸':'可以說話',a.talk!==false,v=>E(x=>x.talk=v)));
   if(a.pet)s.append(lbl('怕生（人靠近會躲開）',!!a.shy,v=>E(x=>x.shy=v)));
-  else s.append(field('Twitch 帳號（直播中會說直播台詞）',a.twitch||'',v=>E(x=>{const t=String(v).trim();if(t)x.twitch=t;else delete x.twitch}),{type:'text'}));
+  else if(!me)s.append(field('Twitch 帳號（直播中會說直播台詞）',a.twitch||'',v=>E(x=>{const t=String(v).trim();if(t)x.twitch=t;else delete x.twitch}),{type:'text'}));
   if(!a.pet&&!a.builtin){const ta=el('textarea');ta.rows=6;ta.value=(a.lines||[]).map(d=>d.join('\n')).join('\n\n');ta.onchange=()=>E(x=>x.lines=ta.value.split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(d=>d.length));
     const l=el('label','台詞（每段是一次對話，段落之間空一行；每次隨機選一段）','field');l.append(ta);s.append(l)}
-  else if(a.builtin)s.append(btn('📝 編輯台詞（文字分頁）',()=>{tv.q='';tv.group='角色台詞';setTab('texts')},'small'));
-  box.append(s);
+  else if(a.builtin&&!me)s.append(btn('📝 編輯台詞（文字分頁）',()=>{tv.q='';tv.group='角色台詞';setTab('texts')},'small'));
+  box.append(s,actionSection(id,a));
+  if(me)return;// 玩家沒有時間表
   // 時間表
   const t=section('時間表（台北時間）');t.append(timeline(a,false),timeline(a,true));
   (a.slots||[]).forEach((sl,i)=>{const on=actSel.slot===i,row=el('div',null,'slot-card'+(on?' active':''));row.onclick=e=>{if(e.target.closest('select,input,button'))return;actSel.slot=i;if(sl.room!==rid)chooseRoom(sl.room);else refresh()};
@@ -585,7 +591,7 @@ function actorInspector(box){
   t.append(btn('＋ 新增時段',()=>mutate(()=>{const last=a.slots?.at(-1),from=last?last.to%24:9,c=base().center;(a.slots??=[]).push({days:'all',from,to:Math.min(24,from+3),room:rid,mode:'stand',x:Math.round(c[0]),y:Math.round(c[1]),dir:'down'});actSel.slot=a.slots.length-1}),'small primary'));
   if(!a.slots?.length)t.append(el('p','沒有時段的角色不會出現在館內。','sub'));
   box.append(t);
-  if(!a.builtin||a.pet)box.append(section('刪除',btn('刪除這個角色',()=>{if(confirm('刪除「'+actorName(id)+'」？可以用復原找回。'))mutate(()=>{delete project.actors[id];actSel={id:Object.keys(project.actors)[0],slot:0}})},'small danger')));
+  if(!a.builtin||a.pet)box.append(section('刪除',btn('刪除這個角色',()=>{if(confirm('刪除「'+actorName(id)+'」？可以用復原找回。'))mutate(()=>{delete project.actors[id];actSel={id:Object.keys(project.actors).find(k=>k!==A.PLAYER),slot:0}})},'small danger')));
 }
 // 24 小時時間軸：拖曳時段兩端改時間
 const SLOT_COLORS=['#d7a75a','#77d5f0','#9ae6b4','#ff9ecb','#c396ff','#ffb37a'];
@@ -605,8 +611,64 @@ function timeline(a,weekend){
   const clockTip=el('span',null,'tl-tip');bar.append(clockTip);
   return wrap;
 }
-function pickSprite(id,k){const inp=el('input');inp.type='file';inp.accept='image/png,image/webp,image/jpeg';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
-  try{const u=await prepImage(f,{key:true,max:800});const uid='upload-'+C.uid('spr').slice(4);project.uploads[uid]={name:actorName(id)+' '+k,w:u.w,h:u.h,data:u.data};await loadUpload(uid);mutate(()=>{const a=project.actors[id];(a.sprites??={})[k]=uid});say(u.keyed?'已去除綠幕並換圖':'已換圖')}catch(e){say(e.message,true)}};inp.click()}
+/* ---------- 八方向圖、走路圖 ---------- */
+function thumb(c,sp){if(!sp)return;const x=c.getContext('2d'),q=Math.min((c.width-4)/sp.im.naturalWidth,(c.height-4)/sp.im.naturalHeight);x.save();x.translate(c.width/2,c.height/2);if(sp.flip)x.scale(-1,1);x.drawImage(sp.im,-sp.im.naturalWidth*q/2,-sp.im.naturalHeight*q/2,sp.im.naturalWidth*q,sp.im.naturalHeight*q);x.restore()}
+function sprCell(id,k,lab,dir){const a=project.actors[id],cell=el('div',null,'spr-slot'),c=canvas(60,72),own=a.sprites?.[k],n=dir?a.walk?.[k]?.length||0:0;
+  thumb(c,own?poseImg(id,dir?{dir:k}:{dir:'down',moving:k==='walk',sleep:k==='sleep'}):dir&&a.pet&&!n?null:poseImg(id,dir?{dir:k}:{dir:'down',moving:k==='walk',sleep:k==='sleep'}));
+  if(dir){c.style.cursor='pointer';c.title='預覽這個方向';c.onclick=()=>{prev.dir=prev.dir===k&&prev.act==null?null:k;prev.act=null;prev.t0=performance.now()}}
+  if(dir&&!own&&(a.pet||A.DIAG.includes(k)))c.style.opacity=.4;
+  cell.append(c,el('small',lab),btn(own||!dir||!a.pet&&A.MAIN.includes(k)?'換圖':'＋ 站立圖',()=>pickSprite(id,k),'tiny'));
+  if(own)cell.append(btn('移除',()=>mutate(()=>{delete a.sprites[k]}),'tiny'));
+  if(dir){cell.append(btn(n?'走路 '+n+' 張':'＋ 走路圖',()=>pickFrames(id,a.walk?.[k],A.MAX_WALK,ids=>{(a.walk??={})[k]=ids},lab+'走路'),'tiny'+(n?' active':'')));
+    if(n)cell.append(btn('清除走路',()=>mutate(()=>{delete a.walk[k]}),'tiny'))}
+  return cell}
+// 九宮格：周圍是八個方向，中間是動態預覽
+function compass(id){const L=Object.fromEntries(A.DIRS),box=el('div',null,'compass');
+  for(const k of ['up_left','up','up_right','left',null,'right','down_left','down','down_right']){
+    if(k)box.append(sprCell(id,k,{up:'↑ 後',down:'↓ 前',left:'← 左',right:'右 →',up_left:'↖ 左上',up_right:'右上 ↗',down_left:'↙ 左下',down_right:'右下 ↘'}[k]||L[k],true));
+    else{const c=canvas(180,240),cell=el('div',null,'spr-slot live');c.id='actPreview';c.dataset.id=id;cell.append(c,el('small','預覽'),btn('▶ 走一圈',()=>{prev.act=null;prev.dir=null;prev.t0=performance.now()},'tiny'));box.append(cell)}}
+  return box}
+const prev={act:null,dir:null,t0:0};
+// 和遊戲用同一套 pose／motion 畫，看到的就是遊戲裡的樣子
+function drawPreview(t){const c=$('actPreview');if(!c)return;const id=c.dataset.id,a=project.actors[id];if(!a)return;const x=c.getContext('2d'),ms=Math.max(0,t-prev.t0),y=prev.act!=null?a.actions[prev.act]:null;
+  if(prev.act!=null&&(!y||ms>y.sec*1000+300)){prev.act=null;prev.t0=t}
+  const dir=prev.dir||(y?'down':A.RING[Math.floor(ms/1100)%8]),m=y?A.motion(y.motion,ms/1000,y.sec):null;
+  const sp=poseImg(id,{dir:m?.dir||dir,side:/right/.test(dir)?'right':'left',moving:!y||!!(a.pet&&m?.dir),ms,speed:a.speed,act:y?{i:prev.act,ms}:null,sleep:m?.sleep});
+  x.clearRect(0,0,c.width,c.height);if(!sp)return;const k=(a.pet?.8:.62),h=sp.h*k,w=sp.im.naturalWidth*h/sp.im.naturalHeight,ph=ms/110,free=!y&&!sp.frames;
+  x.save();x.translate(90+(m?m.dx:0),222+(m?m.dy:free?-Math.abs(Math.sin(ph))*7:0));x.rotate(m?m.rot:free&&!a.pet?Math.sin(ph)*.05:0);x.scale((sp.flip?-1:1)*(m?m.sx:1),m?m.sy:1);x.drawImage(sp.im,-w/2,-h,w,h);x.restore();
+  if(y?.icon){x.font='30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.fillText(y.icon,150,36)}}
+/* 一組圖一起處理：去綠幕後用共同的範圍裁切，走路時身體才不會跳來跳去 */
+async function prepSprites(files){const list=[];
+  for(const f of files){if(!['image/png','image/webp','image/jpeg'].includes(f.type)||f.size>30e6)throw Error('請用 30 MB 以內的 PNG、WebP 或 JPG');
+    const im=await img(await fileData(f)),c=canvas(im.naturalWidth,im.naturalHeight),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),keyed=C.isGreenScreen(d.data,c.width,c.height);
+    if(keyed){C.chromaKey(d.data);x.putImageData(d,0,0)}list.push({c,keyed,box:C.trimBox(d.data,c.width,c.height)||[0,0,c.width,c.height]})}
+  const same=list.every(l=>l.c.width===list[0].c.width&&l.c.height===list[0].c.height);
+  if(same&&list.length>1){const X=Math.min(...list.map(l=>l.box[0])),Y=Math.min(...list.map(l=>l.box[1])),R=Math.max(...list.map(l=>l.box[0]+l.box[2])),B=Math.max(...list.map(l=>l.box[1]+l.box[3]));for(const l of list)l.box=[X,Y,R-X,B-Y]}
+  const q=Math.min(1,600/Math.max(...list.map(l=>Math.max(l.box[2],l.box[3]))));
+  return list.map(({c,keyed,box:[X,Y,w,h]})=>{const t=canvas(Math.max(1,Math.round(w*q)),Math.max(1,Math.round(h*q)));t.getContext('2d').drawImage(c,X,Y,w,h,0,0,t.width,t.height);return {data:t.toDataURL('image/webp',.92),w:t.width,h:t.height,keyed}})}
+async function addSprites(files,label){const out=[],us=await prepSprites(files);for(const [i,u] of us.entries()){const uid='upload-'+C.uid('spr').slice(4);project.uploads[uid]={name:(label+(us.length>1?' '+(i+1):'')).slice(0,150),w:u.w,h:u.h,data:u.data};await loadUpload(uid);out.push(uid)}return {ids:out,keyed:us.some(u=>u.keyed)}}
+function askFiles(multiple,fn){const inp=el('input');inp.type='file';inp.accept='image/png,image/webp,image/jpeg';inp.multiple=multiple;inp.onchange=async()=>{const fs=[...inp.files].sort((a,b)=>a.name.localeCompare(b.name,'zh-TW',{numeric:true}));if(!fs.length)return;try{await fn(fs)}catch(e){say(e.message,true)}};inp.click()}
+function pickSprite(id,k){askFiles(false,async fs=>{const {ids,keyed}=await addSprites(fs.slice(0,1),actorName(id)+' '+k);mutate(()=>{const a=project.actors[id];(a.sprites??={})[k]=ids[0]});say(keyed?'已去除綠幕並換圖':'已換圖')})}
+function pickFrames(id,cur,max,set,label){if(cur?.length&&!confirm('已經有 '+cur.length+' 張，要換成新選的圖嗎？'))return;
+  askFiles(true,async fs=>{const {ids}=await addSprites(fs.slice(0,max),actorName(id)+' '+label);mutate(()=>set(ids));prev.t0=performance.now();say('已加入 '+ids.length+' 張'+(fs.length>max?'（最多 '+max+' 張，其餘沒有加入）':''))})}
+/* ---------- 個人動作 ---------- */
+function actionSection(id,a){const L=a.actions||[],me=id===A.PLAYER,s=section('個人動作（'+L.length+'／'+A.MAX_ACTIONS+'）');
+  s.append(el('p',me?'玩家按左下角 😊 或數字鍵 1～5 做動作，順序就是按鍵順序。':'停下來時會隨機做「待機」的動作；玩家來互動時會做「互動」的動作。','sub'));
+  L.forEach((y,i)=>{const row=el('div',null,'slot-card act-card'),E=fn=>mutate(()=>fn(a.actions[i]));
+    const inp=(v,title,fn,w,max)=>{const x=el('input');x.type='text';x.value=v||'';x.title=title;x.setAttribute('aria-label',title);x.maxLength=max;x.style.width=w;x.onchange=()=>fn(x.value.trim());return x};
+    const mv=d=>mutate(()=>{const [q]=a.actions.splice(i,1);a.actions.splice(i+d,0,q)}),up=btn('↑',()=>mv(-1),'tiny'),dn=btn('↓',()=>mv(1),'tiny');up.disabled=!i;dn.disabled=i===L.length-1;up.title='往前移';dn.title='往後移';
+    const r1=el('div',null,'row');r1.append(el('b',String(i+1)),inp(y.icon,'頭上圖示（表情符號，可留空）',v=>E(x=>x.icon=v),'44px',8),inp(y.name,'動作名稱',v=>E(x=>x.name=v||'動作'),'100px',10),el('span',null,'grow'),btn('▶',()=>{prev.act=i;prev.t0=performance.now();$('actPreview')?.scrollIntoView({block:'nearest'})},'tiny'),up,dn);
+    const sel=el('select');sel.setAttribute('aria-label','動態');for(const [k,lab] of A.MOTIONS){const o=el('option',lab);o.value=k;sel.append(o)}sel.value=y.motion||'none';sel.onchange=()=>E(x=>x.motion=sel.value);
+    const sec=el('input');sec.type='number';sec.min=.5;sec.max=20;sec.step=.1;sec.value=y.sec;sec.style.width='58px';sec.setAttribute('aria-label','秒數');sec.onchange=()=>E(x=>x.sec=C.clamp(+sec.value||2.4,.5,20));
+    const r2=el('div',null,'row');r2.append(sel,sec,el('span','秒','sub'));row.append(r1,r2);
+    if(!me){const r3=el('div',null,'row');r3.append(lbl('待機時',y.idle!==false,v=>E(x=>x.idle=v)),lbl(a.pet?'被摸時':'互動時',y.touch!==false,v=>E(x=>x.touch=v)));row.append(r3)}
+    const n=y.frames?.length||0,r4=el('div',null,'row');r4.append(btn(n?'🖼 動作圖 '+n+' 張':'＋ 動作圖（選填）',()=>pickFrames(id,y.frames,A.MAX_FRAMES,ids=>{const x=a.actions[i];x.frames=ids;x.motion='none'},y.name),'tiny'+(n?' active':'')));
+    if(n)r4.append(btn('清除圖',()=>E(x=>{delete x.frames;delete x.k}),'tiny'));
+    r4.append(el('span',null,'grow'),btn('刪除',()=>mutate(()=>a.actions.splice(i,1)),'tiny'));row.append(r4);
+    if(n)row.append(range('動作圖大小',y.k||1,v=>E(x=>x.k=v),.5,1.6,.05));
+    s.append(row)});
+  const r=el('div',null,'row'),add=btn('＋ 新增動作',()=>mutate(()=>(a.actions??=[]).push({name:'新動作',motion:'sway',icon:'✨',sec:2,idle:true,touch:true})),'small primary');add.disabled=L.length>=A.MAX_ACTIONS;
+  r.append(add,btn('還原預設動作',()=>mutate(()=>a.actions=A.defaultActions(id,a)),'small'));s.append(r,el('p','上傳動作圖後，「動態」會先改成「不動」，圖會輪流播放；想要邊播邊動可以再選。','sub'));return s}
 function actorValidation(box){
   const bad=[],warn=[];
   for(const [id,a] of Object.entries(project.actors||{})){
@@ -615,18 +677,18 @@ function actorValidation(box){
       const pts=s.mode==='route'?(s.route||[]).map(q=>q.slice(0,2)):s.mode==='wander'&&s.area?.length>2?[C.slotPos(s)]:[[s.x,s.y]];
       pts.forEach((q,k)=>{const sp=nav.safePoint(...q);if(!sp||Math.hypot(sp[0]-q[0],sp[1]-q[1])>40)bad.push(actorName(id)+' '+slotLabel(s)+(s.mode==='route'?' 第 '+(k+1)+' 點':'')+'：站不到')});
       if(s.mode==='route'&&(s.route||[]).length<2)warn.push(actorName(id)+' '+slotLabel(s)+'：路線至少要兩個點')}
-    if(!a.pet&&!a.builtin&&!a.sprites?.down&&!a.sprites?.left&&!a.sprites?.right&&!a.sprites?.up)warn.push(actorName(id)+'：還沒有角色圖')}
+    if(a.actions&&a.actions.length&&a.actions.length<3)warn.push(actorName(id)+'：個人動作只有 '+a.actions.length+' 個（建議 3～5 個）');
+    if(!a.pet&&!a.builtin&&!Object.values(a.sprites||{}).some(Boolean))warn.push(actorName(id)+'：還沒有角色圖')}
   if(!Object.keys(derived.baked.doors||{}).length)warn.push('這間房沒有門，角色只能在時間到時直接出現');
   box.className='message'+(bad.length?' error':warn.length?' warn':'');box.replaceChildren(el('strong',bad.length?`${bad.length} 個問題`:warn.length?`${warn.length} 個提醒`:'✓ 時間表沒有問題'));
   for(const m of bad)box.append(el('div','✗ '+m));for(const m of warn)box.append(el('div','⚠ '+m));
 }
 // 手機預覽用：自訂角色圖轉成遊戲尺寸
 async function previewActors(urls){const out=C.clone(project.actors);
-  for(const [id,a] of Object.entries(out)){if(!a.sprites||!Object.values(a.sprites).some(Boolean)){delete a.sprites;continue}
-    const order=a.pet?['idle','walk','sleep']:['down','left','right','up'],H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,''),sizes=[];
-    for(const [i,k] of order.entries()){const sp=sprImg(id,i);if(!sp)continue;const w=Math.max(1,Math.round(sp.im.naturalWidth*H/sp.im.naturalHeight)),c=canvas(w,H),x=c.getContext('2d');if(sp.flip){x.translate(w,0);x.scale(-1,1)}x.drawImage(sp.im,0,0,w,H);
-      urls['img/spr/'+name+'_'+i+'.webp']=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/webp',.9));sizes.push([w,H])}
-    a.spr=name;a.sizes=sizes;delete a.sprites}
+  await Promise.all(Object.values(out).flatMap(a=>A.uploads(a)).map(u=>loadUpload(u).catch(()=>null)));
+  for(const [id,a] of Object.entries(out)){const {actor:b,files}=A.bake(id,a,u=>{const x=assetOf(u);return x?[x.image.naturalWidth,x.image.naturalHeight]:null});out[id]=b;
+    for(const f of files){const c=canvas(f.w,f.h),x=c.getContext('2d');if(f.flip){x.translate(f.w,0);x.scale(-1,1)}x.drawImage(assetOf(f.src).image,0,0,f.w,f.h);
+      urls['img/spr/'+f.name+'.webp']=await new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/webp',.9))}}
   return out}
 
 
@@ -879,13 +941,13 @@ function runValidation(){
 $('validateBtn').onclick=()=>{derive();refresh()};
 
 /* ================= 匯出、匯入、版本 ================= */
-function sceneFile(){const used=new Set();for(const a of Object.values(project.actors||{}))for(const u of Object.values(a.sprites||{}))if(u)used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
+function sceneFile(){const used=new Set();for(const a of Object.values(project.actors||{}))for(const u of A.uploads(a))used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
   const uploads={};for(const [id,u] of Object.entries(project.uploads))if(used.has(id))uploads[id]=u;const texts={};for(const [k,v] of Object.entries(project.texts||{}))if(v!=null)texts[k]=v;return {version:2,rooms:project.rooms,uploads,texts,actors:project.actors,music:cleanMusic()}}
 function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 $('exportBtn').onclick=()=>{download(new Blob([JSON.stringify(sceneFile(),null,1)],{type:'application/json'}),'scene.json');say('已匯出 scene.json（放到 tools/museum2/ 後執行重建）')};
 $('importBtn').onclick=()=>$('fileScene').click();
 $('fileScene').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>60e6)throw Error('檔案太大');const j=JSON.parse(await f.text());await saveVersion('匯入前自動備份');
-  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:j.actors||C.defaultActors(BASE),music:j.music||{songs:{},rooms:{},sfx:{}}}}
+  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:fullActors(j.actors),music:j.music||{songs:{},rooms:{},sfx:{}}}}
   else if(j.version===1&&j.rooms&&j.uploads){// 舊版物件配置工作室：家具位置換掉，碰撞與綁定沿用目前
     for(const [id,u] of Object.entries(j.uploads))project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};
     for(const [id,r] of Object.entries(j.rooms)){const cur=project.rooms[id];if(!cur||cur.legacy)continue;cur.layers=r.layers.map(o=>({...o,col:'auto',occ:'auto'}));await ensureAssets(cur);cur.binds=C.autoBind(BASE[id],cur,assetOf)}}
@@ -904,7 +966,7 @@ $('compareRoom').onchange=drawCompare;
 async function drawCompare(){const id=$('compareRoom').value;for(const [cvId,rooms,ups] of [['cmpA',cmp.rooms,cmp.uploads],['cmpB',project.rooms,project.uploads]]){const c=$(cvId),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const r=rooms[id];if(!r){x.fillStyle='#888';x.fillText('這一版沒有這間房',20,30);continue}
   const saved=project.uploads;project.uploads={...saved,...ups};try{await ensureAssets(r);const info=await baseInfo(id,r,0);const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);for(const o of r.layers||[])C.drawObject(tx,o,assetOf(o.asset));x.drawImage(t,0,0,c.width,c.height)}finally{project.uploads=saved}}}
 $('compareClose').onclick=()=>$('compare').hidden=true;
-$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=C.clone(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
+$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=fullActors(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
 $('compareRestoreRoom').onclick=async()=>{const id=$('compareRoom').value;await saveVersion('還原前自動備份');const before=snap();project.rooms[id]=C.clone(cmp.rooms[id]);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();say('已還原 '+roomName(id))};
 
 /* ================= 手機預覽（真正的遊戲） ================= */
@@ -926,11 +988,13 @@ $('phoneBtn').onclick=()=>openPhone('390x844');$('playBtn').onclick=()=>openPhon
 /* ================= 試走 ================= */
 let last=0;
 function tick(t){const dt=Math.min(50,t-(last||t));last=t;
-  if(tab==='preview'&&derived){let moved=false;const sp=.22*dt;
+  if(tab==='actors'&&project)drawPreview(t);
+  if(tab==='preview'&&derived){let moved=false;const px=actor.x,py=actor.y;const sp=.22*dt;
     const dx=(held.has('ArrowRight')||held.has('KeyD'))-(held.has('ArrowLeft')||held.has('KeyA')),dy=(held.has('ArrowDown')||held.has('KeyS'))-(held.has('ArrowUp')||held.has('KeyW'));
     if(dx||dy){const L=Math.hypot(dx,dy);const [x,y]=derived.nav.move(actor.x,actor.y,dx/L*sp,dy/L*sp*.6);moved=x!==actor.x||y!==actor.y;actor.x=x;actor.y=y;actor.path=[]}
     else if(actor.path.length){let rem=sp;while(rem>0&&actor.path.length){const [X,Y]=actor.path[0],d=Math.hypot(X-actor.x,Y-actor.y);if(d<=rem){actor.x=X;actor.y=Y;actor.path.shift();rem-=d}else{actor.x+=(X-actor.x)/d*rem;actor.y+=(Y-actor.y)/d*rem;rem=0}}moved=true}
-    if(moved)requestDraw()}
+    if(moved)actor.dir=A.dirOf(dx||actor.x-px,dy||(dx?0:actor.y-py),actor.dir);const was=actor.moving;actor.moving=moved;actor.ms=moved?(actor.ms||0)+dt:0;
+    if(moved||was)requestDraw()}
   requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 
@@ -955,7 +1019,7 @@ $('room').onchange=e=>chooseRoom(e.target.value);$('prevRoom').onclick=()=>choos
 $('undo').onclick=()=>stepHistory(history,future);$('redo').onclick=()=>stepHistory(future,history);
 $('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('zoomFit').onclick=()=>setZoom(1);
 $('resetRoom').onclick=()=>{if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
-$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
+$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors)};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
 
 /* ================= 💾 存到網站（直接寫進 GitHub 的博物館 repo） =================
@@ -993,7 +1057,7 @@ function publishFiles(){const sc=sceneFile(),files=[],out=C.clone(sc);
 function changeList(remote){const out=[],rr=remote.rooms||{};
   for(const [id] of ROOMS){if(JSON.stringify(project.rooms[id]??null)!==JSON.stringify(rr[id]??null))out.push('🏠 '+roomLabel(id))}
   const t0=remote.texts||{},t1=project.texts||{},tk=new Set([...Object.keys(t0),...Object.keys(t1)]);const tn=[...tk].filter(k=>t0[k]!==t1[k]).length;if(tn)out.push('📝 文字 '+tn+' 句');
-  const a0=remote.actors||C.defaultActors(BASE),a1=project.actors||{},ak=new Set([...Object.keys(a0),...Object.keys(a1)]);const an=[...ak].filter(k=>JSON.stringify(a0[k]??null)!==JSON.stringify(a1[k]??null));if(an.length)out.push('👥 人物：'+an.map(k=>a1[k]?actorName(k):(a0[k].name||k)+'（刪除）').join('、'));
+  const a0=fullActors(remote.actors),a1=project.actors||{},ak=new Set([...Object.keys(a0),...Object.keys(a1)]);const an=[...ak].filter(k=>JSON.stringify(a0[k]??null)!==JSON.stringify(a1[k]??null));if(an.length)out.push('👥 人物：'+an.map(k=>a1[k]?actorName(k):(a0[k].name||k)+'（刪除）').join('、'));
   if(JSON.stringify(remote.music||{songs:{},rooms:{},sfx:{}})!==JSON.stringify(cleanMusic())&&JSON.stringify(remote.music||null)!==JSON.stringify(cleanMusic()))out.push('🎵 音樂設定');
   return out}
 let pubBusy=false;
@@ -1046,8 +1110,8 @@ window.__editor={get lit(){return {size:litCache.size,pending:litPending,key:lit
 /* ================= 啟動 ================= */
 (async()=>{
   try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
-    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:sc.actors||C.defaultActors(BASE)};
-    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors??=sc.actors||C.defaultActors(BASE);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
+    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors)};
+    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors=fullActors(project.actors||sc.actors);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
     roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';
     const q=new URLSearchParams(location.search);const start=roomIds.includes(q.get('room'))?q.get('room'):'lobby';
     setTab(TABS[q.get('tab')]?q.get('tab'):'objects');await chooseRoom(start);fit();
