@@ -969,6 +969,16 @@ if(EMB){document.body.classList.add('emb');const post=()=>parent.postMessage({fw
 const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r},'*');return true}return false};
 const SITE='https://luoluo1030.github.io/fifth_wheel_v2/';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 匿名使用統計（2026-12-22）：只在正式網站，離開或切到背景時送一次「發生過哪些事、玩了幾分鐘」。沒有代號，不存在玩家的裝置；
+   瀏覽器開了不要追蹤（DNT／GPC）就完全不送。伺服器端在 fifth_wheel_v2 的 live-worker（/api/mu），後台「博物館編輯器」看結果 */
+const stat=(()=>{const on=location.hostname==='luoluo1030.github.io'&&!PREVIEW&&!new URLSearchParams(location.search).has('debug')&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl;
+  const done=new Set(),q=[];let rooms=0,at=0,ms=0;
+  if(!on)return ()=>{};
+  const add=e=>{if(!done.has(e)){done.add(e);q.push(e)}};
+  const flush=()=>{if(at){ms+=Date.now()-at;at=0}const m=Math.floor(ms/60000);if(!q.length&&!m)return;
+    try{if(navigator.sendBeacon('https://fw-live.cheryl-hsieh-1030.workers.dev/api/mu',JSON.stringify({e:q,m}))){q.length=0;ms-=m*60000}}catch(e){}};
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else if(rooms>1)at=Date.now()});addEventListener('pagehide',flush);
+  return (e,room)=>{if(room){rooms++;if(rooms===1){add('open');return}if(rooms===2){add('play');if(matchMedia('(pointer:coarse)').matches)add('mob');at=Date.now()}add('room:'+room);return}add(e)}})();
 window.__dbg=window.__dbg||new URLSearchParams(location.search).has('debug');
 if(window.__dbg){const a=document.createElement('a');a.href='editor/';a.textContent='場景編輯器';a.style.marginLeft='12px';document.querySelector?.('.note')?.appendChild(a)}
 const COARSE=matchMedia('(pointer:coarse)').matches;
@@ -1459,7 +1469,7 @@ function downloadTicket(){
     const png=ticketCanvas.toDataURL('image/png');
     if(!png.startsWith('data:image/png'))throw Error('PNG unavailable');
     const link=document.createElement('a');link.href=png;link.download='FIFTH-WHEEL-'+ticketDraft.serial+'.png';
-    document.body.appendChild(link);link.click();link.remove();
+    document.body.appendChild(link);link.click();link.remove();stat('ticket');
     try{localStorage.setItem(TICKET_KEY,JSON.stringify(ticketDraft))}catch(e){}
     $('ticket-status').textContent='PNG 已送出下載。若手機開啟圖片，可長按儲存。';
   }catch(e){$('ticket-status').textContent='無法匯出 PNG，請重新選擇頭像或稍後再試。'}
@@ -1560,7 +1570,7 @@ const DD=(()=>{
     try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({w:W,px,nick:q('#dd-nick').value.trim(),t:q('#dd-t').value.trim(),v:devId(),website:q('#dd-hp').value})});
       const d=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(d.error||'送出失敗（'+r.status+'），等一下再試');
-      msg('📮 送出了！館員看過之後，就會掛上觀眾創作牆。');snap();px=blank(W);q('#dd-t').value='';keep();draw();sync()}
+      stat('doodle');msg('📮 送出了！館員看過之後，就會掛上觀眾創作牆。');snap();px=blank(W);q('#dd-t').value='';keep();draw();sync()}
     catch(e){msg(e.message==='Failed to fetch'?'連不上伺服器，等一下再試':e.message,true)}
     finally{sending=false;b.disabled=false}}
   function onClick(e){const b=e.target.closest('button');if(!b||!root.contains(b))return;
@@ -1647,7 +1657,7 @@ function elevator(){if(RID==='lobby')say('sys',['黃銅柵欄門叮的一聲拉�
 function chest(){
   if(SV.chest)return say('sys',['寶箱已經打開了，裡面空空的。','鑰匙在你身上。藏書閣有一個書櫃，好像特別在意這把鑰匙。']);
   if(SV.st.length<NEED)return say('sys',['一個很重的寶箱，上了鎖。',`鎖頭上有 ${NEED} 個小凹槽，像是要用護照上的印章來開。（目前 ${SV.st.length}/${NEED}）`]);
-  SV.chest=1;save();MuseumAudio.sfx('chest');const h=R.hot.find(x=>x.id==='chest');if(h)burst('fx_sparkle',h.x,h.y-20,5);
+  SV.chest=1;save();stat('chest');MuseumAudio.sfx('chest');const h=R.hot.find(x=>x.id==='chest');if(h)burst('fx_sparkle',h.x,h.y-20,5);
   say('sys',['喀嚓一聲，寶箱打開了！','裡面放著一把舊舊的銅鑰匙，上面刻著「藏書閣」。'],{extra:itemImg(1)})}
 function secret(){
   if(!SV.chest)return say('sys',['這個書櫃開了一條縫，可是怎麼推都推不動。','縫裡有一個鑰匙孔。大廳的寶箱裡，說不定有鑰匙？']);
@@ -1863,7 +1873,7 @@ function scheduleTick(t){
     if(a&&!a.leaving&&!here){const d=nearestDoor(a.x,a.y),p=d&&findPath(a.x,a.y,d[0],d[1]);a.leaving=1;a.fixed=false;a.route=null;a.area=null;a.react=0;a.noTalk=true;a.path=p&&p.length?p:[[a.x,a.y]];if(!p)a.path=[]}
     else if(a&&here&&a.slot!==s&&!a.leaving)setMode(a,s,true);
     else if(!a&&here){const d=nearestDoor(...slotPos(s)),n=mkNpc(id,s,d?[d[2],d[3]]:null);if(n)NPC.push(n)}}}
-function visit(rid){MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`+(FEST?`・${FEST.name}`:'');drawMini();updateGuideRoute()}
+function visit(rid){stat('',rid);MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`+(FEST?`・${FEST.name}`:'');drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
 async function travel(rid,place){if(fading||TR)return;fading=true;closeTicket();closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
