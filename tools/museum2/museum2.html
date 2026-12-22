@@ -80,7 +80,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .pp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:520px;margin:6px 0 2px}
 .pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
 .agsc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 18px;margin-top:6px;max-width:560px}.agsc p{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:15px;line-height:1.5}.agsc b{font-variant-numeric:tabular-nums}
-.pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
+.pp span.on{border:0;padding:0;transform:rotate(-6deg)}.pp span.on:nth-child(3n){transform:rotate(5deg)}.pp span.on:nth-child(4n+1){transform:rotate(2deg)}.pp img{display:block;width:100%;height:100%}
 .it{display:block;height:72px;margin:4px 0}
 .ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
 @media (max-width:600px){.ofp{height:92px}}
@@ -88,7 +88,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .bkp{aspect-ratio:2/3}
 .fmp{aspect-ratio:2/3}
 .toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
-.toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
+.toast canvas,.toast img{width:32px;height:32px;object-fit:contain}.toast img.st{width:56px;height:56px;padding:2px;border-radius:50%;background:#fff6e4}
 .toast.on{opacity:1}
 .pad{display:none;justify-content:space-between;align-items:center;margin-top:14px;user-select:none;-webkit-user-select:none;touch-action:none}
 .joy{position:relative;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#fff 0 40%,#f3e6cf 41%);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);touch-action:none}
@@ -507,14 +507,14 @@ dlg.addEventListener('click',advance);
 const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
-let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
 const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper','街機廳霸主':'ui_achv_all_rooms'};
 function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>MuseumAudio.sfx('ach'),300);setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
   if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
-const stampImg=()=>SP.i_items&&SP.i_items[3]?{src:sprSrc('i_items',3)}:null;
+const stampSrc=rid=>'img/stamps/'+rid+'.webp';// 每間展間一枚圓章，檔名就是房間代號
 function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();setTimeout(()=>MuseumAudio.sfx('stamp'),650);
-  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,stampImg()),700);
+  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,{src:stampSrc(rid),cls:'st'}),700);
   if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
   if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
   renderQuick()}
@@ -786,7 +786,7 @@ async function filmTV(){const L=await loadFM();
   say('sys',[head+'\n'+info,more?`節目表上還寫著「追劇中」：${more}。`:'節目表上寫著：「下一部看什麼，歡迎來許願」。'],
     {extra:fmPic(f),choices:[['看這部的評分和心得'+(EMB?'':'（新分頁）'),()=>openFilm(f.id)],go('逛光影放映室','#films'),['先不用',null]]})}
 function showPassport(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})}
-function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
+function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k)){const i=new Image();i.src=stampSrc(k);i.alt=s.title=ROOMS[k].name;s.textContent='';s.className='on';s.appendChild(i)}d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
 const gameLine=g=>g?`《${g.n}》${hrs(g)?`，館長已遊玩 ${hrs(g)} 小時`:'，典藏等級「買了還沒玩」'}`:'……標籤掉了，看不出是哪一片。';
 function elevator(){if(RID==='lobby')say('sys',['黃銅柵欄門叮的一聲拉開了。要上 2F 嗎？'],{choices:[['上 2F 電梯廊廳',()=>ride('hall2','elev2')],['不搭了',null]]});
