@@ -124,3 +124,9 @@ body.fest-mode .header{box-shadow:inset 0 -3px 0 #ff9a5c}body.fest-mode #fest{bo
 .lib-cats{display:flex;flex-wrap:wrap;gap:4px}.lib-cats .tiny.on{background:#5a4a2a;border-color:#c9a25d}
 .lib-pv{display:block;margin:0 auto 8px;width:240px;height:180px;background:#151715;border-radius:8px}
 .lib-cats .tiny{width:auto;flex:none;white-space:nowrap;padding:2px 7px;writing-mode:horizontal-tb}
+/* 街機分頁 */
+.ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.ag-slot{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;min-width:0}.ag-slot.wide{grid-column:span 2}.ag-slot.own{border-color:#4f7d62}.ag-slot.active{border-color:var(--gold)}.ag-slot.over{border-style:dashed;border-color:var(--cyan)}
+.ag-slot strong{font-size:13px}.ag-slot small{color:var(--sub);font-size:11px}.ag-slot .row{flex-wrap:wrap;margin-top:auto}.ag-pics{position:relative;display:grid;place-items:center;border-radius:7px;background:repeating-conic-gradient(#ffffff10 0 25%,#0000 0 50%) 0 0/14px 14px,#151715;min-height:104px;overflow:hidden}.ag-pics canvas{display:block;max-width:100%;height:auto;max-height:200px}.ag-slot:not(.wide) .ag-pics canvas{max-height:104px}
+.ag-pics .ag-old{position:absolute;right:4px;bottom:4px;width:34px;background:#161817cc;border:1px solid var(--line);border-radius:5px}.ag-slot.wide .ag-old{width:70px}.ag-tints{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}.text-pane>h3{font-size:14px;margin:18px 0 0}
+.ag-play{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);touch-action:none;margin-bottom:8px}
+@media(max-width:560px){.ag-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

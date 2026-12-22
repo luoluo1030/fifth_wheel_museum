@@ -6,7 +6,7 @@
    之後執行 python3 tools/museum2/build.py 產生 index.html。
    用法：node tools/museum2/build_scene.cjs [--rooms lobby,pets] [--no-images] */
 const fs=require('fs'),path=require('path');
-const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js');
+const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js'),AG=require('../../img/arcade/games.js');
 const HERE=__dirname,ROOT=N.ROOT;
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
 async function main(){
@@ -28,6 +28,7 @@ async function main(){
   for(const ev of Object.values(scene.events||{}))for(const d of Object.values(ev.rooms||{}))for(const o of d.layers||[])if(o.asset)used.add(o.asset);
   for(const r of Object.values(scene.rooms))for(const b of r.background?.periods||[])if(b)used.add(b);
   for(const ac of Object.values(scene.actors||{}))for(const u of A.uploads(ac))used.add(u);
+  for(const u of AG.artUploads(scene.arcade))used.add(u);
   for(const id of Object.keys(scene.uploads||{}))if(!used.has(id)){delete scene.uploads[id];changed=true}
   const {assetOf}=await N.loadAssets(scene);
   const rooms=JSON.parse(fs.readFileSync(path.join(HERE,'rooms.json'),'utf8'));
@@ -73,6 +74,11 @@ async function main(){
   }
   for(const f of fs.readdirSync(path.join(ROOT,'img/spr')))if(/^u_/.test(f)&&!keepSpr.has(f))fs.unlinkSync(path.join(ROOT,'img/spr',f));
   fs.writeFileSync(path.join(HERE,'actors.json'),JSON.stringify(actors));
+  // 街機：換過的圖縮到遊戲用的大小，輸出 img/arcade/u_<遊戲>-<圖格>_<n>_<代號>.webp，設定寫進 arcade.json
+  const {arcade,files:artFiles}=AG.bakeArt(scene.arcade,u=>{const x=assetOf(u);return x?[x.image.width,x.image.height]:null}),artDir=path.join(ROOT,'img/arcade'),keepArt=new Set(artFiles.map(f=>f.file));
+  for(const f of artFiles){const c=N.createCanvas(f.w,f.h);c.getContext('2d').drawImage(assetOf(f.src).image,0,0,f.w,f.h);fs.writeFileSync(path.join(artDir,f.file),c.toBuffer('image/webp',90))}
+  for(const f of fs.readdirSync(artDir))if(/^u_/.test(f)&&!keepArt.has(f))fs.unlinkSync(path.join(artDir,f));
+  fs.writeFileSync(path.join(HERE,'arcade.json'),JSON.stringify(arcade));
   // 音樂：上傳的音檔存成 audio/<曲子>.<副檔名>，其他設定寫進 music.json
   const music=C.clone(scene.music||{});const EXT={mpeg:'mp3',mp3:'mp3',mp4:'m4a','x-m4a':'m4a',aac:'m4a',ogg:'ogg',wav:'wav','x-wav':'wav'};
   const keepAudio=new Set();

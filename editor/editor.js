@@ -8,7 +8,7 @@ const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','
 const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
 const DB_NAME='fw-museum-scene-v2';
 const cv=$('cv'),g=cv.getContext('2d');
-let REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
+let REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',REPO_ARCADE='',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
 let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
 const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
 let actor={x:0,y:0,path:[]},held=new Set();
@@ -36,18 +36,18 @@ function room(){return roomOf(rid)}
 function syncFest(){if(!evt||!project?.events?.[evt])return;const E=project.events[evt];E.rooms??={};for(const [id,w] of Object.entries(festWork)){const d=C.festDiff(project.rooms[id],w);if(d)E.rooms[id]=d;else delete E.rooms[id]}}
 function base(){return BASE[rid]}
 function editable(){return !room().legacy}
-function snap(){syncFest();return JSON.stringify({r:project.rooms,t:project.texts||{},a:project.actors,m:project.music,e:project.events||{},l:project.lib||{}})}
-function restore(x){const v=JSON.parse(x);project.rooms=v.r;project.texts=v.t||{};if(v.a)project.actors=v.a;if(v.m)project.music=v.m;project.events=v.e||{};project.lib=v.l||{};festWork={};if(evt&&!project.events[evt])setEvent(null)}
+function snap(){syncFest();return JSON.stringify({r:project.rooms,t:project.texts||{},a:project.actors,m:project.music,e:project.events||{},l:project.lib||{},g:project.arcade||{}})}
+function restore(x){const v=JSON.parse(x);project.rooms=v.r;project.texts=v.t||{};if(v.a)project.actors=v.a;if(v.m)project.music=v.m;project.events=v.e||{};project.lib=v.l||{};project.arcade=v.g||{};festWork={};if(evt&&!project.events[evt])setEvent(null)}
 function mutate(fn,{soft=false}={}){const before=snap();fn();if(before===snap())return refresh();history.push(before);if(history.length>60)history.shift();future=[];changed(soft)}
 function changed(soft){festControls();if($('festDialog')?.open)renderFest();syncMusic();scheduleSave();invalidate(soft);if(tab==='base')prepareDay();refresh()}
 function stepHistory(from,to){if(!from.length)return;to.push(snap());restore(from.pop());sel=null;draft=[];drag=null;changed();say('已'+(from===history?'復原':'重做'))}
 function idb(){return new Promise(res=>{try{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('versions',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
 function dbOp(store,mode,fn){return new Promise((res,rej)=>{if(!db)return rej(Error('瀏覽器不能儲存草稿'));const tx=db.transaction(store,mode),s=tx.objectStore(store),r=fn(s);tx.oncomplete=()=>res(r?.result);tx.onerror=()=>rej(tx.error)})}
 function scheduleSave(){$('saveState').textContent='儲存中…';clearTimeout(saveTimer);saveTimer=setTimeout(saveDraft,400)}
-async function saveDraft(){try{await dbOp('kv','readwrite',s=>s.put({project,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
+async function saveDraft(){try{await dbOp('kv','readwrite',s=>s.put({project,repo:REPO_HASH,t:Date.now()},'draft'));$('saveState').textContent=JSON.stringify(project.rooms)===REPO&&JSON.stringify(project.texts||{})===REPO_TEXTS&&JSON.stringify(cleanArcade())===REPO_ARCADE?'與正式版相同':'草稿已存在本機'}catch(e){$('saveState').textContent='無法自動儲存，請匯出'}}
 async function loadRepo(){
   const [b,s]=await Promise.all([fetch('../tools/museum2/rooms_base.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 rooms_base.json');return r.json()}),fetch('../tools/museum2/scene.json?t='+Date.now()).then(r=>{if(!r.ok)throw Error('讀不到 scene.json');return r.text()})]);
-  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_HASH=hash(s);
+  BASE=b;const sc=JSON.parse(s);REPO_FULL=normScene(sc);REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));REPO_HASH=hash(s);
   CATALOG=await fetch('../tools/museum2/texts_catalog.json?t='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);return sc;
 }
 
@@ -208,12 +208,13 @@ const TABS={
   actors:{title:'人物',hint:'左邊選角色，右邊排時間表（台北時間）。上方拖時間看幾點每間房有誰。選到的時段在這間房時，可以直接在畫面上拖站位、畫閒晃範圍或點出路線。',legend:[['#ff9ecb','站位'],['#9ae6b4','閒晃範圍'],['#77d5f0','路線']]},
   music:{title:'音樂',hint:'左邊選房間或曲子。每間房可以指定一首歌，也能讓傍晚、晚上、凌晨換別首；內建的合成曲可以調速度、調性、樂器音量，或複製成新歌；也可以上傳 mp3／m4a／ogg 循環播放。按「▶ 試聽」聽目前時段。',legend:[]},
   texts:{title:'文字',hint:'遊戲裡所有的文字：房間和展品名稱、對話、角色台詞、按鈕與提示。改完右邊會預覽對話框。⟨1⟩ 這類記號是程式會自動填入的內容，請保留。',legend:[]},
+  arcade:{title:'街機',hint:'換掉街機廳六款小遊戲的圖。點一格換圖，右邊會馬上看到；沒換的格子沿用現在的圖。',legend:[['#77d5f0','遊戲裡預留的大小']]},
   preview:{title:'試走',hint:'點地板讓人物走過去，或用 WASD／方向鍵。想看真正的遊戲畫面，按上方「📱 手機預覽」。',legend:[]}
 };
-function setTab(t){if(!tabAllowed(t))t='objects';if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors).find(k=>k!==A.PLAYER),slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts';$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
+function setTab(t){if(!tabAllowed(t))t='objects';if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors).find(k=>k!==A.PLAYER),slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=t==='texts'||t==='arcade';$('textPane').replaceChildren();if(t==='arcade')agStart(true);$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx;$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
 function setTool(t){tool=t;draft=[];drag=null;refresh()}
 function toolbar(){
-  const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
+  const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);if(tab==='arcade')return arcadeToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
   const sep=()=>el('span',null,'sep');
   if(tab==='objects'){tb.append(T('select','↖ 選取'),sep(),btn('↔ 水平鏡像',()=>editObj(o=>o.flipX=!o.flipX)),btn('↕ 垂直鏡像',()=>editObj(o=>o.flipY=!o.flipY)),btn('↶ 轉 90°',()=>editObj(o=>o.rotation=(o.rotation+270)%360)),btn('▣ 裁切',openCrop),btn('＋ 複製',duplicate),btn('刪除',removeObj,'small danger'),sep(),btn('套用其他房間配置…',applyRoomDialog))}
   if(tab==='base'){tb.append(btn(editQuad?'✓ 調整地板四個角中':'調整地板四個角',()=>{editQuad=!editQuad;refresh()},'small'+(editQuad?' active':'')),lbl('顯示地板範圍',showFloor,v=>{showFloor=v;requestDraw()}),lbl('疊上原本底圖',showOnion,v=>{showOnion=v;loadOnion()}),(()=>{const i=el('input');i.type='range';i.min=.1;i.max=.9;i.step=.05;i.value=onionAlpha;i.style.width='110px';i.oninput=()=>{onionAlpha=+i.value;requestDraw()};return i})())}
@@ -233,15 +234,16 @@ function guidance(){
   const lg=$('legend');lg.replaceChildren();for(const [c,t] of info.legend){const s=el('span'),d=el('i',null,'sw');d.style.background=c;s.append(d,document.createTextNode(t));lg.append(s)}
   if(tab==='music'){$('roomStat').textContent=`${roomLabel(rid)}・${C.PERIODS[period]}：♪ ${songName(roomSong(rid,period))}`;return}
   if(tab==='actors'){const n=actorsAt(rid).length;$('roomStat').textContent=`${clockLabel()} 這間房有 ${n} 位`;return}
+  if(tab==='arcade'){$('roomStat').textContent=agGame().name+'・共 '+agSlots().length+' 格';return}
   if(tab==='texts'){$('roomStat').textContent=`共 ${CATALOG?.items.length||0} 句・改過 ${Object.keys(project.texts||{}).length} 句`;return}
   const r=room();$('roomStat').textContent=(evt?'🎉 '+(project.events[evt]?.name||'節慶')+'・':'')+(r.legacy?'素材未齊，暫時只能檢視':`${(r.layers||[]).length} 件家具 · ${(r.lights||[]).length} 盞燈 · ${derived.occ.length} 個遮擋`);
   cv.dataset.cursor=['select'].includes(tool)?'move':'draw';
 }
-function refresh(){if(!project||!derived)return;toolbar();guidance();renderLeft();if(tab==='texts')renderTexts();renderInspector();runValidation();$('undo').disabled=!history.length;$('redo').disabled=!future.length;requestDraw()}
+function refresh(){if(!project||!derived)return;toolbar();guidance();renderLeft();if(tab==='texts')renderTexts();if(tab==='arcade')renderArcade();renderInspector();runValidation();$('undo').disabled=!history.length;$('redo').disabled=!future.length;requestDraw()}
 
 /* ---------- 左側面板 ---------- */
 function renderLeft(){
-  const L=$('left');L.replaceChildren();const r=room();if(tab==='texts')return textLeft(L);if(tab==='actors')return actorLeft(L);if(tab==='music')return musicLeft(L);
+  const L=$('left');L.replaceChildren();const r=room();if(tab==='texts')return textLeft(L);if(tab==='actors')return actorLeft(L);if(tab==='music')return musicLeft(L);if(tab==='arcade')return arcadeLeft(L);
   if(r.legacy){L.append(el('div','這間房的家具素材檔還沒上傳到 repo，暫時沿用現在遊戲裡的房間，只能檢視。補上素材後就能編輯。','banner'));return}
   if(tab==='objects'){L.append(libraryPanel(),layersPanel())}
   else if(tab==='base')L.append(basePanel());
@@ -262,7 +264,7 @@ function renderLeft(){
 }
 function thumb(a,w=34,h=28){const c=canvas(w*2,h*2);if(a){const x=c.getContext('2d'),[sx,sy,sw,sh]=a.rect,s=Math.min((c.width-4)/sw,(c.height-4)/sh);x.drawImage(a.image,sx,sy,sw,sh,(c.width-sw*s)/2,(c.height-sh*s)/2,sw*s,sh*s)}return c}
 let libRoom='all',libQuery='',libCat='';
-const isBaseUpload=id=>Object.values(project.rooms).some(r=>(r.background?.periods||[]).includes(id))||Object.values(project.actors||{}).some(a=>A.uploads(a).includes(id));
+const isBaseUpload=id=>Object.values(project.rooms).some(r=>(r.background?.periods||[]).includes(id))||Object.values(project.actors||{}).some(a=>A.uploads(a).includes(id))||FA.artUploads(project.arcade).includes(id);
 /* 共用素材庫：所有房間的家具＋上傳的圖，名稱、分類、收藏存在 scene.json 的 lib（{素材id:{n:名稱,c:分類,s:1}}） */
 const LIB_CATS=[['furn','🪑 傢俱'],['plant','🌿 植物'],['deco','🖼 裝飾'],['light','💡 燈'],['fest','🎄 節慶'],['other','📦 未分類']];
 function guessCat(n=''){if(/聖誕|禮物|雪人|南瓜|彩帶|拉炮|鞭炮|春聯|紅包|年糕/.test(n))return 'fest';if(/燈|燭|lamp|light/i.test(n))return 'light';if(/植|盆|花|樹|草|藤|葉|竹|仙人掌|多肉|plant/i.test(n))return 'plant';
@@ -330,7 +332,7 @@ let baseKnock=true;
 
 /* ---------- 右側屬性 ---------- */
 function renderInspector(){
-  const box=$('inspector');box.replaceChildren();const r=room();if(tab==='texts')return textInspector(box);if(tab==='actors')return actorInspector(box);if(tab==='music')return musicInspector(box);
+  const box=$('inspector');box.replaceChildren();const r=room();if(tab==='texts')return textInspector(box);if(tab==='actors')return actorInspector(box);if(tab==='music')return musicInspector(box);if(tab==='arcade')return arcadeInspector(box);
   if(r.legacy){box.append(section(roomName(rid),card('素材未齊','這間房的家具素材檔（assets/packs/'+rid+'.js）還沒進 repo。補上之後重新轉換，就能在這裡編輯。')));return}
   if(tab==='objects'){const o=selObj();if(!o){box.append(section('物件屬性',card('選取家具','點畫面上的家具，或左邊圖層清單。可以拖曳、縮放、旋轉；方向鍵微調，Shift＋方向鍵一次 10px。')));return}
     const s=section('物件屬性');s.append(field('名稱',o.name,v=>editObj(x=>x.name=String(v).slice(0,150)||'未命名'),{type:'text'}));
@@ -822,6 +824,86 @@ function musicValidation(box){const warn=[],S=allSongs();
   if(!MA()?.supported)warn.push('這個瀏覽器不支援 Web Audio，無法試聽');
   box.className='message'+(warn.length?' warn':'');box.replaceChildren(el('strong',warn.length?warn.length+' 個提醒':'✓ 音樂設定沒有問題'));for(const m of warn)box.append(el('div','⚠ '+m))}
 
+/* ================= 街機（換小遊戲的圖） =================
+   圖格清單、畫法都在 img/arcade/games.js（遊戲用同一份），這裡只負責換圖和調整。
+   project.arcade＝{art:{圖格:{f:[上傳圖代號],k,x,y,flip,c}},tint:{顏色格:'#rrggbb'}} */
+const FA=window.FWArcade,ag={game:'dust',key:'dust.player',run:null,auto:true,side:null,acc:0,overT:0,cv:null,n:0};
+const agGame=()=>FA.GAMES.find(x=>x.id===ag.game),agSlots=(id=ag.game)=>FA.SLOTS.filter(s=>s.game===id);
+const agArt=key=>project.arcade?.art?.[key]||null;
+const agBack=s=>!!(s.cover||s.tile);
+const agSize=s=>{const [,,w,h]=s.b,f=agBack(s)?3:Math.max(3,Math.ceil(360/Math.max(w,h)));return [w*f,h*f]};
+const cleanArcade=()=>FA.normArt(project.arcade);
+function agEdit(fn){mutate(()=>{const c=FA.normArt(project.arcade);fn(c);project.arcade=FA.normArt(c)})}
+function agSkin(cfg=project.arcade){const im={},need=[];for(const u of FA.artUploads(cfg)){const a=assetOf(u);if(a)im[u]=a.image;else if(project.uploads[u])need.push(u)}FA.setSkin(cfg,im);
+  if(need.length)Promise.all(need.map(u=>loadUpload(u).then(()=>1).catch(()=>0))).then(r=>{if(r.some(Boolean)&&tab==='arcade'){agSkin();agThumbs()}})}
+let agPeople=null;const loadAgPeople=()=>agPeople||=FA.loadPeople(p=>img('../'+p)).then(()=>{if(tab==='arcade')agThumbs()});
+// 縮圖：照實際範圍畫；raw＝只畫內建的圖
+function agThumb(c,s,raw){const x=c.getContext('2d'),[bx,by,bw,bh]=s.b,pad=agBack(s)?0:.12,k=Math.min(c.width/(bw*(1+pad*2)),c.height/(bh*(1+pad*2)));x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+  x.setTransform(k,0,0,k,c.width/2-(bx+bw/2)*k,c.height/2-(by+bh/2)*k);if(agBack(s)){x.beginPath();x.rect(bx,by,bw,bh);x.clip()}
+  FA.put(x,s.key,0,0,{raw,f:raw?0:performance.now()/90});if(!agBack(s)&&!raw){x.strokeStyle='#77d5f0aa';x.lineWidth=1/k;x.setLineDash([4/k,4/k]);x.strokeRect(bx,by,bw,bh)}}
+function agThumbs(only){for(const c of document.querySelectorAll('canvas[data-ag]')){const s=FA.SLOTS.find(q=>q.key===c.dataset.ag);if(s&&(!only||s.key===only))agThumb(c,s,c.dataset.raw==='1')}}
+async function agUpload(s,files){files=[...files].slice(0,s.max||1);if(!files.length)return;
+  let ids=[],keyed=false;const label=agGame().name+' '+s.name;
+  if(agBack(s)){const u=await prepImage(files[0],{key:true,max:1600}),id='upload-'+C.uid('arc').slice(4);project.uploads[id]={name:label.slice(0,150),w:u.w,h:u.h,data:u.data};await loadUpload(id);ids=[id];keyed=u.keyed}
+  else({ids,keyed}=await addSprites(files,label));
+  ag.key=s.key;agEdit(c=>{const old=c.art[s.key]||{};c.art[s.key]={k:1,x:0,y:0,flip:old.flip,c:old.c,f:ids}});say((keyed?'已去除綠幕，':'')+'換好「'+s.name+'」'+(ids.length>1?'，共 '+ids.length+' 張':''))}
+function agPick(s){askFiles((s.max||1)>1,fs=>agUpload(s,fs))}
+// 參考圖：把內建的圖照建議大小存成透明 PNG，拿去當底稿
+function agRef(s){const [w,h]=agSize(s),c=canvas(w,h),x=c.getContext('2d'),k=w/s.b[2];x.setTransform(k,0,0,k,-s.b[0]*k,-s.b[1]*k);FA.put(x,s.key,0,0,{raw:true});c.toBlob(b=>download(b,'街機_'+agGame().name+'_'+s.name.replace(/[^\p{L}\p{N}]+/gu,'-')+'_'+w+'x'+h+'.png'),'image/png')}
+function arcadeToolbar(tb){const n=agSlots().filter(s=>agArt(s.key)).length;
+  tb.append(el('strong',agGame().icon+' '+agGame().name),el('span','換了 '+n+'／'+agSlots().length+' 格','sub'),el('span',null,'grow'),
+    btn('這款全部還原',()=>{if(confirm('把「'+agGame().name+'」的圖和顏色全部換回內建的？可以用復原找回。'))agEdit(c=>{for(const s of agSlots())delete c.art[s.key];for(const t of FA.TINTS)if(t.game===ag.game)delete c.tint[t.key]})},'small danger'))}
+function arcadeLeft(L){const list=el('div',null,'list ag-games');
+  for(const G of FA.GAMES){const all=agSlots(G.id),n=all.filter(s=>agArt(s.key)).length,b=btn('',()=>{ag.game=G.id;ag.key=all[0].key;ag.side=null;agStart(true);$('textPane').scrollTop=0;refresh()},'item'+(G.id===ag.game?' active':''));b.append(el('span',G.icon+' '+G.name),el('small',n+'／'+all.length));list.append(b)}
+  L.append(section('六台機台',list),section('怎麼換圖',el('p','一格一格換就好，還沒換的會沿用現在的圖。','sub'),el('p','角色和物件請用去背 PNG，或把背景塗成純綠色 #00FF00，會自動去背並裁掉空白。','sub'),el('p','換圖不會改變碰撞範圍和難度。虛線框是遊戲裡預留的大小。','sub')))}
+function renderArcade(){agSkin();loadAgPeople();const P=$('textPane'),top=P.scrollTop,grid=el('div',null,'ag-grid');
+  for(const s of agSlots()){const a=agArt(s.key),box=el('div',null,'ag-slot'+(s.key===ag.key?' active':'')+(a?' own':'')+(agBack(s)?' wide':'')),[w,h]=agSize(s),pics=el('div',null,'ag-pics');box.dataset.slot=s.key;
+    const mk=(raw,cw,ch)=>{const c=canvas(cw,ch);c.dataset.ag=s.key;if(raw)c.dataset.raw='1';return c},r=s.b[2]/s.b[3],cw=agBack(s)?480:220,ch=agBack(s)?Math.round(480/r):200;pics.append(mk(false,cw,ch));
+    if(a){const o=mk(true,agBack(s)?160:80,agBack(s)?Math.round(160/r):80);o.className='ag-old';o.title='原本的圖';pics.append(o)}
+    const row=el('div',null,'row');row.append(btn(a?'換一張':'＋ 換圖',e=>{e.stopPropagation();agPick(s)},'small primary'),btn('參考圖',e=>{e.stopPropagation();agRef(s)},'small'));if(a)row.append(btn('還原',e=>{e.stopPropagation();agEdit(c=>delete c.art[s.key])},'small'));
+    box.append(pics,el('strong',s.name),el('small',(s.max>1?'最多 '+s.max+' 張・':'')+'建議 '+w+'×'+h),row);
+    box.onclick=()=>{if(ag.key!==s.key){ag.key=s.key;refresh()}};
+    box.ondragover=e=>{e.preventDefault();box.classList.add('over')};box.ondragleave=()=>box.classList.remove('over');box.ondrop=e=>{e.preventDefault();box.classList.remove('over');agUpload(s,[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'))).catch(x=>say(x.message,true))};
+    grid.append(box)}
+  const kids=[grid],T=FA.TINTS.filter(t=>t.game===ag.game);
+  if(T.length){const row=el('div',null,'ag-tints');for(const t of T){const l=el('label',null,'row'),i=el('input');i.type='color';i.value=project.arcade?.tint?.[t.key]||t.def;i.oninput=()=>{const c=C.clone(cleanArcade());c.tint[t.key]=i.value;agSkin(c)};i.onchange=()=>agEdit(c=>{c.tint[t.key]=i.value});l.append(i,document.createTextNode(t.name));row.append(l)}kids.push(el('h3','顏色（路面會動，由程式畫，只換顏色）'),row)}
+  P.replaceChildren(...kids);P.scrollTop=top;agThumbs()}
+function agSlider(label,v,min,max,step,set){const l=el('label',null,'field'),t=el('span',label+'：'+v),i=el('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=v;
+  i.oninput=()=>{t.textContent=label+'：'+i.value;const c=C.clone(cleanArcade());if(c.art[ag.key]){set(c.art[ag.key],+i.value);agSkin(c);agThumbs(ag.key)}};i.onchange=()=>{ag.focus=label;agEdit(c=>{if(c.art[ag.key])set(c.art[ag.key],+i.value)})};if(ag.focus===label){ag.focus=null;queueMicrotask(()=>i.focus({preventScroll:true}))}// 用方向鍵微調時，重畫後焦點留在同一條
+  l.append(t,i);return l}
+function arcadeInspector(box){const G=agGame(),s=FA.SLOTS.find(x=>x.key===ag.key),a=agArt(ag.key);if(!ag.run)agStart(true);
+  const p=section('試玩'),row=el('div',null,'row');row.append(btn(ag.auto?'▶ 自己玩':'↻ 重來',e=>{e.currentTarget.blur();agStart(false);refresh()},'small primary'),btn(ag.auto?'✓ 自動示範':'自動示範',()=>{agStart(true);refresh()},'small'+(ag.auto?' active':'')));
+  if(G.sides)row.append(choice(G.sides,ag.side||G.sides[0][0],v=>{ag.side=v;agStart(ag.auto);refresh()}));
+  p.append(agCanvas(),row,el('p',ag.auto?'電腦自己玩，換圖會馬上看到。':G.how+G.keys,'sub'));box.append(p);
+  if(!s)return;const q=section('調整：'+s.name);if(s.tip)q.append(el('p',s.tip,'sub'));
+  if(!a){q.append(el('p','這格還是內建的圖。換圖之後可以在這裡調大小、位置和左右翻面。','sub'),btn('＋ 換圖',()=>agPick(s),'small primary'));box.append(q);return}
+  const mx=agBack(s)?120:Math.max(20,Math.round(Math.max(s.b[2],s.b[3])/2));
+  q.append(agSlider('大小',a.k??1,.3,2.5,.05,(x,v)=>x.k=v),agSlider('左右',a.x??0,-mx,mx,1,(x,v)=>x.x=v),agSlider('上下',a.y??0,-mx,mx,1,(x,v)=>x.y=v),lbl('左右翻面',!!a.flip,v=>agEdit(c=>c.art[s.key].flip=v)));
+  if(s.round)q.append(lbl('加圓底（去背的角色用）',!!a.c,v=>agEdit(c=>c.art[s.key].c=v)));
+  q.append(btn('大小位置歸零',()=>agEdit(c=>Object.assign(c.art[s.key],{k:1,x:0,y:0,flip:0})),'small'));box.append(q)}
+function agStart(auto){const G=agGame();ag.auto=auto;ag.acc=0;ag.overT=0;ag.n=0;ag.run=G.create({rnd:Math.random,names:['測試遊戲'],sound(){},rm:false,side:ag.side||G.sides?.[0][0]})}
+function agCanvas(){if(ag.cv)return ag.cv;const c=ag.cv=canvas(720,800);c.className='ag-play';c.setAttribute('aria-label','小遊戲試玩畫面');
+  const P=t=>e=>{if(ag.auto||!ag.run||ag.run.over)return;if(t==='move'&&e.pointerType==='mouse'&&!e.buttons&&!['dust','merge'].includes(ag.game))return;e.preventDefault();const r=c.getBoundingClientRect();ag.run.pointer(t,(e.clientX-r.left)/r.width*FA.W,(e.clientY-r.top)/r.height*FA.H,e.pointerId)};
+  c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch(x){}P('down')(e)};c.onpointermove=P('move');c.onpointerup=c.onpointercancel=P('up');return c}
+function agTick(dt){const R=ag.run;if(!R||!ag.cv)return;
+  if(!document.querySelector('dialog[open]')){if(R.over){ag.overT+=dt;if(ag.auto&&ag.overT>1500)return agStart(true)}else{ag.acc+=dt/1000;while(ag.acc>=1/120&&!R.over){if(ag.auto&&ag.n++%6===0&&Math.random()<.85)R.bot();R.update(1/120);ag.acc-=1/120}}}
+  const x=ag.cv.getContext('2d');x.setTransform(2,0,0,2,0,0);R.draw(x);
+  if(R.over){x.fillStyle='#180f16cc';x.fillRect(0,160,FA.W,80);x.fillStyle='#ffe28a';x.font='900 24px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('結束　'+R.score+' 分',FA.W/2,200)}
+  const s=FA.SLOTS.find(q=>q.key===ag.key);if(s?.max>1&&agArt(s.key)?.f.length>1)agThumbs(s.key)}
+const AG_KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'a',KeyW:'a',Space:'a'};
+function agKey(e,down){if(tab!=='arcade'||ag.auto||!ag.run)return false;const k=AG_KEY[e.code]||(/^(?:Digit|Numpad)([1-8])$/.exec(e.code)||[])[1];if(!k||down&&e.target.tagName==='BUTTON'&&e.code==='Space')return false;e.preventDefault();if(!e.repeat)ag.run.press(k,down);return true}
+// 檢查：找不到圖、太小會糊、比例差太多
+function agIssues(){const bad=[],warn=[];for(const s of FA.SLOTS){const a=agArt(s.key);if(!a)continue;const G=FA.GAMES.find(x=>x.id===s.game),nm='「'+G.name+'」的'+s.name,us=a.f.map(u=>project.uploads[u]);
+    if(us.some(u=>!u)){bad.push({art:s.key,text:nm+'：圖片找不到，請重新換圖'});continue}
+    const [,,w,h]=s.b,u=us[0],need=agBack(s)?1.5:2;if(u.w<w*need&&u.h<h*need)warn.push({art:s.key,text:nm+'：圖只有 '+u.w+'×'+u.h+'，放大會糊（建議 '+agSize(s).join('×')+'）'});
+    const r=(u.w/u.h)/(w/h);if(s.cover&&(r>1.6||r<.62))warn.push({art:s.key,text:nm+'：比例和畫面差很多，會被裁掉不少（建議 '+agSize(s).join('×')+'）'})}
+  return {bad,warn}}
+function arcadeValidation(box){const {bad,warn}=agIssues(),n=FA.SLOTS.filter(s=>agArt(s.key)).length;box.className='message'+(bad.length?' error':warn.length?' warn':'');
+  box.replaceChildren(el('strong',bad.length?bad.length+' 個問題':warn.length?warn.length+' 個提醒':'✓ 六台共換了 '+n+'／'+FA.SLOTS.length+' 格'));for(const m of bad)box.append(el('div','✗ '+m.text));for(const m of warn)box.append(el('div','⚠ '+m.text))}
+// 手機預覽用：上傳圖直接當遊戲圖
+async function previewArcade(urls){await Promise.all(FA.artUploads(project.arcade).map(u=>loadUpload(u).catch(()=>null)));const c=cleanArcade();for(const [k,a] of Object.entries(c.art))if(!a.f.every(assetOf))delete c.art[k];
+  const {arcade,files}=FA.bakeArt(c,u=>{const i=assetOf(u).image;return [i.naturalWidth,i.naturalHeight]});for(const f of files)urls['img/arcade/'+f.file]=new URL(assetOf(f.src).src,location.href).href;return arcade}
+
 /* ================= 文字 ================= */
 const tv={group:'room',room:'lobby',q:'',onlyChanged:false,focus:null,jump:null};
 const T=window.MuseumText;
@@ -959,7 +1041,7 @@ function copyToRoomDialog(){const o=selObj();if(!o)return;const s=roomSelect(rid
 
 /* ================= 檢查 ================= */
 function runValidation(){
-  const box=$('validation'),r=room(),b=derived.baked,nav=derived.nav,issues=[],warns=[];let count=0;if(tab==='texts')return textValidation(box);if(tab==='actors')return actorValidation(box);if(tab==='music')return musicValidation(box);
+  const box=$('validation'),r=room(),b=derived.baked,nav=derived.nav,issues=[],warns=[];let count=0;if(tab==='texts')return textValidation(box);if(tab==='actors')return actorValidation(box);if(tab==='music')return musicValidation(box);if(tab==='arcade')return arcadeValidation(box);
   if(r.legacy){box.className='message warn';box.textContent='素材未齊，沿用現在遊戲的房間。';return}
   const c=nav.safePoint(...b.center);if(!c){box.className='message error';box.textContent='房間沒有可以走的地方';return}
   const check=(label,pos,{strict=false}={})=>{count++;const q=nav.safePoint(...pos);if(!q){issues.push(label+'：沒有可以站的地方');return null}const d=Math.hypot(pos[0]-q[0],pos[1]-q[1]);if(d>(strict?.5:24))(d>40?issues:warns).push(label+'：被擋住，會吸附 '+Math.round(d)+'px');const path=nav.path(...c,...q);if(!path)issues.push(label+'：從房間中心走不到');return q};
@@ -976,10 +1058,10 @@ function runValidation(){
 $('validateBtn').onclick=()=>{derive();refresh()};
 
 /* ================= 匯出、匯入、版本 ================= */
-function sceneFile(){const used=new Set();for(const a of Object.values(project.actors||{}))for(const u of A.uploads(a))used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
+function sceneFile(){const used=new Set(FA.artUploads(cleanArcade()));for(const a of Object.values(project.actors||{}))for(const u of A.uploads(a))used.add(u);for(const r of Object.values(project.rooms)){for(const o of r.layers||[])used.add(o.asset);for(const b of r.background?.periods||[])if(b)used.add(b)}
   for(const e of Object.values(project.events||{}))for(const d of Object.values(e.rooms||{}))for(const o of d.layers||[])if(o.asset)used.add(o.asset);
   const uploads={};for(const [id,u] of Object.entries(project.uploads))if(used.has(id))uploads[id]=u;const texts={};for(const [k,v] of Object.entries(project.texts||{}))if(v!=null)texts[k]=v;const out={version:2,rooms:project.rooms,uploads,texts,actors:project.actors,music:cleanMusic()};
-  const ev=cleanEvents();if(Object.keys(ev).length)out.events=ev;const lib={};for(const [k,v] of Object.entries(project.lib||{}))if(v&&Object.keys(v).length)lib[k]=v;if(Object.keys(lib).length)out.lib=lib;return out}
+  const ev=cleanEvents();if(Object.keys(ev).length)out.events=ev;const lib={};for(const [k,v] of Object.entries(project.lib||{}))if(v&&Object.keys(v).length)lib[k]=v;if(Object.keys(lib).length)out.lib=lib;const ar=cleanArcade();if(Object.keys(ar.art).length||Object.keys(ar.tint).length)out.arcade=ar;return out}
 function cleanEvents(){const out={};for(const [k,e] of Object.entries(project.events||{})){const x={name:e.name||'節慶',from:e.from||'',to:e.to||''};if(e.off)x.off=1;
     const rooms={};for(const [r,d] of Object.entries(e.rooms||{}))if(d&&Object.keys(d).length)rooms[r]=d;if(Object.keys(rooms).length)x.rooms=rooms;
     const mu={};for(const [r,v] of Object.entries(e.music||{}))if(v)mu[r]=v;if(Object.keys(mu).length)x.music=mu;out[k]=x}return out}
@@ -987,15 +1069,15 @@ function download(blob,name){const u=URL.createObjectURL(blob),a=el('a');a.href=
 $('exportBtn').onclick=()=>{download(new Blob([JSON.stringify(sceneFile(),null,1)],{type:'application/json'}),'scene.json');say('已匯出 scene.json（放到 tools/museum2/ 後執行重建）')};
 $('importBtn').onclick=()=>$('fileScene').click();
 $('fileScene').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>60e6)throw Error('檔案太大');const j=JSON.parse(await f.text());await saveVersion('匯入前自動備份');
-  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:fullActors(j.actors),music:j.music||{songs:{},rooms:{},sfx:{}},events:j.events||{},lib:j.lib||project.lib||{}}}
+  if(j.version===2&&j.rooms){project={rooms:j.rooms,uploads:{...project.uploads,...j.uploads},texts:j.texts||{},actors:fullActors(j.actors),music:j.music||{songs:{},rooms:{},sfx:{}},events:j.events||{},lib:j.lib||project.lib||{},arcade:j.arcade||{}}}
   else if(j.version===1&&j.rooms&&j.uploads){// 舊版物件配置工作室：家具位置換掉，碰撞與綁定沿用目前
     for(const [id,u] of Object.entries(j.uploads))project.uploads[id]={name:u.name,w:u.w,h:u.h,data:u.data};
     for(const [id,r] of Object.entries(j.rooms)){const cur=project.rooms[id];if(!cur||cur.legacy)continue;cur.layers=r.layers.map(o=>({...o,col:'auto',occ:'auto'}));await ensureAssets(cur);cur.binds=C.autoBind(BASE[id],cur,assetOf)}}
   else throw Error('不是場景檔');history=[];future=[];await chooseRoom(rid);scheduleSave();say('已匯入')}catch(err){say('匯入失敗：'+err.message,true)}};
-async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
+async function saveVersion(name){try{await dbOp('versions','readwrite',s=>s.put({id:Date.now()+'-'+Math.random().toString(36).slice(2,6),t:Date.now(),name:name||'未命名版本',rooms:project.rooms,uploads:project.uploads,texts:project.texts||{},actors:project.actors,music:project.music,arcade:project.arcade||{}}))}catch(e){say('版本沒有存成功：'+e.message,true)}}
 async function listVersions(){try{return (await dbOp('versions','readonly',s=>s.getAll())||[]).sort((a,b)=>b.t-a.t)}catch(e){return []}}
 async function renderVersions(){const list=$('versionList');list.replaceChildren();const vs=await listVersions();
-  const repo=el('div',null,'version');repo.append(el('strong','網站上的正式版'),el('span',null,'grow'),btn('比較',()=>compare({name:'正式版',rooms:JSON.parse(REPO),texts:JSON.parse(REPO_TEXTS),uploads:project.uploads})));list.append(repo);
+  const repo=el('div',null,'version');repo.append(el('strong','網站上的正式版'),el('span',null,'grow'),btn('比較',()=>compare({name:'正式版',rooms:JSON.parse(REPO),texts:JSON.parse(REPO_TEXTS),arcade:JSON.parse(REPO_ARCADE),uploads:project.uploads})));list.append(repo);
   for(const v of vs){const row=el('div',null,'version');row.append(el('strong',v.name),el('small',new Date(v.t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})),el('span',null,'grow'),btn('比較',()=>compare(v)),btn('刪除',async()=>{await dbOp('versions','readwrite',s=>s.delete(v.id));renderVersions()},'small danger'));list.append(row)}
   if(!vs.length)list.append(el('p','還沒有存過版本。','sub'))}
 $('versionsBtn').onclick=()=>{$('compare').hidden=true;renderVersions();$('versionsDialog').showModal()};
@@ -1006,7 +1088,7 @@ $('compareRoom').onchange=drawCompare;
 async function drawCompare(){const id=$('compareRoom').value;for(const [cvId,rooms,ups] of [['cmpA',cmp.rooms,cmp.uploads],['cmpB',project.rooms,project.uploads]]){const c=$(cvId),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const r=rooms[id];if(!r){x.fillStyle='#888';x.fillText('這一版沒有這間房',20,30);continue}
   const saved=project.uploads;project.uploads={...saved,...ups};try{await ensureAssets(r);const info=await baseInfo(id,r,0);const t=canvas(W,H),tx=t.getContext('2d');C.drawBase(tx,info.day,info.dayTf);for(const o of r.layers||[])C.drawObject(tx,o,assetOf(o.asset));x.drawImage(t,0,0,c.width,c.height)}finally{project.uploads=saved}}}
 $('compareClose').onclick=()=>$('compare').hidden=true;
-$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=fullActors(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
+$('compareRestore').onclick=async()=>{if(!confirm('把整份場景還原成「'+cmp.name+'」？目前狀態會先自動存一版。'))return;await saveVersion('還原前自動備份');const before=snap();project.rooms=C.clone(cmp.rooms);project.texts=C.clone(cmp.texts||{});if(cmp.actors)project.actors=fullActors(cmp.actors);if(cmp.music)project.music=C.clone(cmp.music);if(cmp.arcade)project.arcade=C.clone(cmp.arcade);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();$('versionsDialog').close();say('已還原')};
 $('compareRestoreRoom').onclick=async()=>{const id=$('compareRoom').value;await saveVersion('還原前自動備份');const before=snap();project.rooms[id]=C.clone(cmp.rooms[id]);project.uploads={...project.uploads,...cmp.uploads};history.push(before);future=[];await chooseRoom(rid);scheduleSave();say('已還原 '+roomName(id))};
 
 /* ================= 手機預覽（真正的遊戲） ================= */
@@ -1017,7 +1099,7 @@ async function openPhone(size){
   $('phoneIframe').removeAttribute('srcdoc');$('phoneIframe').src='about:blank';
   try{const r=room(),urls={};if(!r.legacy){const info0=await baseInfo(rid,r,0);for(const p of [0,1,2,3]){const info=p?await baseInfo(rid,r,p):info0;const c=C.compose(env,info,r.layers||[],assetOf,r.lights,p);urls['preview/scene-'+rid+(p?'_'+p:'')+'.webp']=await new Promise(res=>c.toBlob(b=>res(URL.createObjectURL(b)),'image/webp',.85))}}
     const baked={...C.clone(derived.baked),img:r.legacy?BASE[rid].img:'preview/scene-'+rid+'.webp'};delete baked.ground;
-    const actors=await previewActors(urls);const E=evt&&project.events[evt];window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,music:previewMusic(),time:{h:clock.h,weekend:clock.weekend},fest:evt,festivals:E?{[evt]:{name:E.name,from:E.from,to:E.to,music:E.music||{},rooms:{}}}:null};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
+    const actors=await previewActors(urls),arcade=await previewArcade(urls);const E=evt&&project.events[evt];window.__fwScenePreview={rooms:{[rid]:baked},img:urls,actors,arcade,music:previewMusic(),time:{h:clock.h,weekend:clock.weekend},fest:evt,festivals:E?{[evt]:{name:E.name,from:E.from,to:E.to,music:E.music||{},rooms:{}}}:null};const fr=$('phoneIframe');fr.dataset.scenePreview='1';fr.dataset.room=rid;
     if(Object.keys(project.texts||{}).length){// 文字改過：讀遊戲頁、套上新文字，用 srcdoc 開
       let html=await fetch('../index.html?t='+Date.now()).then(r=>r.text());html=MuseumText.apply('index.html',html,project.texts);
       fr.removeAttribute('src');fr.srcdoc=html.replace(/<head[^>]*>/i,m=>m+'<base href="'+new URL('../',location.href).href+'">')}
@@ -1028,7 +1110,7 @@ $('phoneBtn').onclick=()=>openPhone('390x844');$('playBtn').onclick=()=>openPhon
 /* ================= 試走 ================= */
 let last=0;
 function tick(t){const dt=Math.min(50,t-(last||t));last=t;
-  if(tab==='actors'&&project)drawPreview(t);
+  if(tab==='actors'&&project)drawPreview(t);if(tab==='arcade'&&project)agTick(dt);
   if(tab==='preview'&&derived){let moved=false;const px=actor.x,py=actor.y;const sp=.22*dt;
     const dx=(held.has('ArrowRight')||held.has('KeyD'))-(held.has('ArrowLeft')||held.has('KeyA')),dy=(held.has('ArrowDown')||held.has('KeyS'))-(held.has('ArrowUp')||held.has('KeyW'));
     if(dx||dy){const L=Math.hypot(dx,dy);const [x,y]=derived.nav.move(actor.x,actor.y,dx/L*sp,dy/L*sp*.6);moved=x!==actor.x||y!==actor.y;actor.x=x;actor.y=y;actor.path=[]}
@@ -1041,6 +1123,7 @@ requestAnimationFrame(tick);
 /* ================= 鍵盤與按鈕 ================= */
 window.addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textarea')||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(mod&&k==='z'){e.preventDefault();e.shiftKey?stepHistory(future,history):stepHistory(history,future);return}if(mod&&k==='y'){e.preventDefault();stepHistory(future,history);return}
+  if(!mod&&agKey(e,true))return;
   if(tab==='preview'&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){held.add(e.code);e.preventDefault();return}
   if(e.key===' '){space=true;cv.dataset.pan='true';e.preventDefault();return}
   if(k==='escape'){if(draft.length||tool!=='select'&&tool!=='walk')setTool(tab==='preview'?'walk':'select');else{sel=null;refresh()}return}
@@ -1052,7 +1135,7 @@ window.addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textar
   if(tab==='depth'&&(k==='delete'||k==='backspace')&&sel?.type==='add'){mutate(()=>{room().add.splice(sel.i,1);sel=null})}
 });
 async function addClip(d){try{await ensureAssets({layers:[d]});mutate(()=>{room().layers.push(d);sel={type:'obj',id:d.id}})}catch(e){say(e.message,true)}}
-window.addEventListener('keyup',e=>{held.delete(e.code);if(e.key===' '){space=false;cv.dataset.pan='false'}});window.addEventListener('blur',()=>{held.clear();space=false});
+window.addEventListener('keyup',e=>{held.delete(e.code);agKey(e,false);if(e.key===' '){space=false;cv.dataset.pan='false'}});window.addEventListener('blur',()=>{held.clear();space=false});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>setPeriod(+b.dataset.period));
 $('room').onchange=e=>chooseRoom(e.target.value);$('prevRoom').onclick=()=>chooseRoom(roomIds[Math.max(0,roomIds.indexOf(rid)-1)]);$('nextRoom').onclick=()=>chooseRoom(roomIds[Math.min(roomIds.length-1,roomIds.indexOf(rid)+1)]);
@@ -1060,7 +1143,7 @@ $('undo').onclick=()=>stepHistory(history,future);$('redo').onclick=()=>stepHist
 $('zoomIn').onclick=()=>setZoom(zoom*1.25);$('zoomOut').onclick=()=>setZoom(zoom/1.25);$('zoomFit').onclick=()=>setZoom(1);
 $('resetRoom').onclick=()=>{if(evt){if(!confirm('拿掉「'+roomName(rid)+'」的節慶佈置，回到平常的樣子？可以用復原找回。'))return;mutate(()=>{delete festWork[rid];delete project.events[evt].rooms?.[rid];sel=null});chooseRoom(rid);return}
   if(!confirm('把「'+roomName(rid)+'」還原成網站上的正式版？可以用復原找回。'))return;const repo=JSON.parse(REPO);mutate(()=>{project.rooms[rid]=repo[rid];sel=null});chooseRoom(rid)};
-$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{}};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
+$('reloadRepo').onclick=async()=>{if(!confirm('重新載入網站上的正式版？目前的草稿會先自動存成一版。'))return;await saveVersion('重新載入前自動備份');const sc=await loadRepo();project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{},arcade:sc.arcade||{}};history=[];future=[];await chooseRoom(rid);scheduleSave();say('已載入正式版')};
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewport'));else addEventListener('resize',fit);
 
 /* ================= 💾 存到網站（直接寫進 GitHub 的博物館 repo） =================
@@ -1068,7 +1151,7 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe($('viewpo
    存檔＝一個 commit：scene.json＋新上傳的圖片（editor/assets/uploads/）＋音檔（audio/）。
    推上去後「重建場景」Action 會自動重建遊戲，這裡輪詢 Action 的結果。 */
 const GH={owner:'luoluo1030',repo:'fifth_wheel_museum',branch:'main',api:'https://api.github.com',auth:'https://fw-live.cheryl-hsieh-1030.workers.dev',admin:'https://luoluo1030.github.io/fifth_wheel_v2/admin/'};
-function normScene(x){return JSON.stringify({r:x.rooms||{},t:x.texts||{},a:x.actors||null,m:x.music||null,e:x.events&&Object.keys(x.events).length?x.events:null,l:x.lib&&Object.keys(x.lib).length?x.lib:null})}
+function normScene(x){return JSON.stringify({r:x.rooms||{},t:x.texts||{},a:x.actors||null,m:x.music||null,e:x.events&&Object.keys(x.events).length?x.events:null,l:x.lib&&Object.keys(x.lib).length?x.lib:null,g:x.arcade||null})}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 async function ghToken(){
   // 在後台分頁裡開的話，交給後台續期（同一個續期憑證不能兩邊各用一次）
@@ -1102,6 +1185,7 @@ function changeList(remote){const out=[],rr=remote.rooms||{};
   if(JSON.stringify(remote.music||{songs:{},rooms:{},sfx:{}})!==JSON.stringify(cleanMusic())&&JSON.stringify(remote.music||null)!==JSON.stringify(cleanMusic()))out.push('🎵 音樂設定');
   if(JSON.stringify(remote.events||{})!==JSON.stringify(cleanEvents()))out.push('🎉 節慶佈置');
   if(JSON.stringify(remote.lib||{})!==JSON.stringify(sceneFile().lib||{}))out.push('📦 素材庫名稱與分類');
+  if(JSON.stringify(FA.normArt(remote.arcade))!==JSON.stringify(cleanArcade())){const g0=FA.normArt(remote.arcade),g1=cleanArcade(),ch=FA.GAMES.filter(G=>[...FA.SLOTS.map(s=>['art',s]),...FA.TINTS.map(s=>['tint',s])].some(([k,s])=>s.game===G.id&&JSON.stringify(g0[k][s.key])!==JSON.stringify(g1[k][s.key])));out.push('🕹 街機：'+ch.map(G=>G.name).join('、'))}
   return out}
 let pubBusy=false;
 async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn');btnP.disabled=true;
@@ -1132,7 +1216,7 @@ async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn
     throw Error('網站一直有新的修改，請稍後再試')
   }catch(e){console.error(e);say('存到網站失敗：'+e.message,true);setBuild('fail','存檔失敗：'+e.message)}
   finally{pubBusy=false;btnP.disabled=false}}
-function markSaved(sc){REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});saveDraft()}
+function markSaved(sc){REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));saveDraft()}
 function setBuild(st,text,link){const b=$('buildState');b.hidden=false;b.className='build-state '+st;b.replaceChildren(document.createTextNode(text));if(link){const a=el('a',' 看紀錄');a.href=link;a.target='_blank';a.rel='noopener';b.append(a)}}
 async function watchBuild(sha,url){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…');const t0=Date.now();
   while(Date.now()-t0<12*60e3){await new Promise(r=>setTimeout(r,12000));
@@ -1178,6 +1262,7 @@ async function checkAll(progress){
       const pts=s.mode==='route'?(s.route||[]).map(q=>q.slice(0,2)):[C.slotPos(s)];
       pts.forEach((q,k)=>chk(actorName(aid)+' '+slotLabel(s)+(s.mode==='route'?' 路線第 '+(k+1)+' 點':''),q,{tab:'actors',actor:aid,slot:i}))});
   }
+  const gi=agIssues();bad.push(...gi.bad);warn.push(...gi.warn);
   for(const [id,u] of Object.entries(sceneFile().uploads||{})){const mb=(u.data?.length||0)*.75/1e6;if(mb>2.5)warn.push({text:'圖片「'+(u.name||id)+'」有 '+mb.toFixed(1)+' MB，遊戲會載比較久（建議 1 MB 以內）'})}
   for(const [id,sg] of Object.entries(project.music?.songs||{})){if(!sg.file)continue;const mb=(sg.size||(typeof sg.file==='string'&&sg.file.startsWith('data:')?sg.file.length*.75:0))/1e6;
     if(mb>8)bad.push({song:id,text:'音檔「'+sg.name+'」有 '+mb.toFixed(1)+' MB，太大了（請壓到 3 MB 以內）'});else if(mb>3)warn.push({song:id,text:'音檔「'+sg.name+'」有 '+mb.toFixed(1)+' MB，建議壓到 3 MB 以內'})}
@@ -1198,6 +1283,7 @@ function checkDialog(ck,forSave){return new Promise(res=>{const d=$('pubDialog')
   d.onclose=()=>fin(-1);d.showModal()})}
 async function jumpTo(it){
   if(it.fest){openFest();return}
+  if(it.art){if(evt)await setEvent(null);ag.key=it.art;ag.game=it.art.split('.')[0];setTab('arcade');document.querySelector('[data-slot="'+it.art+'"]')?.scrollIntoView({block:'center'});say(it.text);return}
   if(it.song){setTab('music');musSel.song=it.song;refresh();say(it.text);return}
   if((it.ev||null)!==evt)await setEvent(it.ev||null);
   if(it.room&&it.room!==rid)await chooseRoom(it.room);
@@ -1273,13 +1359,13 @@ function renderTimeline(){
 $('publishBtn').onclick=publish;
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('embed');
 
-window.__editor={get lit(){return {size:litCache.size,pending:litPending,key:litKey()}},get project(){return project},get derived(){return derived},chooseRoom,setTab,mutate,assetOf,room};
+window.__editor={arcade:ag,get lit(){return {size:litCache.size,pending:litPending,key:litKey()}},get project(){return project},get derived(){return derived},chooseRoom,setTab,mutate,assetOf,room};
 
 /* ================= 啟動 ================= */
 (async()=>{
   try{db=await idb();const sc=await loadRepo();let d=null;try{d=await dbOp('kv','readonly',s=>s.get('draft'))}catch(e){}
-    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{}};
-    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors=fullActors(project.actors||sc.actors);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};project.events??=sc.events||{};project.lib??=sc.lib||{};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
+    project={music:sc.music||{songs:{},rooms:{},sfx:{}},rooms:sc.rooms,uploads:sc.uploads||{},texts:sc.texts||{},actors:fullActors(sc.actors),events:sc.events||{},lib:sc.lib||{},arcade:sc.arcade||{}};
+    if(d?.project?.rooms){project=d.project;project.texts??={};project.actors=fullActors(project.actors||sc.actors);project.music??=sc.music||{songs:{},rooms:{},sfx:{}};project.events??=sc.events||{};project.lib??=sc.lib||{};project.arcade??=sc.arcade||{};if(d.repo!==REPO_HASH&&(JSON.stringify(d.project.rooms)!==REPO||JSON.stringify(project.texts)!==REPO_TEXTS)){const b=el('div','網站上的正式版在你上次編輯後更新過。你看到的是本機草稿；要改用正式版，請按「更多 → 重新載入網站上的正式版」（草稿會自動存成一版）。','banner');document.querySelector('.work').before(b);setTimeout(()=>b.remove(),20000)}}
     roomOptions($('room'));$('saveState').textContent=d?'已載入本機草稿':'正式版';festControls();
     const q=new URLSearchParams(location.search);const start=roomIds.includes(q.get('room'))?q.get('room'):'lobby';
     setTab(TABS[q.get('tab')]?q.get('tab'):'objects');await chooseRoom(start);fit();
