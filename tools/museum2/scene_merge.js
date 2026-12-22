@@ -6,14 +6,14 @@
    base 是 null 時（舊草稿沒記起點），不知道是誰改的，全部不同的地方都列進 conflicts。
    uploads 只補不刪，網站已經存成檔案的用網站的路徑。 */
 const MuseumMerge=(()=>{
-  const MAPS=['rooms','texts','actors','events','lib','','music.songs','music.rooms','music.sfx','arcade.art','arcade.tint'];
+  const MAPS=['rooms','texts','actors','events','lib','','music.songs','music.rooms','music.sfx','arcade.art','arcade.tint','guide.head','guide.colors','guide.rooms'],WHOLE=['layout','ticket'];
   const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
   const same=(a,b)=>a===b||canon(a??null)===canon(b??null);
   const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
-  // '' ＝全館配置，整份算一個單位（格子是互換的，拆開合併會讓兩間房疊在同一格）
+  // '' ＝整份算一個單位的欄位：全館配置（格子是互換的，拆開合併會讓兩間房疊在同一格）、電子門票（元件有前後順序）
   const full=v=>v&&Object.keys(v).length?v:undefined;
-  const get=(o,p)=>p===''?(full(o?.layout)?{layout:o.layout}:{}):p.split('.').reduce((q,k)=>q?.[k],o)||{};
-  function put(o,p,v){if(p===''){if(v.layout)o.layout=v.layout;else delete o.layout;return}const ks=p.split('.'),l=ks.pop();let q=o;for(const k of ks)q=q[k]??={};q[l]=v}
+  const get=(o,p)=>p===''?Object.fromEntries(WHOLE.filter(k=>full(o?.[k])).map(k=>[k,o[k]])):p.split('.').reduce((q,k)=>q?.[k],o)||{};
+  function put(o,p,v){if(p===''){for(const k of WHOLE)if(v[k])o[k]=v[k];else delete o[k];return}const ks=p.split('.'),l=ks.pop();let q=o;for(const k of ks)q=q[k]??={};q[l]=v}
   function merge(base,mine,site){
     const out=clone({...mine,uploads:undefined}),conflicts=[],taken=[],kept=[];
     for(const m of MAPS){const b=get(base,m),x=get(mine,m),s=get(site,m),r={};

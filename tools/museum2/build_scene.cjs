@@ -6,7 +6,7 @@
    之後執行 python3 tools/museum2/build.py 產生 index.html。
    用法：node tools/museum2/build_scene.cjs [--rooms lobby,pets] [--no-images] */
 const fs=require('fs'),path=require('path');
-const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js'),AG=require('../../img/arcade/games.js'),LY=require('./layout_core.js'),NV=require('./navigation.js');
+const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js'),AG=require('../../img/arcade/games.js'),LY=require('./layout_core.js'),NV=require('./navigation.js'),PR=require('./print_core.js');
 const HERE=__dirname,ROOT=N.ROOT;
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
 async function main(){
@@ -29,6 +29,7 @@ async function main(){
   for(const r of Object.values(scene.rooms))for(const b of r.background?.periods||[])if(b)used.add(b);
   for(const ac of Object.values(scene.actors||{}))for(const u of A.uploads(ac))used.add(u);
   for(const u of AG.artUploads(scene.arcade))used.add(u);
+  for(const u of PR.uploads(scene.ticket,scene.guide))used.add(u);
   for(const id of Object.keys(scene.uploads||{}))if(!used.has(id)){delete scene.uploads[id];changed=true}
   const {assetOf}=await N.loadAssets(scene);
   const rooms=JSON.parse(fs.readFileSync(path.join(HERE,'rooms.json'),'utf8'));
@@ -82,6 +83,11 @@ async function main(){
   for(const f of artFiles){const c=N.createCanvas(f.w,f.h);c.getContext('2d').drawImage(assetOf(f.src).image,0,0,f.w,f.h);fs.writeFileSync(path.join(artDir,f.file),c.toBuffer('image/webp',90))}
   for(const f of fs.readdirSync(artDir))if(/^u_/.test(f)&&!keepArt.has(f))fs.unlinkSync(path.join(artDir,f));
   fs.writeFileSync(path.join(HERE,'arcade.json'),JSON.stringify(arcade));
+  // 電子門票與樓層導覽：上傳的圖輸出到 img/ticket、img/guide，設定寫進 print.json（沒改過的不寫）
+  const pr=PR.bake(scene.ticket,scene.guide,u=>{const x=assetOf(u);return x?[x.image.width,x.image.height]:null}),keepPr=new Set(pr.files.map(f=>f.path));
+  for(const f of pr.files){const file=path.join(ROOT,f.path);fs.mkdirSync(path.dirname(file),{recursive:true});const c=N.createCanvas(f.w,f.h);c.getContext('2d').drawImage(assetOf(f.src).image,0,0,f.w,f.h);fs.writeFileSync(file,c.toBuffer('image/webp',90))}
+  for(const d of ['img/ticket','img/guide']){const dir=path.join(ROOT,d);if(fs.existsSync(dir))for(const f of fs.readdirSync(dir))if(/^u_/.test(f)&&!keepPr.has(d+'/'+f))fs.unlinkSync(path.join(dir,f))}
+  fs.writeFileSync(path.join(HERE,'print.json'),JSON.stringify({ticket:PR.cleanTicket(pr.ticket),guide:PR.cleanGuide(pr.guide)}));
   // 音樂：上傳的音檔存成 audio/<曲子>.<副檔名>，其他設定寫進 music.json
   const music=C.clone(scene.music||{});const EXT={mpeg:'mp3',mp3:'mp3',mp4:'m4a','x-m4a':'m4a',aac:'m4a',ogg:'ogg',wav:'wav','x-wav':'wav'};
   const keepAudio=new Set();

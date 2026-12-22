@@ -129,6 +129,8 @@ async function main(){
 
 
 
+  // 門票的頭像、配色可以在編輯器改，這裡照 print.json 的設定測
+  const PR=require('../print_core.js'),tkDoc=PR.ticket(JSON.parse(fs.readFileSync(path.join(__dirname,'../print.json'),'utf8')).ticket),avs=tkDoc.avatars.filter(a=>!a.hide),avLast=avs.at(-1),cols=[tkDoc.colors.at(-2)||tkDoc.colors[0],tkDoc.colors.at(-1)];
   // Lobby service desk: ticket creation is a separate service from the
   // passport and does not affect the player's position or stamps.
   const desk=rooms.lobby.hot.find(h=>h.id==='desk');
@@ -150,16 +152,16 @@ async function main(){
   const who=document.getElementById('ticket-name');
   events.keydown({target:who,code:'KeyR',preventDefault(){throw Error('ticket input should accept typing')}});
   assert.equal(fw.fading,false);
-  assert.equal(fw.ticketDraft.name,'');assert.equal(fw.ticketDraft.avatar,'c_visitor');
+  assert.equal(fw.ticketDraft.name,'');assert.equal(fw.ticketDraft.avatar,avs[0].id);
   assert.ok(/^FW-\d{8}-[0-9A-F]{6}$/.test(fw.ticketDraft.serial));
   who.value='珞珞的博物館旅行';who.handlers.input();
-  const avatar=document.getElementById('ticket-avatars').children.find(e=>e.attributes['aria-label']==='頭像：豆包');avatar.onclick();
-  const luoluoTheme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：珞珞深靛藍');luoluoTheme.onclick();
-  assert.equal(fw.ticketDraft.color,'luoluo');assert.equal(luoluoTheme.children[0].style.background,'#30325f');
-  const theme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：諾琳酒紅');theme.onclick();
-  assert.equal(theme.children[0].style.background,'#681d35');
+  const avatar=document.getElementById('ticket-avatars').children.find(e=>e.attributes['aria-label']==='頭像：'+avLast.name);avatar.onclick();
+  const luoluoTheme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：'+cols[0].name);luoluoTheme.onclick();
+  assert.equal(fw.ticketDraft.color,cols[0].id);assert.equal(luoluoTheme.children[0].style.background,cols[0].dark);
+  const theme=document.getElementById('ticket-colors').children.find(e=>e.attributes['aria-label']==='配色：'+cols[1].name);theme.onclick();
+  assert.equal(theme.children[0].style.background,cols[1].dark);
   for(let i=0;i<16;i++)await Promise.resolve();
-  assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');assert.equal(fw.ticketDraft.avatar,'p_tofu');assert.equal(fw.ticketDraft.color,'noreen');
+  assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');assert.equal(fw.ticketDraft.avatar,avLast.id);assert.equal(fw.ticketDraft.color,cols[1].id);
   assert.equal(avatar.attributes['aria-pressed'],'true');assert.equal(theme.attributes['aria-pressed'],'true');
   assert.equal(document.getElementById('ticket-download').disabled,false);
   const serial=fw.ticketDraft.serial;
@@ -167,9 +169,9 @@ async function main(){
   const link=document.body.children.findLast(e=>e.download?.endsWith('.png'));
   assert.ok(link,'PNG download link created');assert.equal(link.download,'FIFTH-WHEEL-'+serial+'.png');
   const saved=JSON.parse(savedStorage.get('fw-museum-ticket-v1'));
-  assert.equal(saved.serial,serial);assert.equal(saved.name,fw.ticketDraft.name);assert.equal(saved.avatar,'p_tofu');
+  assert.equal(saved.serial,serial);assert.equal(saved.name,fw.ticketDraft.name);assert.equal(saved.avatar,avLast.id);
   document.getElementById('ticket-new').onclick();assert.notEqual(fw.ticketDraft.serial,serial);
-  assert.equal(fw.ticketDraft.color,'noreen');assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');
+  assert.equal(fw.ticketDraft.color,cols[1].id);assert.equal(fw.ticketDraft.name,'珞珞的博物館旅行');
   events.keydown({target:who,code:'Escape',preventDefault(){}});
   assert.equal(fw.ticketOpen,false);assert.equal(fw.SV.st.length,ticketStamps);
   deskChoice('查看參觀護照');assert.equal(dlg.hidden,false,'passport remains available');

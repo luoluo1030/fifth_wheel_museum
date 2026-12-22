@@ -108,19 +108,19 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 /* 館內導覽台 */
 .guide[hidden],.guide-route[hidden]{display:none}
 .guide{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.76);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
-.guide-book{width:min(850px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
-.guide-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:#3c594e;color:#fff4dc;border-bottom:3px solid #c5a268}
+.guide-book{width:min(850px,100%);min-height:0;max-height:100%;overflow:auto;background:var(--g-paper,#f8efdc);color:var(--g-ink,#422f26);border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
+.guide-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;background:var(--g-main,#3c594e);color:var(--g-main-text,#fff4dc);border-bottom:3px solid #c5a268}
 .guide-head h2{margin:0;font-size:clamp(19px,3vw,25px);line-height:1.2;letter-spacing:.04em}
-.guide-head p{margin:3px 0 0;font-size:12px;line-height:1.3;color:#e5d5b3}
+.guide-head p{margin:3px 0 0;font-size:12px;line-height:1.3;color:var(--g-main-text,#e5d5b3)}
 .guide-close,.guide-tab,.guide-action,.guide-route button{font:inherit;font-weight:800;cursor:pointer;border:2px solid #654c38;border-radius:6px;box-shadow:0 2px 0 #654c38;background:#fff8e9;color:#422f26}
 .guide-close{width:38px;height:38px;font-size:22px;line-height:1;flex:none}
 .guide-tabs{display:flex;gap:8px;padding:13px 18px 8px;align-items:center}
 .guide-tab{min-height:36px;padding:4px 12px;flex:1;text-align:left;line-height:1.3}
-.guide-tab[aria-pressed=true]{background:#dce8d8;border-color:#3c594e;box-shadow:0 2px 0 #3c594e;color:#2c4b3d}
+.guide-tab[aria-pressed=true]{background:#dce8d8;border-color:var(--g-main,#3c594e);box-shadow:0 2px 0 var(--g-main,#3c594e);color:#2c4b3d}
 .guide-tab small{display:block;font-size:11px;font-weight:500}
 .guide-body{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:15px;padding:7px 18px 15px}
 .guide-map-title{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;color:#765f4a;margin-bottom:7px}
-.guide-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(65px,auto));gap:12px;padding:8px;background:#eadcc2;border:1px solid #b69a70;border-radius:7px}
+.guide-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(65px,auto));gap:12px;padding:8px;background:var(--g-map,#eadcc2);border:1px solid #b69a70;border-radius:7px}
 .guide-room,.guide-void{position:relative;min-width:0;border:2px solid #a98a62;border-radius:5px;background:#fff8e9;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;padding:5px 3px;color:#483527;font:inherit;font-size:12px;font-weight:800}
 .guide-room{cursor:pointer}
 .guide-room.east:after,.guide-room.south:before{content:"";position:absolute;z-index:1;background:#977754;pointer-events:none}
@@ -133,7 +133,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 .guide-room.current small{color:#2f6248}
 .guide-room.reserved,.guide-void{border-style:dashed;background:#e5dcca;color:#8b7969}
 .guide-void{background:#d5e0d1;color:#536b55}
-.guide-room.route{box-shadow:inset 0 -4px 0 #d9ab53}
+.guide-room.route{box-shadow:inset 0 -4px 0 var(--g-route,#d9ab53)}
 .guide-room[aria-pressed=true]{outline:2px solid #986326;outline-offset:2px}
 .guide-room:focus-visible,.guide-tab:focus-visible,.guide-close:focus-visible,.guide-action:focus-visible,.guide-route button:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
 .guide-legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#765f4a;line-height:1.3;margin-top:8px}
@@ -150,7 +150,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 .guide-exhibits{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}
 .guide-exhibits li{background:#f0e2c9;border-radius:3px;padding:2px 5px;line-height:1.3;font-size:11px}
 .guide-path{background:#f1e4c9;border-left:3px solid #c09654;padding:6px 7px;color:#5d4634!important}
-.guide-action{background:#3c594e;border-color:#2b453a;color:#fff8e9;box-shadow:0 2px 0 #2b453a;min-height:34px;padding:5px 10px;margin-top:auto;font-size:13px}
+.guide-action{background:var(--g-main,#3c594e);border-color:var(--g-main,#2b453a);color:var(--g-main-text,#fff8e9);box-shadow:0 2px 0 var(--g-main,#2b453a);min-height:34px;padding:5px 10px;margin-top:auto;font-size:13px}
 .guide-action:disabled{background:#eee4d3;color:#897968;border-color:#b6a18b;box-shadow:none;cursor:default}
 .guide-route{position:absolute;z-index:3;bottom:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;padding:7px 10px;background:#fff8e9;border:2px solid #4b7259;border-radius:8px;box-shadow:2px 3px 0 #3c594e;max-width:560px;font-size:12px;line-height:1.35}
 .guide-route div{flex:1;min-width:0}
@@ -252,8 +252,8 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
     <div class="guide-route" id="guide-route" hidden><div aria-live="polite"><strong id="guide-route-title"></strong><small id="guide-route-next"></small></div><button type="button" id="guide-next">前往下一站</button><button type="button" id="guide-cancel" aria-label="取消導覽">×</button></div>
     <div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="guide-header" hidden>
       <section class="guide-book">
-        <header class="guide-head"><div><h2 id="guide-header">伍輪奇物博物館・樓層導覽</h2><p>FIFTH WHEEL CURIOSITY MUSEUM</p></div><button class="guide-close" type="button" id="guide-close" aria-label="關閉樓層導覽">×</button></header>
-        <nav class="guide-tabs" aria-label="選擇樓層"><button class="guide-tab" id="guide-f1" type="button" aria-pressed="false">1F 典藏展間<small id="guide-count1"></small></button><button class="guide-tab" id="guide-f2" type="button" aria-pressed="true">2F 創作與探索<small id="guide-count2"></small></button></nav>
+        <header class="guide-head"><div><h2 id="guide-header"></h2><p id="guide-sub"></p></div><button class="guide-close" type="button" id="guide-close" aria-label="關閉樓層導覽">×</button></header>
+        <nav class="guide-tabs" aria-label="選擇樓層"><button class="guide-tab" id="guide-f1" type="button" aria-pressed="false"><span id="guide-f1-name"></span><small id="guide-count1"></small></button><button class="guide-tab" id="guide-f2" type="button" aria-pressed="true"><span id="guide-f2-name"></span><small id="guide-count2"></small></button></nav>
         <div class="guide-body"><div>
           <div class="guide-map-title"><span id="guide-map-label">2F 平面圖</span><span>連線為可通行門口</span></div>
           <div class="guide-map" id="guide-map" aria-label="樓層平面圖"></div>
@@ -295,7 +295,7 @@ const ASSETS=%%ASSETS%%;
 const ROOMS=%%ROOMS%%;
 /* 場景編輯器的手機預覽／試玩：?scenePreview=1 時讀取編輯器（同網域的上層頁面）給的草稿房間，不寫入正式進度 */
 const PREVIEW=(()=>{try{const q=new URLSearchParams(location.search),fe=window.frameElement&&window.frameElement.dataset;if(!q.has('scenePreview')&&!(fe&&fe.scenePreview))return null;const p=window.parent!==window&&window.parent.__fwScenePreview;
-  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room),time:p.time||null,actors:p.actors||null,arcade:p.arcade||null,music:p.music||null,rooms:p.rooms||{},fest:p.fest||null,festivals:p.festivals||null}}catch(e){return null}})();
+  if(!p)return null;for(const [id,r] of Object.entries(p.rooms||{}))if(ROOMS[id])ROOMS[id]=r;return {img:p.img||{},room:q.get('room')||(fe&&fe.room),time:p.time||null,actors:p.actors||null,arcade:p.arcade||null,print:p.print||null,music:p.music||null,rooms:p.rooms||{},fest:p.fest||null,festivals:p.festivals||null}}catch(e){return null}})();
 /* 節慶佈置：在節慶日期內（台北時間）換成節慶版的房間與音樂；?fest=<id> 可以指定、?fest=none 關掉 */
 const FESTIVALS=PREVIEW&&PREVIEW.festivals||%%FESTIVALS%%;
 const FEST_ID=(()=>{const q=new URLSearchParams(location.search).get('fest');if(PREVIEW)return PREVIEW.fest&&FESTIVALS[PREVIEW.fest]?PREVIEW.fest:null;if(q)return FESTIVALS[q]?q:null;
@@ -319,6 +319,10 @@ const SCENE_OVERRIDES=%%OVERRIDES%%;
 %%ACTORJS%%
 %%AUDIO%%
 MuseumAudio.configure(PREVIEW&&PREVIEW.music||festMusic(%%MUSIC%%));
+%%PRINTJS%%
+%%GUIDEJS%%
+// 電子門票、樓層導覽的內容（編輯器「🎫 門票」「🧭 樓層導覽」分頁）；沒改過就是 print_core.js 的預設
+const PRINT=PREVIEW?.print||%%PRINT%%,TICKET_DOC=MuseumPrint.ticket(PRINT.ticket),GUIDE_CFG=MuseumPrint.guideFull(PRINT.guide);
 %%SCENE%%
 (async()=>{
 'use strict';
@@ -521,36 +525,12 @@ function burst(n,x,y,k=3){if(RM||!IMG[n])return;for(let i=0;i<k;i++)fx.push({n,x
 /* ---------- 館內地圖桌與樓層導覽 ---------- */
 const guide=$('guide');
 let guideFloor=2,guideSelected='hall2',guideDestination=null;
-const GUIDE_INTRO={
-  lobby:'從服務台開始參觀，也能搭乘復古電梯前往二樓。',
-  atrium:'中央的大樹、許願池和錦鯉，是博物館的休憩角落。',
-  game:'從經典卡匣、老電視到獎盃，收藏伍輪的遊戲回憶。',
-  music:'在小舞台、黑膠唱盤與點唱機之間探索音樂收藏。',
-  curio:'卡牌、公仔與扭蛋，滿滿值得珍藏的小物。',
-  pets:'拜訪小夥伴們，看看牠們平常的生活空間。',
-  cinema:'電影、影帶與紅絨座椅，重溫銀幕上的故事。',
-  life:'穿搭、香氛、茶水與日常收藏。',
-  travel:'從地圖、票根到伴手禮，記錄旅途中的點滴。',
-  hall2:'在電梯廊廳查看館內導覽，或前往二樓的其他展間。',
-  studio:'畫架、像素畫廊與投稿箱，收藏創作的靈感。',
-  lab:'研究工作台、數據看板與各種奇妙的小實驗。',
-  library:'從攻略本到年鑑與留言簿，慢慢翻閱博物館的記憶。',
-  arcade:'街機、占卜與扭蛋，享受遊樂場的熱鬧氣氛。'
-};
-const guideName=id=>ROOMS[id].floor+'F '+ROOMS[id].name;
-// Search the authored room graph. The elevator is the only cross-floor edge.
-function guidePath(from,to,allowReserved=false){
-  if(!ROOMS[from]||!ROOMS[to])return null;
-  const paths=[[from]],seen=new Set([from]);
-  for(let i=0;i<paths.length;i++){
-    const path=paths[i],id=path[path.length-1];
-    if(id===to)return path;
-    const neighbors=Object.values(ROOMS[id].doors).map(d=>d.to);
-    if(id==='lobby')neighbors.push('hall2');if(id==='hall2')neighbors.push('lobby');
-    for(const next of neighbors)if(ROOMS[next]&&!seen.has(next)&&(allowReserved||!ROOMS[next].reserved||next===to)){seen.add(next);paths.push([...path,next])}
-  }
-  return allowReserved?null:guidePath(from,to,true);
-}
+const guideView=()=>({$,ROOMS,ST_ROOMS,cfg:GUIDE_CFG,floor:guideFloor,selected:guideSelected,here:RID,dest:guideDestination,
+  preview:ROOMS[guideSelected].reserved?[]:guidePath(RID,guideSelected)||[],stamped:id=>SV.st.includes(id),img:(id,r)=>{const s=GUIDE_CFG.rooms[id]?.img;return s?PREVIEW?.img[s]||s:r.img0},
+  onRoom:id=>selectGuideRoom(id,true),onStart(){guideDestination=guideSelected;closeGuide();updateGuideRoute()}});
+const guideName=id=>MuseumGuideView.name({cfg:GUIDE_CFG,ROOMS},id);
+MuseumGuideView.head({$,cfg:GUIDE_CFG});
+const guidePath=(from,to)=>MuseumGuideView.path(ROOMS,from,to);
 function guideStep(){
   const path=guideDestination&&guidePath(RID,guideDestination);
   if(!path||path.length<2)return null;
@@ -560,7 +540,7 @@ function guideStep(){
   return target?{next,target,elevator:true}:null;
 }
 function updateGuideRoute(){
-  if(guideDestination===RID){toast('已抵達 '+ROOMS[RID].name);guideDestination=null}
+  if(guideDestination===RID){toast('已抵達 '+(GUIDE_CFG.rooms[RID]?.name||ROOMS[RID].name));guideDestination=null}
   const step=guideStep();
   if(!step)guideDestination=null;
   $('guide-route').hidden=!step;
@@ -575,59 +555,12 @@ function followGuideStep(){
   if(step.elevator)approach(step.target,elevator);
   else walkTo(step.target.x,step.target.y,()=>useDoor(step.door));
 }
-function guideElement(tag,cls,label){
-  const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;
-}
-function guideStatus(id){
-  return id===RID?'目前位置':ROOMS[id].reserved?'施工中':SV.st.includes(id)?'已蓋章':'未蓋章';
-}
 function selectGuideRoom(id,focus=false){
   if(!ROOMS[id]||ROOMS[id].floor!==guideFloor)return;
   guideSelected=id;renderGuide();
   if(focus){$('guide-room-'+id).focus({preventScroll:true});if(matchMedia('(max-width:540px)').matches)$('guide-detail').scrollIntoView({block:'nearest'})}
 }
-function renderGuide(){
-  for(const floor of [1,2]){
-    const ids=ST_ROOMS.filter(id=>ROOMS[id].floor===floor);
-    $('guide-count'+floor).textContent='印章 '+ids.filter(id=>SV.st.includes(id)).length+' / '+ids.length;
-    $('guide-f'+floor).setAttribute('aria-pressed',String(floor===guideFloor));
-  }
-  $('guide-map-label').textContent=guideFloor+'F 平面圖';
-  $('guide-map').innerHTML='';
-  const preview=ROOMS[guideSelected].reserved?[]:guidePath(RID,guideSelected)||[];
-  for(const [id,r] of Object.entries(ROOMS)){
-    if(r.floor!==guideFloor)continue;
-    const state=id===RID?'current':r.reserved?'reserved':SV.st.includes(id)?'stamped':'';
-    const b=guideElement('button','guide-room '+state+(r.doors.E?' east':'')+(r.doors.S?' south':'')+(preview.includes(id)&&id!==RID?' route':''));
-    b.id='guide-room-'+id;b.type='button';b.style.gridColumn=String(r.col+1);b.style.gridRow=String(r.row+1);
-    b.setAttribute('aria-pressed',String(id===guideSelected));
-    const shortName=r.reserved?'預留空房 '+(r.col+1):r.name;
-    b.append(guideElement('span','',shortName),guideElement('small','',guideStatus(id)+(id==='lobby'||id==='hall2'?'・電梯':'')));
-    b.onclick=()=>selectGuideRoom(id,true);$('guide-map').appendChild(b);
-  }
-  if(guideFloor===2){
-    const v=guideElement('div','guide-void');v.style.gridColumn='2';v.style.gridRow='2';
-    v.append(guideElement('span','','中庭挑空'),guideElement('small','','可俯瞰 1F'));$('guide-map').appendChild(v);
-  }
-  const r=ROOMS[guideSelected],detail=$('guide-detail');detail.innerHTML='';
-  const img=guideElement('img');img.src=r.img0;img.alt=r.name+' 白天展間一覽';
-  const title=guideElement('h3','',guideName(guideSelected)+(r.reserved?' '+(r.col+1):''));
-  const status=guideElement('p','guide-status',guideStatus(guideSelected)+(guideSelected===RID&&SV.st.includes(guideSelected)?'・已蓋章':''));
-  const intro=guideElement('p','',r.reserved?'這個展間仍在規劃中，未開放蓋章與路線導覽。':GUIDE_INTRO[guideSelected]);
-  detail.append(img,title,status,intro);
-  if(!r.reserved){
-    const list=guideElement('ul','guide-exhibits');
-    // Keep secret/easter-egg objects out of the public visitor guide.
-    for(const h of r.hot.filter(h=>!['secret','chest','exit'].includes(h.id)).slice(0,5))list.appendChild(guideElement('li','',h.lab));
-    detail.appendChild(list);
-  }
-  const route=guideElement('p','guide-path',r.reserved?'施工中':guideSelected===RID?'你正在這裡，可以選擇其他展間。':preview.length?'建議路線：'+preview.map(guideName).join(' → '):'目前沒有可通行路線。');
-  detail.appendChild(route);
-  const action=guideElement('button','guide-action',guideSelected===guideDestination?'繼續導覽':r.reserved?'尚未開放導覽':guideSelected===RID?'已在此展間':'設定目的地');
-  action.id='guide-start';action.type='button';action.disabled=r.reserved||guideSelected===RID||!preview.length;
-  action.onclick=()=>{if(action.disabled)return;guideDestination=guideSelected;closeGuide();updateGuideRoute()};
-  detail.appendChild(action);
-}
+const renderGuide=()=>MuseumGuideView.render(guideView());
 function switchGuideFloor(floor){
   guideFloor=floor;
   guideSelected=ROOMS[RID].floor===floor?RID:floor===1?'lobby':'hall2';
@@ -671,18 +604,10 @@ function drawGuideMarker(){
 /* ---------- 大廳紀念入場券 ---------- */
 const ticket=$('ticket'),ticketCanvas=$('ticket-canvas'),ticketName=$('ticket-name');
 const TICKET_KEY='fw-museum-ticket-v1';
-const TICKET_AVATARS={
-  c_visitor:'旅人',c_guest1:'訪客 A',c_guest2:'訪客 B',c_guest3:'訪客 C',
-  c_luoluo:'珞珞',c_noreen:'諾琳',p_beast:'小野獸',p_orange:'小橘',p_tofu:'豆包'
-};
-const TICKET_COLORS={
-  forest:{name:'藏書綠',dark:'#35584a',light:'#dbe6d8'},
-  luoluo:{name:'珞珞深靛藍',dark:'#30325f',light:'#e3e3f2'},
-  noreen:{name:'諾琳酒紅',dark:'#681d35',light:'#ead3da'},
-  ocean:{name:'海洋藍',dark:'#365b77',light:'#d9e6ec'},
-  amber:{name:'琥珀金',dark:'#805e28',light:'#f2e0b7'},
-  rose:{name:'玫瑰棕',dark:'#875264',light:'#f0d9df'}
-};
+const TICKET_AVATARS=Object.fromEntries(TICKET_DOC.avatars.filter(a=>!a.hide).map(a=>[a.id,a])),TICKET_COLORS=Object.fromEntries(TICKET_DOC.colors.map(c=>[c.id,c]));
+// 頭像來源：上傳的圖、人物名冊裡的角色，或內建角色圖
+const ticketFace=id=>{const a=TICKET_AVATARS[id];return a.src||sprSrc(a.actor?ACTORS[a.actor]?.spr||a.actor:id,0)};
+const ticketArt=new Map(),ticketArtSrc=[...new Set([TICKET_DOC.bg,...TICKET_DOC.els.filter(e=>!e.hide).map(e=>e.src)].filter(Boolean))];
 const ticketAvButtons=new Map(),ticketColorButtons=new Map(),ticketImages=new Map();
 let ticketDraft=null;
 function ticketDate(){
@@ -706,16 +631,16 @@ function ticketPreferences(){
 }
 function makeTicket(freshSerial=false){
   const prev=ticketPreferences(),date=ticketDate();
-  const avatar=Object.hasOwn(TICKET_AVATARS,prev.avatar)?prev.avatar:'c_visitor';
-  const color=Object.hasOwn(TICKET_COLORS,prev.color)?prev.color:'forest';
+  const avatar=Object.hasOwn(TICKET_AVATARS,prev.avatar)?prev.avatar:Object.keys(TICKET_AVATARS)[0];
+  const color=Object.hasOwn(TICKET_COLORS,prev.color)?prev.color:Object.keys(TICKET_COLORS)[0];
   const serial=(!freshSerial&&prev.date===date&&typeof prev.serial==='string'&&new RegExp('^FW-'+date.replaceAll('-','')+'-[0-9A-F]{6}$').test(prev.serial))?prev.serial:ticketSerial(date,prev.serial);
   return {v:1,date,serial,name:ticketNick(prev.name),avatar,color};
 }
 function setupTicketChoices(){
   if(ticketAvButtons.size)return;
-  for(const [id,label] of Object.entries(TICKET_AVATARS)){
+  for(const [id,{name:label}] of Object.entries(TICKET_AVATARS)){
     const b=document.createElement('button');b.type='button';b.className='ticket-avatar';b.setAttribute('aria-label','頭像：'+label);
-    const img=document.createElement('img');img.src=sprSrc(id,0);img.alt='';
+    const img=document.createElement('img');const face=ticketFace(id);img.src=PREVIEW?.img[face]||face;img.alt='';
     const name=document.createElement('span');name.textContent=label;b.append(img,name);
     b.onclick=()=>{if(ticket.hidden)return;ticketDraft.avatar=id;renderTicket()};
     ticketAvButtons.set(id,b);$('ticket-avatars').appendChild(b);
@@ -731,79 +656,30 @@ function setupTicketChoices(){
 function ticketAvatar(id){
   if(!ticketImages.has(id)){
     ticketImages.set(id,undefined);
-    pic(sprSrc(id,0)).then(im=>{
+    pic(ticketFace(id)).then(im=>{
       ticketImages.set(id,im||null);
       if(!ticket.hidden&&ticketDraft?.avatar===id)renderTicket()
     });
   }
   return ticketImages.get(id);
 }
-// All text, the avatar, perforation and the printed stub are drawn into the
-// same native 1200×620 canvas used for both the preview and PNG download.
+// 底圖、印章與加上去的圖；全部載入好才開放下載
+function ticketArtReady(){
+  for(const src of ticketArtSrc)if(!ticketArt.has(src)){ticketArt.set(src,undefined);pic(src).then(im=>{ticketArt.set(src,im||null);if(!ticket.hidden)renderTicket()})}
+  return ticketArtSrc.every(src=>ticketArt.get(src)!==undefined);
+}
+// 預覽和下載的 PNG 用同一張 1200×620 畫布；排版在 print_core.js，編輯器也用同一份
 function drawTicket(d,im){
-  const g=ticketCanvas.getContext('2d'),c=TICKET_COLORS[d.color],paper='#f7efd9',ink='#382b22',muted='#806b55',name=d.name||'參觀者';
-  const box=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)};
-  const line=(x,y,w,h,color)=>box(x,y,w,h,color);
-  const text=(str,x,y,size,color=ink,weight=700,max)=>{g.fillStyle=color;g.font=weight+' '+size+'px "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';g.textAlign='left';g.textBaseline='alphabetic';if(max)g.fillText(str,x,y,max);else g.fillText(str,x,y)};
-  g.clearRect(0,0,1200,620);box(0,0,1200,620,'#d9c7a5');box(8,8,1184,604,paper);
-  box(8,8,16,604,c.dark);box(898,8,294,604,c.dark);
-  g.strokeStyle='#a78b62';g.lineWidth=2;g.strokeRect(37,30,837,559);
-  g.strokeStyle=c.light;g.strokeRect(917,30,253,559);
-  // Discreet printing register corners and an authentic-looking tear line.
-  line(46,39,18,3,c.dark);line(46,39,3,18,c.dark);
-  line(847,39,18,3,c.dark);line(862,39,3,18,c.dark);
-  for(let y=20;y<608;y+=20)box(886,y,4,10,'#a78b62');
-  g.fillStyle='#d9c7a5';for(const y of [8,612]){g.beginPath();g.arc(891,y,15,0,Math.PI*2);g.fill()}
-  text('FIFTH WHEEL',62,79,42,c.dark,900);
-  text('CURIOSITY MUSEUM',64,111,19,c.dark,800);
-  text('伍輪奇物博物館',62,153,34,ink,900);
-  line(62,173,787,2,'#c9b38e');
-  box(62,194,236,330,c.light);
-  g.strokeStyle=c.dark;g.lineWidth=2;g.strokeRect(62,194,236,330);
-  g.strokeStyle='#a78b62';g.lineWidth=1;g.strokeRect(69,201,222,316);
-  // Pixel avatar is the actual game sprite; its aspect ratio never changes.
-  if(im?.width&&im?.height){
-    const k=Math.min(198/im.width,262/im.height),w=im.width*k,h=im.height*k;
-    g.imageSmoothingEnabled=false;g.drawImage(im,180-w/2,209+(262-h)/2,w,h);g.imageSmoothingEnabled=true;
-  }else{
-    text('FW',127,361,46,c.dark,900);
-  }
-  box(69,478,222,39,c.dark);
-  g.fillStyle=paper;g.font='800 21px "Noto Sans TC",system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(TICKET_AVATARS[d.avatar],180,497,207);
-  text('數位紀念入場券',324,225,36,c.dark,900);
-  text('VISITOR / 訪客',325,270,20,muted,700);
-  text(name,323,322,43,ink,900,520);
-  line(325,338,524,1,'#c9b38e');
-  text('參觀日期',325,374,19,muted,700);
-  text(d.date.replaceAll('-',' / '),324,413,32,ink,800,520);
-  text('票號 TICKET NO.',325,454,18,muted,700);
-  text(d.serial,324,493,28,ink,800,520);
-  line(62,544,787,2,'#c9b38e');
-  text('願你在伍輪，找到一點屬於自己的奇物。',63,575,20,c.dark,700,785);
-  // Matching detachable stub. The small seal uses the selected theme.
-  text('紀 念 票 根',938,80,29,paper,900,222);
-  text('VISITOR STUB',938,111,18,c.light,800);
-  line(938,131,212,2,c.light);
-  text('ADMIT',937,188,42,paper,900);
-  text('ONE',937,239,52,paper,900);
-  text('免費參觀',938,270,22,c.light,700);
-  g.strokeStyle=c.light;g.lineWidth=2;g.beginPath();g.arc(1044,349,54,0,Math.PI*2);g.stroke();
-  g.setLineDash([4,5]);g.beginPath();g.arc(1044,349,46,0,Math.PI*2);g.stroke();g.setLineDash([]);
-  g.fillStyle=paper;g.font='900 36px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('FW',1044,349);
-  text(d.date,938,443,24,paper,800,212);
-  text(d.serial.slice(-6),938,481,32,paper,900,212);
-  text('遊戲紀念票券',938,535,21,c.light,800);
-  text('FIFTH WHEEL',938,561,17,c.light,800);
-  g.textAlign='left';g.textBaseline='alphabetic';
-  ticketCanvas.setAttribute('aria-label','伍輪奇物博物館紀念門票，訪客 '+name+'，日期 '+d.date+'，票號 '+d.serial);
+  MuseumPrint.draw(ticketCanvas.getContext('2d'),TICKET_DOC,d,{face:im,smooth:!!TICKET_AVATARS[d.avatar].src,im:src=>ticketArt.get(src)||null});
+  ticketCanvas.setAttribute('aria-label','伍輪奇物博物館紀念門票，訪客 '+(d.name||'參觀者')+'，日期 '+d.date+'，票號 '+d.serial);
 }
 function renderTicket(){
   const d=ticketDraft;if(!d)return;
   for(const [id,b] of ticketAvButtons)b.setAttribute('aria-pressed',String(id===d.avatar));
   for(const [id,b] of ticketColorButtons)b.setAttribute('aria-pressed',String(id===d.color));
-  const im=ticketAvatar(d.avatar);drawTicket(d,im);
-  $('ticket-download').disabled=im===undefined;
-  $('ticket-status').textContent=im===undefined?'載入遊戲頭像中…':im===null?'頭像無法載入，仍可下載文字版紀念門票。':'票號 '+d.serial+' ・PNG 可下載';
+  const im=ticketAvatar(d.avatar),wait=!ticketArtReady()||im===undefined;drawTicket(d,im);
+  $('ticket-download').disabled=wait;
+  $('ticket-status').textContent=wait?'載入遊戲頭像中…':im===null?'頭像無法載入，仍可下載文字版紀念門票。':'票號 '+d.serial+' ・PNG 可下載';
 }
 function openTicket(){
   if(RID!=='lobby'||fading||TR||!guide.hidden||!ticket.hidden)return;
