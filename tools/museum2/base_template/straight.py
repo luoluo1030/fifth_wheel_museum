@@ -6,10 +6,9 @@ from pathlib import Path
 from walls import line
 M=.47;STEP=698                     # 斜度；隔壁房間的水平距離（和 layout_core.js 的 EX／SX 一致）
 TOP,FOOT,FRONT=-2.,267.,957.      # 牆角的橫梁、牆角的牆腳、最下面的地板角（x=750）
-OLD_FRONT={'W':(985.,.5555),'E':(980.,.52)}
 def anchors(x):
-    side='N' if x>=750 else 'W';T,B,_=line('atrium',side);u=abs(x-750);f0,k=OLD_FRONT['E' if x>=750 else 'W']
-    return (float(T(u)),float(B(u)),f0-k*u),(TOP+M*u,FOOT+M*u,FRONT+15-M*u)
+    side='N' if x>=750 else 'W';T,B,_=line('atrium',side);u=abs(x-750);front=min(569.997+.5548*x,1369.137-.5199*x)      # 舊的地板外緣，兩邊取低的，最下面的角才不會斷開
+    return (float(T(u)),float(B(u)),front),(TOP+M*u,FOOT+M*u,FRONT+15-M*u)
 def fy(x,y,inv=False):
     a,b=anchors(x)
     if inv:a,b=b,a
