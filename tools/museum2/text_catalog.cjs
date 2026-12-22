@@ -7,7 +7,7 @@ const SOURCES=['museum2.html','doodle.js'];
 const base=JSON.parse(fs.readFileSync(path.join(HERE,'rooms_base.json'),'utf8'));
 const ROOM_ORDER=['lobby','atrium','game','music','curio','pets','cinema','life','travel','hall2','studio','lab','library','arcade','e1','e2','e3'];
 // ACT 裡直接指到函式的展品
-const FN_HOT={elevator:'elev',chest:'chest',secret:'secret',bookWall:'books',readingChair:'armchair',filmTV:'projector',closetDaily:'closet',openGuide:'maptable',bench_lab:'bench_lab'};
+const FN_HOT={elevator:'elev',chest:'chest',secret:'secret',bookWall:'books',readingChair:'armchair',filmTV:'projector',cardCase:'cards',closetDaily:'closet',openGuide:'maptable',bench_lab:'bench_lab'};
 const GROUP_OF={GL:['角色台詞','珞珞'],talkLuoluo:['角色台詞','珞珞'],NL:['角色台詞','諾琳'],GLINES:['角色台詞','CC／大梅'],PL:['角色台詞','參觀者'],talkNpc:['角色台詞','直播中'],
   PETLINE:['角色台詞','寵物'],petPet:['角色台詞','寵物'],NAME:['角色台詞','名字'],ACH:['成就與護照','成就'],ach:['成就與護照','成就'],showPassport:['成就與護照','護照'],passport:['成就與護照','護照'],
   openTicket:['數位門票',''],GUIDE_INTRO:['樓層導覽','']};
