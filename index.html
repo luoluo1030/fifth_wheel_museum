@@ -103,7 +103,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .note a{color:inherit}
 kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
 @media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}.dice.roll span{animation:none}}
-body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1100px;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
+body.emb{background:transparent}body.emb .wrap{padding:0 6px 8px 0;max-width:none;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
 
 /* 館內導覽台 */
 .guide[hidden],.guide-route[hidden]{display:none}
@@ -163,7 +163,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 
 /* 大廳數位入場券 */
 /* 🎨 像素塗鴉板（doodle.js） */
-.dd{position:fixed;z-index:60}.dd .dd-sheet{width:min(900px,100%)}
+.ticket.dd{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.dd{position:absolute;z-index:20}}.dd .dd-sheet{width:min(900px,100%)}
 .dd-tabs{display:flex;gap:6px;padding:10px 16px 0}
 .dd-tabs button,.dd-row button,.dd-wall button{min-height:34px;padding:4px 10px;border:2px solid #b69a70;border-radius:6px;background:#fff8e9;color:#513c2c;font:800 13px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
 .dd-tabs button[aria-pressed=true],.dd-row button[aria-pressed=true]{background:#dce8d8;border-color:#3c594e;outline:2px solid #3c594e;outline-offset:1px}
@@ -1537,7 +1537,7 @@ const DD=(()=>{
       </div>
       <div class="dd-wall" hidden><p class="ticket-note" id="dd-wst">讀取中…</p><div class="dd-grid" id="dd-grid"></div></div>
     </section>`;
-    document.body.appendChild(root);
+    (document.getElementById('stage')||document.body).appendChild(root);
     cvs=q('#dd-cv');g=cvs.getContext('2d');
     const d=load();W=d?d.w:16;px=d?d.px:blank(W);q('#dd-nick').value=d?.nick||'';q('#dd-t').value=d?.t||'';
     root.addEventListener('click',onClick);
@@ -1619,7 +1619,7 @@ const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],
 // 站長在場景編輯器「🕹 街機」換過的圖（img/arcade/u_*.webp）與顏色
 const ARCADE=PREVIEW?.arcade||{"art":{},"tint":{}};
 const AG=(()=>{let G=null,loading=null;const scores=()=>SV.ag&&typeof SV.ag==='object'?SV.ag:(SV.ag={});
-  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=e6f3e02b02';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({scores,pic,art:ARCADE,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
+  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=dee5e7e7cf';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({host:stage,scores,pic,art:ARCADE,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
       names:()=>GAMES.filter(g=>!g.h).map(g=>g.n),roomName:r=>ROOMS[r]?.name||r,
       record(id,n){scores()[id]=n;save();if(AG_LIST.every(([k,,goal])=>(+scores()[k]||0)>=goal))ach('街機廳霸主')},
       music(on){if(on)MuseumAudio.room(RID,PERIOD);else MuseumAudio.stop()},
