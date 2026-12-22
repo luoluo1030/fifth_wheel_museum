@@ -92,8 +92,9 @@ if __name__=='__main__':
     import sys
     from pathlib import Path
     from PIL import Image
+    from straight import warp
     out=Path(__file__).resolve().parents[3]/'editor/assets/bases'
     for r in sys.argv[1:] or ROOMS:
         for p in range(4):
-            a=build(ROOMS[r],p);Image.fromarray(cv2.cvtColor(a,cv2.COLOR_BGRA2RGBA)).save(out/f'{r}_{p}.webp',quality=88,method=6)
+            a=warp(build(ROOMS[r],p));Image.fromarray(cv2.cvtColor(a,cv2.COLOR_BGRA2RGBA)).save(out/f'{r}_{p}.webp',quality=88,method=6)
         print(r,'ok')

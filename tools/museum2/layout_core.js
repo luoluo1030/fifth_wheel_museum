@@ -5,8 +5,8 @@
    所以相鄰兩間能不能走，看比較靠南或靠東的那間有沒有北門／西門；對面的南／東出入口沒有就自動補。
    牆上沒畫門的，可以用 points.doors.N = {add:1} 加一個沒有門圖的出入口。 */
 const MuseumLayout=(()=>{
-  const EX=[698,318],SX=[-693,318],SLOPE=318/696,LIMIT=150,OPP={N:'S',S:'N',W:'E',E:'W'},STEP={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]};
-  const ADD={N:[1058,460,963,525],W:[410,455,505,510]},LAND={S:[100,-20],E:[-100,-25]},DOOR_KEYS=['x','y','sx','sy'];
+  const EX=[698,328],SX=[-698,328],SLOPE=328/698,LIMIT=150,OPP={N:'S',S:'N',W:'E',E:'W'},STEP={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]};
+  const ADD={N:[1058,469,963,530],W:[410,477,505,524]},LAND={S:[100,-20],E:[-100,-25]},DOOR_KEYS=['x','y','sx','sy'];
   const ELEVATOR=['lobby','hall2'],clone=o=>JSON.parse(JSON.stringify(o)),lim=v=>Math.max(-LIMIT,Math.min(LIMIT,Math.round(+v||0)));
   const origin=c=>[c.col*EX[0]+c.row*SX[0]+(c.dx||0),c.col*EX[1]+c.row*SX[1]+(c.dy||0)];
   // 整理成合法的配置：同一層的格子只能互換，不合法的整層回到預設

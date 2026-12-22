@@ -970,7 +970,7 @@ function interact(){if(!guide.hidden||!ticket.hidden)return;if(busy()){advance()
 /* ---------- 換房間（同一層的房間接在一起，穿過門鏡頭直接滑過去） ---------- */
 let fading=false,entryDoor=null,TR=null;
 const OPP={N:'S',S:'N',W:'E',E:'W'};
-const EX=[698,318],SX=[-693,318];
+const EX=[698,328],SX=[-698,328];
 for(const r of Object.values(ROOMS)){r.ox=r.col*EX[0]+r.row*SX[0];r.oy=r.col*EX[1]+r.row*SX[1];r.ox+=r.dx||0;r.oy+=r.dy||0}
 const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
 const VOID_ROOM=Object.values(ROOMS).find(r=>r.floor===1&&r.col===1&&r.row===1);// 從 2F 往下看到的那間
