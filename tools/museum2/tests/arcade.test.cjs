@@ -42,4 +42,7 @@ assert.ok(fs.readFileSync(path.join(dir,'../../index.html'),'utf8').includes('im
 // scene.json 的換圖設定要和重建結果一致
 {const sc=JSON.parse(fs.readFileSync(path.join(dir,'scene.json'),'utf8')),out=JSON.parse(fs.readFileSync(path.join(dir,'arcade.json'),'utf8')),want=A.normArt(sc.arcade);assert.deepEqual(Object.keys(out.art),Object.keys(want.art));assert.deepEqual(out.tint,want.tint);
   for(const a of Object.values(out.art))for(const p of a.f)assert.ok(fs.existsSync(path.join(dir,'../..',p)),p)}
+// 編輯器引用的每個程式都要帶最新的版本碼
+{const ed=path.join(dir,'../../editor'),refs=[...fs.readFileSync(path.join(ed,'index.html'),'utf8').matchAll(/<(?:script src|link rel="stylesheet" href)="([^"?]+)(?:\?v=([0-9a-f]+))?"/g)];assert.ok(refs.length>=10);
+  for(const [,f,h] of refs)assert.equal(h,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(ed,f))).digest('hex').slice(0,10),'改了 '+f+' 要重跑 build.py')}
 console.log('PASS: 六款小遊戲的規則、難度、結束條件與機台對應');
