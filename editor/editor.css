@@ -80,3 +80,7 @@ button.tiny{font-size:11px;padding:2px 6px;min-height:22px}
 .spr-slot button.tiny{writing-mode:horizontal-tb;white-space:nowrap;width:100%}.spr-slot small{white-space:nowrap}
 .field>textarea{display:block;width:100%;margin-top:3px;box-sizing:border-box}
 .list .item>span{flex-shrink:0}.list .item>small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto}
+/* 存到網站 */
+.build-state{margin:8px 12px 0;padding:8px 12px;border-radius:9px;font-size:12px;border:1px solid #4b5148;background:#2a2f2a}.build-state.busy{border-color:#6d5f3f;background:#3b3526;color:#f6e2b9}.build-state.ok{border-color:#3f6d4f;background:#243b2c;color:#c9f2d5}.build-state.fail{border-color:#7a3b3b;background:#3b2626;color:#ffd0d0}
+.pub-text{white-space:pre-wrap;line-height:1.6;margin:6px 0 10px;font-size:13px}
+body.embed .brand{display:none}
