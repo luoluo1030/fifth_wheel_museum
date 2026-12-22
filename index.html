@@ -1988,13 +1988,14 @@ function wander(a,t){if(a.fixed||a.leaving||busy()||(a.react&&t<a.react))return;
   const A=a.area,bx=A?[Math.min(...A.map(p=>p[0])),Math.max(...A.map(p=>p[0])),Math.min(...A.map(p=>p[1])),Math.max(...A.map(p=>p[1]))]:null;
   for(let k=0;k<12;k++){const x=A?bx[0]+Math.random()*(bx[1]-bx[0]):a.home[0]+(Math.random()-.5)*260,y=A?bx[2]+Math.random()*(bx[3]-bx[2]):a.home[1]+(Math.random()-.5)*160;if(A&&!inPoly(A,x,y))continue;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
 /* ---------- 鏡頭 ---------- */
+const FIT={w:1484,h:1022,y:465};// 電腦版：整間房（含屋頂尖角）剛好填滿畫面，y 是房間的上下中心
 let VW=W,VH=H,camX=0,camY=0,scale=1,dpr=1,camSnap=true,narrow=false;
 function resize(){dpr=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
-  narrow=r.width<760;VW=narrow?940:1720;scale=cv.width/VW;VH=cv.height/scale;camSnap=true}
+  narrow=r.width<760;VW=narrow?940:Math.max(FIT.w,FIT.h*cv.width/cv.height);scale=cv.width/VW;VH=cv.height/scale;camSnap=true}
 new ResizeObserver(resize).observe(stage);resize();
 function updCam(dt){let tx,ty;
   if(narrow){tx=R.ox+Math.max(140,Math.min(W-140,P.x))-VW/2;ty=R.oy+Math.max(200,Math.min(H-120,P.y-70))-VH/2}
-  else{tx=R.ox+W/2-VW/2;ty=R.oy+H*.54-VH/2}
+  else{tx=R.ox+W/2-VW/2;ty=R.oy+FIT.y-VH/2}
   const k=camSnap?1:1-Math.exp(-dt*(TR?5.5:7));camSnap=false;camX+=(tx-camX)*k;camY+=(ty-camY)*k}
 /* ---------- 場景動態 ---------- */
 const FXS={};const rnd=s=>{let h=s*9301+49297;return()=>(h=(h*9301+49297)%233280)/233280};
