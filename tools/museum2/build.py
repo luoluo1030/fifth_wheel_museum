@@ -4,7 +4,7 @@
 房間圖與角色圖在 img/rooms、img/spr（由 prep.py 從 Canva 原圖產生），
 房間資料在 tools/museum2/rooms.json、sprites.json。
 用法：python3 tools/museum2/build.py"""
-import json, os, re, subprocess
+import hashlib, json, os, re, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..')
 cls = open(os.path.join(ROOT, 'classic/index.html'), encoding='utf-8').read()
 def const(name):
@@ -40,7 +40,9 @@ audio = open(os.path.join(HERE, 'audio.js'), encoding='utf-8').read()
 actors_js = open(os.path.join(HERE, 'actor_anim.js'), encoding='utf-8').read()
 scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
 doodle = source('doodle.js')
-values={'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
+# 街機廳小遊戲另外下載；檔案內容變了，網址的版本碼就跟著變，瀏覽器才不會用到舊檔
+arcade_v = hashlib.sha256(open(os.path.join(ROOT, 'img/arcade/games.js'), 'rb').read()).hexdigest()[:10]
+values={'ARCADEV':arcade_v,'SCENE':scene,'DOODLE':doodle,'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))

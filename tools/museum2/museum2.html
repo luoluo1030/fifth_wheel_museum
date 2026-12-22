@@ -79,6 +79,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 @keyframes nx{to{background-position:-48px 0}}
 .pp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:520px;margin:6px 0 2px}
 .pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
+.agsc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 18px;margin-top:6px;max-width:560px}.agsc p{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:15px;line-height:1.5}.agsc b{font-variant-numeric:tabular-nums}
 .pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
 .it{display:block;height:72px;margin:4px 0}
 .ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
@@ -377,7 +378,7 @@ const NEED=10;
 // 頁尾的房間數照房間設定算（可蓋章的間數、預留空房、開寶箱要幾章）
 {const by=f=>ST_ROOMS.filter(k=>ROOMS[k].floor===f).length,rs=Object.keys(ROOMS).filter(k=>ROOMS[k].reserved).length,el=document.getElementById('roomcount');
   if(el)el.textContent=`1F ${by(1)} 間、2F ${by(2)} 間可以蓋章${rs?`，另有 ${rs} 間預留空房`:''}。蓋滿 ${NEED} 章開大廳寶箱，${ST_ROOMS.length} 章全收集。`}
-const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[]});
+const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[],ag:{}});// ag：街機廳六款小遊戲的本機最高分
 let SV=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===2)SV={...SV,...o}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
@@ -495,12 +496,12 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen();
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
-const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper'};
+const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper','街機廳霸主':'ui_achv_all_rooms'};
 function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>MuseumAudio.sfx('ach'),300);setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
   if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
 const stampImg=()=>SP.i_items&&SP.i_items[3]?{src:sprSrc('i_items',3)}:null;
@@ -837,6 +838,18 @@ $('ticket-new').onclick=()=>{if(!ticket.hidden){ticketDraft=makeTicket(true);ren
 $('ticket-download').onclick=downloadTicket;
 
 %%DOODLE%%
+/* ---------- 🕹 街機廳小遊戲 ---------- */
+// 六款遊戲在 img/arcade/games.js，走到機台按下去才下載；最高分存在 SV.ag（只在這台瀏覽器）
+const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['pin','扭蛋彈珠台',500]];
+const AG=(()=>{let G=null,loading=null;const scores=()=>SV.ag&&typeof SV.ag==='object'?SV.ag:(SV.ag={});
+  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=%%ARCADEV%%';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({scores,pic,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
+      names:()=>GAMES.filter(g=>!g.h).map(g=>g.n),roomName:r=>ROOMS[r]?.name||r,
+      record(id,n){scores()[id]=n;save();if(AG_LIST.every(([k,,goal])=>(+scores()[k]||0)>=goal))ach('街機廳霸主')},
+      music(on){if(on)MuseumAudio.room(RID,PERIOD);else MuseumAudio.stop()},
+      visit(r){const x=ROOMS[r];if(x)travel(r,()=>enter(r,x.center[0],x.center[1],'down'))},closed(){cv.focus()}});return G}).catch(e=>{loading=null;throw e}));
+  async function open(id){closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);const rid=RID;
+    try{const g=await load();if(RID!==rid||fading||TR||busy())return;ach('精神抗性');await g.open(id)}catch(e){say('sys',['機台的燈閃了兩下又暗掉了……','遊戲沒有下載成功，等一下再試一次。'])}}
+  return {open,scores,key:e=>G&&G.key(e),isOpen:()=>!!G&&G.isOpen(),get game(){return G}}})();
 /* ---------- 展品 ---------- */
 /* 生活館衣櫃＝網站「👗 穿搭大衣櫃」的每日穿搭（ChatGPT 每天搭一套）。
    資料由 fifth_wheel_data 匯出到網站的 outfits/of.json：[{id,d,no,img,t,sub,occ,note,colors:[{n,h,x}],items:[{c,cl,b,n,v,u}],...}]，新的在前 */
@@ -1008,12 +1021,18 @@ const ACT={
   nook(){say('sys',['地墊閱讀角堆著大抱枕和一疊漫畫。','最上面那本的書籤，夾在最後一頁的前一頁。'])},
   scrolls(){link(['年鑑書架上收著每一年的紀錄。'],'看年度回顧','#wrapped')},
   /* 街機廳 */
-  arcade(){ach('精神抗性');const g=pickRnd(GAMES);link(['街機螢幕閃著「INSERT COIN」。','今天的機台是：'+gameLine(g)],'去糞作研究所','#kuso')},
+  g_dust(){AG.open('dust')},
+  g_rush(){AG.open('rush')},
+  g_duel(){AG.open('duel')},
+  g_cat(){AG.open('cat')},
+  g_stars(){AG.open('stars')},
+  g_pin(){AG.open('pin')},
   claw(){const g=pickRnd(GAMES);say('sys',['你投了一枚代幣，占卜機的燈閃了閃……',Math.random()<.35&&g?`吐出一張籤：「今日宜玩《${g.n}》」。`:'吐出一張籤：「今日宜早睡」。'])},
   booth(){say('sys',['大頭貼機的簾子半開著。','牆上貼滿了照片，有好幾張是珞珞和諾琳在做鬼臉。'])},
   gumball(){const g=pickRnd(GAMES);link(['你轉了一下扭蛋糖果機，滾出一顆糖。','糖紙上印著：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
   prize(){say('staff',['這裡可以用印章換獎品喔。',`你有 ${SV.st.length} 個章、${SV.ach.length} 個成就。`],{extra:passport()})},
-  score(){link(['排行榜第一名的名字是「珞珞」，第二名是「諾琳」。','第三名被貼紙擋住了。'],'去每月投票','#vote')},
+  score(){const s=AG.scores(),d=document.createElement('div');d.className='agsc';let ok=0;for(const [k,n,goal] of AG_LIST){const v=Math.max(0,Math.floor(+s[k]||0)),r=document.createElement('p'),a=document.createElement('span'),b=document.createElement('b');if(v>=goal)ok++;a.textContent=(v>=goal?'⭐ ':'・ ')+n;b.textContent=v?`${v}／${goal}`:`還沒玩／${goal}`;r.append(a,b);d.appendChild(r)}
+    say('sys',[ok===AG_LIST.length?'列印機吐出一張成績單，六台全部達標！':`列印機吐出一張成績單，六台裡有 ${ok} 台達標。`],{extra:d})},
   /* 空房 */
   empty(){say('sys',['這間還在施工中。','地上貼著膠帶，寫著「未來的展間」。'])},
 };
@@ -1354,7 +1373,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(DD.isOpen()){DD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){emoMenu(false);closeDlg()}
@@ -1417,7 +1436,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,AG
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);

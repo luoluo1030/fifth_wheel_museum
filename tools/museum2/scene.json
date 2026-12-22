@@ -63738,18 +63738,6 @@
    ],
    "binds": {
     "hot": {
-     "arcade": {
-      "obj": "arcade-008",
-      "ref": {
-       "x": 660,
-       "y": 263,
-       "w": 290,
-       "h": 254,
-       "rotation": 0,
-       "flipX": false,
-       "flipY": false
-      }
-     },
      "claw": {
       "obj": "arcade-008",
       "ref": {
@@ -63775,12 +63763,12 @@
       }
      },
      "score": {
-      "obj": "arcade-010",
+      "obj": "arcade-011",
       "ref": {
-       "x": 202,
-       "y": 481.1,
-       "w": 243,
-       "h": 257,
+       "x": 1267.5,
+       "y": 503,
+       "w": 341,
+       "h": 288,
        "rotation": 0,
        "flipX": false,
        "flipY": false
@@ -63805,6 +63793,78 @@
        "y": 542,
        "w": 357,
        "h": 308,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_dust": {
+      "obj": "arcade-010",
+      "ref": {
+       "x": 202,
+       "y": 481.1,
+       "w": 243,
+       "h": 257,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_rush": {
+      "obj": "arcade-010",
+      "ref": {
+       "x": 202,
+       "y": 481.1,
+       "w": 243,
+       "h": 257,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_duel": {
+      "obj": "arcade-008",
+      "ref": {
+       "x": 660,
+       "y": 263,
+       "w": 290,
+       "h": 254,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_cat": {
+      "obj": "arcade-008",
+      "ref": {
+       "x": 660,
+       "y": 263,
+       "w": 290,
+       "h": 254,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_stars": {
+      "obj": "arcade-009",
+      "ref": {
+       "x": 894.3,
+       "y": 309.8,
+       "w": 174,
+       "h": 205,
+       "rotation": 0,
+       "flipX": false,
+       "flipY": false
+      }
+     },
+     "g_pin": {
+      "obj": "arcade-009",
+      "ref": {
+       "x": 894.3,
+       "y": 309.8,
+       "w": 174,
+       "h": 205,
        "rotation": 0,
        "flipX": false,
        "flipY": false

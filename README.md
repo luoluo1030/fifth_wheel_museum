@@ -86,6 +86,7 @@ npm test
 ```
 
 - `scene_core.js`：編輯器和重建共用的核心（家具座標轉換、碰撞底座、遮擋、綁定、打光、去背）。
+- `img/arcade/games.js`：2F 街機廳六台機台的小遊戲（積灰侵略者、行李箱大暴走、歌回對決、小橘夜巡、星空藏書閣、扭蛋彈珠台）。手寫的原始碼，走到機台才下載；放在 `img/` 是因為主網站的 sync-museum 只複製 `index.html`、`img/`、`classic/`。改完要跑 `build.py`（更新網址的版本碼）和 `npm test`。達標分數同時寫在 `museum2.html` 的 `AG_LIST`，測試會檢查兩邊一致。最高分存在玩家瀏覽器存檔的 `ag` 欄位。遊戲裡的文字不在編輯器的文字分頁。
 - `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
 - `rooms_base.json`：房間原本的門、展品、NPC、特效與地板範圍；`scene.json` 只記錄改動。
 - `editor/assets/packs/*.js`：每間房的家具圖集；`editor/assets/bases/`：四個時段的空房底圖。重建圖集：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。
