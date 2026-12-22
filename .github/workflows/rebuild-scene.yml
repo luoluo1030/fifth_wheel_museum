@@ -33,7 +33,7 @@ jobs:
         run: npm test
       - name: 提交結果
         run: |
-          mkdir -p audio && git add -A img/rooms img/spr audio tools/museum2/actors.json tools/museum2/music.json tools/museum2/rooms.json tools/museum2/scene.json tools/museum2/scene_overrides.json editor/assets/uploads index.html
+          mkdir -p audio && git add -A img/rooms img/spr audio tools/museum2/actors.json tools/museum2/music.json tools/museum2/festivals.json tools/museum2/rooms.json tools/museum2/scene.json tools/museum2/scene_overrides.json editor/assets/uploads index.html
           if git diff --cached --quiet; then echo "沒有變更"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

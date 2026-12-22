@@ -7,12 +7,14 @@
   <div class="brand"><span class="brand-mark">✦</span><div><h1>場景編輯器</h1><small>伍輪奇物博物館</small></div></div>
   <div class="room-control"><button id="prevRoom" class="icon" aria-label="上一間房" title="上一間房">‹</button><select id="room" aria-label="選擇房間"></select><button id="nextRoom" class="icon" aria-label="下一間房" title="下一間房">›</button></div>
   <div class="periods" role="group" aria-label="時段"><button data-period="0" class="active">白天</button><button data-period="1">傍晚</button><button data-period="2">晚上</button><button data-period="3">凌晨</button></div>
+  <div class="fest-control"><select id="fest" aria-label="節慶佈置" title="切換要編輯的佈置：平常或某個節慶"></select><button id="festBtn" title="新增、設定節慶">🎉 節慶</button></div>
   <div class="actions">
     <span id="saveState" class="save-state">載入中</span>
     <button id="undo" class="icon" title="復原 Ctrl+Z" aria-label="復原">↶</button><button id="redo" class="icon" title="重做 Ctrl+Shift+Z" aria-label="重做">↷</button>
     <button id="versionsBtn" title="版本紀錄">🕘 版本</button>
     <button id="phoneBtn" title="用手機畫面試玩這個房間">📱 手機預覽</button>
     <details class="menu"><summary>更多 ▾</summary><div class="menu-panel">
+      <button id="checkBtn">🔍 全館檢查</button>
       <button id="importBtn">匯入場景檔…</button>
       <button id="playBtn">用遊戲試玩（電腦大小）</button>
       <button id="reloadRepo">重新載入網站上的正式版</button>
@@ -55,6 +57,11 @@
 <input id="fileBase" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="fileScene" type="file" accept=".json,application/json" hidden>
 <dialog id="pubDialog"><div class="dlg-head"><h2 id="pubTitle"></h2><button class="icon close" data-close>×</button></div><div id="pubBody"></div><div class="dlg-actions" id="pubActions"></div></dialog>
+<dialog id="festDialog" class="wide"><div class="dlg-head"><h2>🎉 節慶佈置</h2><button class="icon close" data-close>×</button></div>
+  <p class="sub">每個節慶有自己的日期（台北時間，每年重複）。日期內遊戲會自動換成節慶的家具和音樂，過了就恢復平常。按「佈置這個節慶」後，在擺物件分頁加家具、把平常的家具隱藏或移走；只會記下和平常不一樣的地方。</p>
+  <div id="festList" class="fest-list"></div>
+  <div class="dlg-actions"><select id="festPreset" aria-label="節慶範本"></select><button id="festAdd" class="primary">＋ 新增節慶</button><span class="grow"></span><button data-close>關閉</button></div></dialog>
+<dialog id="tlDialog" class="wide"><div class="dlg-head"><h2 id="tlTitle">全館人物時間軸</h2><button class="icon close" data-close>×</button></div><div id="tlBody"></div></dialog>
 <dialog id="cropDialog"><div class="dlg-head"><h2>裁切物件</h2><button class="icon close" data-close>×</button></div><p class="sub">拖曳邊角調整保留範圍，拖曳框內移動。</p><canvas id="cropCanvas"></canvas><div class="dlg-actions"><button id="cropReset">還原全部</button><span class="grow"></span><button data-close>取消</button><button id="cropApply" class="primary">套用</button></div></dialog>
 <dialog id="roomDialog"><div class="dlg-head"><h2 id="roomDlgTitle"></h2><button class="icon close" data-close>×</button></div><div id="roomDlgBody"></div><div class="dlg-actions"><span class="grow"></span><button data-close>取消</button><button id="roomDlgOk" class="primary">確定</button></div></dialog>
 <dialog id="versionsDialog" class="wide"><div class="dlg-head"><h2>版本紀錄</h2><button class="icon close" data-close>×</button></div>

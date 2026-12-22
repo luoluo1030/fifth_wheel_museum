@@ -278,6 +278,26 @@ const MuseumSceneCore=(()=>{
   // 同一種日子裡時段重疊（以半小時檢查）
   function slotOverlaps(actor){const out=[];for(const wk of [false,true])for(let h=0;h<24;h+=.5){const ss=(actor.slots||[]).filter(s=>slotDay(s,wk)&&inHours(s,h));if(ss.length>1)out.push([wk,h,ss])}return out}
 
+  /* ---------- 節慶佈置：平常的房間＋差異 ----------
+     diff.layers：平常的家具寫成 {ref:id,...改過的欄位}（del:1 表示節慶期間拿掉），新家具是完整物件。
+     diff 沒提到的平常家具（節慶做好之後才加的）照樣出現，插在原本的前後位置。 */
+  function festRoom(room,diff){const r=clone(room||{layers:[]});if(!diff)return r;
+    const base=room?.layers||[],by=new Map(base.map(o=>[o.id,o])),seen=new Set(),out=[];
+    for(const e of diff.layers||[]){if(e.ref){const o=by.get(e.ref);if(!o)continue;seen.add(e.ref);if(e.del)continue;const {ref,...p}=e;const x={...clone(o)};for(const [k,v] of Object.entries(clone(p)))if(v===null)delete x[k];else x[k]=v;out.push(x)}else out.push(clone(e))}
+    base.forEach((o,i)=>{if(seen.has(o.id))return;let at=0;for(let j=i-1;j>=0;j--){const k=out.findIndex(x=>x.id===base[j].id);if(k>=0){at=k+1;break}}out.splice(at,0,clone(o))});
+    r.layers=out;if(diff.lights)r.lights=clone(diff.lights);return r}
+  function festDiff(room,work){const base=room?.layers||[],by=new Map(base.map(o=>[o.id,o])),ids=new Set((work.layers||[]).map(o=>o.id));let same=true;
+    const layers=(work.layers||[]).map(o=>{const b=by.get(o.id);if(!b){same=false;return clone(o)}const e={ref:o.id};for(const k of new Set([...Object.keys(o),...Object.keys(b)]))if(k!=='id'&&JSON.stringify(o[k])!==JSON.stringify(b[k])){e[k]=o[k]===undefined?null:clone(o[k]);same=false}return e});
+    for(const b of base)if(!ids.has(b.id)){layers.push({ref:b.id,del:1});same=false}
+    if(same&&layers.map(e=>e.ref).join()!==base.map(o=>o.id).join())same=false;
+    const d={};if(!same)d.layers=layers;if(JSON.stringify(work.lights||[])!==JSON.stringify(room?.lights||[]))d.lights=clone(work.lights||[]);return Object.keys(d).length?d:null}
+  const MMDD=/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  const inDates=(ev,md)=>MMDD.test(ev.from||'')&&MMDD.test(ev.to||'')&&(ev.from<=ev.to?md>=ev.from&&md<=ev.to:md>=ev.from||md<=ev.to);
+  // 今天（MM-DD，台北時間）要套用的節慶：日期內、開始日最早的那個
+  function activeEvent(events,md){return Object.entries(events||{}).filter(([,e])=>!e.off&&inDates(e,md)).sort((a,b)=>a[1].from<b[1].from?-1:1)[0]?.[0]||null}
+  // 節慶音樂：music['*'] 全館、music[房] 單間，節慶期間取代原本的曲子（含各時段）
+  function festMusic(music,ev,rooms){const m=clone(music||{});if(!ev?.music)return m;m.rooms??={};for(const id of rooms){const s=ev.music[id]||ev.music['*'];if(s)m.rooms[id]={...(m.rooms[id]||{}),song:s,periods:[]}}return m}
+
   /* ---------- 圖片：底圖、家具、時段打光、局部光源 ---------- */
   function drawObject(g,o,a,img){if(o.hidden||(o.opacity??1)<=0||!a)return;const [sx,sy,sw,sh]=a.rect,[l,t,r,b]=o.crop||[0,0,1,1];
     g.save();g.globalAlpha=o.opacity??1;g.translate(o.x,o.y);g.rotate(o.rotation*Math.PI/180);g.scale(o.flipX?-1:1,o.flipY?-1:1);
@@ -336,7 +356,7 @@ const MuseumSceneCore=(()=>{
   }
 
   return {W,H,MK,MW,MH,S,PERIODS,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,
-    defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,
+    defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
 })();
