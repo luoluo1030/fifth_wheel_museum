@@ -7,6 +7,7 @@ on:
       - tools/museum2/scene.json
       - tools/museum2/rooms_base.json
       - tools/museum2/scene_core.js
+      - tools/museum2/layout_core.js
       - tools/museum2/build_scene.cjs
       - img/arcade/games.js
       - editor/assets/**

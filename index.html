@@ -302,6 +302,7 @@ const FEST_ID=(()=>{const q=new URLSearchParams(location.search).get('fest');if(
   const md=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(5),ok=/^\d\d-\d\d$/;
   return Object.entries(FESTIVALS).filter(([,e])=>!e.off&&ok.test(e.from||'')&&ok.test(e.to||'')&&(e.from<=e.to?md>=e.from&&md<=e.to:md>=e.from||md<=e.to)).sort((a,b)=>a[1].from<b[1].from?-1:1)[0]?.[0]||null})();
 const FEST=FEST_ID?FESTIVALS[FEST_ID]:null;
+if(PREVIEW&&PREVIEW.layout)for(const [id,v] of Object.entries(PREVIEW.layout))if(ROOMS[id]&&!PREVIEW.rooms[id]){delete ROOMS[id].dx;delete ROOMS[id].dy;Object.assign(ROOMS[id],v)}
 if(FEST)for(const [id,r] of Object.entries(FEST.rooms||{}))if(ROOMS[id]&&!(PREVIEW&&PREVIEW.rooms[id]))ROOMS[id]=r;
 const festMusic=m=>{if(!FEST||!FEST.music)return m;m=JSON.parse(JSON.stringify(m||{}));m.rooms=m.rooms||{};for(const id of Object.keys(ROOMS)){const s=FEST.music[id]||FEST.music['*'];if(s)m.rooms[id]={...(m.rooms[id]||{}),song:s,periods:[]}}return m};
 /* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
@@ -1852,8 +1853,9 @@ function interact(){if(!guide.hidden||!ticket.hidden)return;if(busy()){advance()
 let fading=false,entryDoor=null,TR=null;
 const OPP={N:'S',S:'N',W:'E',E:'W'};
 const EX=[698,318],SX=[-693,318];
-for(const r of Object.values(ROOMS)){r.ox=r.col*EX[0]+r.row*SX[0];r.oy=r.col*EX[1]+r.row*SX[1]}
+for(const r of Object.values(ROOMS)){r.ox=r.col*EX[0]+r.row*SX[0];r.oy=r.col*EX[1]+r.row*SX[1];r.ox+=r.dx||0;r.oy+=r.dy||0}
 const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
+const VOID_ROOM=Object.values(ROOMS).find(r=>r.floor===1&&r.col===1&&r.row===1);// 從 2F 往下看到的那間
 const IM={};const getIm=r=>IM[r.img]||(pic(r.img).then(i=>IM[r.img]=i),null);
 // 四周房間：縮小再放大＝模糊
 const BLUR=new Map();function blurOf(im){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=100;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,150,100);BLUR.set(im,c)}return c}
@@ -1863,7 +1865,7 @@ async function preload(rid){
   const get=id=>IM[ROOMS[id].img]||pic(ROOMS[id].img).then(i=>{IM[ROOMS[id].img]=i});
   await Promise.all(near.filter(id=>ROOMS[id]).map(get));
   if(navigator.connection?.saveData)return;
-  for(const [id,r] of Object.entries(ROOMS)){if(RID!==rid)return;if(r.floor===ROOMS[rid].floor||id==='atrium')await get(id)}}
+  for(const [id,r] of Object.entries(ROOMS)){if(RID!==rid)return;if(r.floor===ROOMS[rid].floor||ROOMS[id]===VOID_ROOM)await get(id)}}
 async function enter(rid,x,y,dir){
   const im=await pic(ROOMS[rid].img);RID=rid;R=ROOMS[rid];buildGrid();BG=im;IM[R.img]=im;
   const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.retry=0;P.dir=dir||'up';pendingAct=null;TR=null;entryDoor=null;
@@ -2085,7 +2087,7 @@ function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n
   for(const k of [0,14]){const bx=vx*(off+k),by=vy*(off+k);cx.beginPath();cx.moveTo(bx-vx*10-vy*12,by-vy*10+vx*12);cx.lineTo(bx,by);cx.lineTo(bx-vx*10+vy*12,by-vy*10-vx*12);cx.stroke()}
   cx.restore()}
 function drawNeighbors(){const fl=R.floor;const list=Object.values(ROOMS).filter(r=>r.floor===fl&&r!==R&&!(TR&&r===TR.A)).sort((a,b)=>(a.row+a.col)-(b.row+b.col));
-  const vd=fl===2&&ROOMS.atrium?{...ROOMS.atrium,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
+  const vd=fl===2&&VOID_ROOM?{...VOID_ROOM,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
   for(const r of list){const im=IM[r.img];if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im),r.ox,r.oy,W,H)}cx.globalAlpha=1}
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
@@ -2132,7 +2134,7 @@ function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d
   for(const [k,r] of Object.entries(ROOMS)){if(r.floor!==fl)continue;const x=8+r.col*40,y=30+r.row*38;
     g.fillStyle=k===RID?'#ffd34d':SV.st.includes(k)?'#e98a5f':SV.seen.includes(k)?'#a08d7a':'#5b4e45';g.fillRect(x,y,36,34);
     if(SV.st.includes(k)&&k!==RID){g.fillStyle='#fff3e3';g.beginPath();g.arc(x+18,y+17,5,0,Math.PI*2);g.fill()}}
-  if(fl===1){g.fillStyle='#3b6b4a';g.fillRect(48,68,36,34)}else{g.strokeStyle='#8aa';g.setLineDash([3,3]);g.strokeRect(49,69,34,32);g.setLineDash([])}}}
+  if(fl===1){if(RID!=='atrium'){g.fillStyle='#3b6b4a';g.fillRect(8+ROOMS.atrium.col*40,30+ROOMS.atrium.row*38,36,34)}}else{g.strokeStyle='#8aa';g.setLineDash([3,3]);g.strokeRect(49,69,34,32);g.setLineDash([])}}}
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;

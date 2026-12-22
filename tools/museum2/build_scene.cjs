@@ -6,7 +6,7 @@
    之後執行 python3 tools/museum2/build.py 產生 index.html。
    用法：node tools/museum2/build_scene.cjs [--rooms lobby,pets] [--no-images] */
 const fs=require('fs'),path=require('path');
-const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js'),AG=require('../../img/arcade/games.js');
+const C=require('./scene_core.js'),A=require('./actor_anim.js'),N=require('./scene_node.cjs'),TX=require('./text_core.js'),AG=require('../../img/arcade/games.js'),LY=require('./layout_core.js'),NV=require('./navigation.js');
 const HERE=__dirname,ROOT=N.ROOT;
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
 async function main(){
@@ -32,6 +32,9 @@ async function main(){
   for(const id of Object.keys(scene.uploads||{}))if(!used.has(id)){delete scene.uploads[id];changed=true}
   const {assetOf}=await N.loadAssets(scene);
   const rooms=JSON.parse(fs.readFileSync(path.join(HERE,'rooms.json'),'utf8'));
+  // 全館配置：房間換格子、微調位置，門跟著改通往新的鄰居
+  const plan=LY.plan(base,scene.layout,scene.rooms),place=(rid,r)=>{let nav=null;return LY.apply(rid,r,plan,(x,y)=>(nav??=new NV.Room(r.mask,{})).safePoint(x,y))};
+  const lost=LY.unreachable(plan);if(lost.length)throw Error('這些房間從大廳走不到：'+lost.map(id=>base[id].name).join('、'));
   for(const [rid,b] of Object.entries(base)){
     if(only&&!only.includes(rid))continue;
     const room=scene.rooms[rid]||{layers:[]};
@@ -54,7 +57,7 @@ async function main(){
       const b=base[rid],src=scene.rooms[rid];if(!b||!src||src.legacy)continue;
       const room=C.festRoom(src,d),missing=(room.layers||[]).filter(o=>!assetOf(o.asset)).map(o=>o.asset);
       if(missing.length)throw Error((ev.name||eid)+' '+rid+' 缺少素材：'+[...new Set(missing)].join(', '));
-      const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;writeGlass(baked,room,baked.occOwner,assetOf);if(baked.glass)keepFest.add(path.basename(baked.glass));TX.roomTexts(baked,b,scene.texts);
+      const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;writeGlass(baked,room,baked.occOwner,assetOf);if(baked.glass)keepFest.add(path.basename(baked.glass));TX.roomTexts(baked,b,scene.texts);place(rid,baked);
       out.rooms[rid]=baked;keepFest.add(path.basename(baked.img));keepFest.add('scene-'+rid+'--'+eid+'-periods.webp');
       if(only&&!only.includes(rid))continue;
       if(!process.argv.includes('--no-images')){await renderRoom(rid,room,baked.img,assetOf);console.log(rid,'節慶',out.name,'ok')}
@@ -92,7 +95,7 @@ async function main(){
   if(fs.existsSync(path.join(ROOT,'audio')))for(const f of fs.readdirSync(path.join(ROOT,'audio')))if(!keepAudio.has('audio/'+f))fs.unlinkSync(path.join(ROOT,'audio',f));
   fs.writeFileSync(path.join(HERE,'music.json'),JSON.stringify(music));
   // 文字分頁改過的房間名稱、展品名稱
-  for(const [rid,r] of Object.entries(rooms))if(base[rid])TX.roomTexts(r,base[rid],scene.texts);
+  for(const [rid,r] of Object.entries(rooms))if(base[rid]){TX.roomTexts(r,base[rid],scene.texts);place(rid,r)}
   fs.writeFileSync(path.join(HERE,'rooms.json'),JSON.stringify(rooms));
   // 已經烤進 rooms.json，遊戲不需要再套一次覆寫
   fs.writeFileSync(path.join(HERE,'scene_overrides.json'),'{}\n');
