@@ -368,7 +368,10 @@ const pic=src=>PIC[src]||(PIC[src]=(async()=>{
 const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
-await Promise.all([pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
+// 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
+let ROOF=null;const roofLoad=loadImg('img/rooms/roof.webp').then(i=>ROOF=i);
+const drawRoof=(r,x,y)=>{if(ROOF&&r.roof?.[PERIOD])cx.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
+await Promise.all([roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
 [...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,a.xspr].filter(Boolean))])].forEach(loadSpr);
 $('load').remove();
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
@@ -976,7 +979,8 @@ const VOID={ox:1*EX[0]+1*SX[0],oy:1*EX[1]+1*SX[1]};// 2F 中庭挑空的位置
 const VOID_ROOM=Object.values(ROOMS).find(r=>r.floor===1&&r.col===1&&r.row===1);// 從 2F 往下看到的那間
 const IM={};const getIm=r=>IM[r.img]||(pic(r.img).then(i=>IM[r.img]=i),null);
 // 四周房間：縮小再放大＝模糊
-const BLUR=new Map();function blurOf(im){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=100;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,150,100);BLUR.set(im,c)}return c}
+const BLUR=new Map();// 上面多留 50px（縮小後 5px）給屋頂尖角
+function blurOf(im,r){let c=BLUR.get(im);if(!c){c=document.createElement('canvas');c.width=150;c.height=105;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,5,150,100);if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,65,.6,20,4.4);BLUR.set(im,c)}return c}
 // 預先載入：先抓門口隔壁（含電梯另一頭）的房間，抓完才輪到同樓層其他房間；換了房間就改從新房間重排。省流量模式只抓隔壁
 async function preload(rid){
   const near=Object.values(ROOMS[rid].doors).map(o=>o.to);if(rid==='lobby')near.push('hall2');if(rid==='hall2')near.push('lobby');
@@ -1206,7 +1210,7 @@ function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n
   cx.restore()}
 function drawNeighbors(){const fl=R.floor;const list=Object.values(ROOMS).filter(r=>r.floor===fl&&r!==R&&!(TR&&r===TR.A)).sort((a,b)=>(a.row+a.col)-(b.row+b.col));
   const vd=fl===2&&VOID_ROOM?{...VOID_ROOM,ox:VOID.ox,oy:VOID.oy+90,row:1,col:1,void:1}:null;if(vd)list.push(vd),list.sort((a,b)=>(a.row+a.col)-(b.row+b.col));
-  for(const r of list){const im=IM[r.img];if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im),r.ox,r.oy,W,H)}cx.globalAlpha=1}
+  for(const r of list){const im=IM[r.img];if(!im)continue;cx.globalAlpha=r.void?.28:.5;cx.drawImage(blurOf(im,r),r.ox,r.oy-50,W,H+50)}cx.globalAlpha=1}
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
@@ -1218,9 +1222,9 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
   drawNeighbors();
   const k=TR?Math.min(1,(t-TR.t0)/TR.dur):1;
-  if(TR){const im=IM[TR.A.img];if(im){cx.globalAlpha=1-k;cx.drawImage(im,TR.A.ox,TR.A.oy,W,H);cx.globalAlpha=1}}
+  if(TR){const im=IM[TR.A.img];if(im){cx.globalAlpha=1-k;cx.drawImage(im,TR.A.ox,TR.A.oy,W,H);drawRoof(TR.A,TR.A.ox,TR.A.oy);cx.globalAlpha=1}}
   cx.save();cx.translate(R.ox,R.oy);
-  if(TR){cx.globalAlpha=.5+.5*k}cx.drawImage(BG,0,0,W,H);cx.globalAlpha=1;
+  if(TR){cx.globalAlpha=.5+.5*k}cx.drawImage(BG,0,0,W,H);drawRoof(R,0,0);cx.globalAlpha=1;
   drawFX(t,dt);
   if(!TR)for(const [d,o] of Object.entries(R.doors))drawDoor(d,o,t);
   // Stable foot-Y order across actors; each is masked independently using

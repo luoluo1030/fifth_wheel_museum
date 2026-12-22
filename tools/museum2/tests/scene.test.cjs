@@ -45,6 +45,12 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     const rt=C.clone(scene.rooms[id]);Object.assign(rt.layers.find(x=>x.id===bd.obj),{tiltY:45});const ht=C.bakeRoom(id,base[id],rt,assetOf).hot.find(h=>h.id===hid),h00=C.bakeRoom(id,base[id],scene.rooms[id],assetOf).hot.find(h=>h.id===hid);
     assert.deepStrictEqual([ht.ax,ht.ay],[h00.ax,h00.ay],'站位在地上，不跟著傾斜');}
 
+  // 屋頂尖角：範本底圖四個時段都有；換成自己底圖的時段沒有（換白天時其他時段是調色的，也沒有）
+  {const per=(...p)=>C.bakeRoom(id,base[id],{...scene.rooms[id],background:{periods:p}},assetOf).roof,{roof,...old}=base[id];
+    assert.deepStrictEqual(per(),[1,1,1,1]);assert.deepStrictEqual(per(null,null,'u',null),[1,1,0,1]);assert.strictEqual(per('u'),undefined);
+    assert.strictEqual(C.bakeRoom(id,old,scene.rooms[id],assetOf).roof,undefined,'舊底圖（base_v1）沒有尖角');
+    const im=await N.loadImageFile('img/rooms/roof.webp');assert.deepStrictEqual([im.width,im.height],[C.ROOF.w,C.ROOF.h*4],'尖角圖大小');}
+
   // 特效：綁定家具刪除後特效一起拿掉；手動平移
   const fid=Object.keys(scene.rooms).find(k=>!scene.rooms[k].legacy&&Object.keys(scene.rooms[k].binds?.fx||{}).length);
   if(fid){const r2=C.clone(scene.rooms[fid]),[fi,fb]=Object.entries(r2.binds.fx)[0];const n=C.bakeRoom(fid,base[fid],r2,assetOf).fx.length;
