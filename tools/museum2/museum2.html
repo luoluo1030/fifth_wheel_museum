@@ -80,7 +80,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .pp{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:520px;margin:6px 0 2px}
 .pp span{display:grid;place-items:center;aspect-ratio:1;border:2px dashed #b9a48c;border-radius:50%;font:900 11px/1.1 "Noto Sans TC",sans-serif;color:#b9a48c;text-align:center;padding:2px}
 .agsc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 18px;margin-top:6px;max-width:560px}.agsc p{margin:0;display:flex;justify-content:space-between;gap:10px;font-size:15px;line-height:1.5}.agsc b{font-variant-numeric:tabular-nums}
-.pp span.on{border:2px solid #b8352c;color:#b8352c;background:#fff0e6;transform:rotate(-8deg)}
+.pp span.on{border:0;padding:0;transform:rotate(-6deg)}.pp span.on:nth-child(3n){transform:rotate(5deg)}.pp span.on:nth-child(4n+1){transform:rotate(2deg)}.pp img{display:block;width:100%;height:100%}
 .it{display:block;height:72px;margin:4px 0}
 .ofp{display:block;height:120px;aspect-ratio:3/4;object-fit:cover;border:3px solid var(--ink);border-radius:8px;margin:6px 0 2px;background:#fff}
 @media (max-width:600px){.ofp{height:92px}}
@@ -88,7 +88,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .bkp{aspect-ratio:2/3}
 .fmp{aspect-ratio:2/3}
 .toast{position:absolute;right:10px;top:146px;display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:80%}
-.toast canvas,.toast img{width:32px;height:32px;object-fit:contain}
+.toast canvas,.toast img{width:32px;height:32px;object-fit:contain}.toast img.st{width:56px;height:56px;padding:2px;border-radius:50%;background:#fff6e4}
 .toast.on{opacity:1}
 .pad{display:none;justify-content:space-between;align-items:center;margin-top:14px;user-select:none;-webkit-user-select:none;touch-action:none}
 .joy{position:relative;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#fff 0 40%,#f3e6cf 41%);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);touch-action:none}
@@ -103,7 +103,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .note a{color:inherit}
 kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
 @media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}.dice.roll span{animation:none}}
-body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1100px;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
+body.emb{background:transparent}body.emb .wrap{padding:0 6px 8px 0;max-width:none;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
 
 /* 館內導覽台 */
 .guide[hidden],.guide-route[hidden]{display:none}
@@ -163,7 +163,7 @@ body.emb{background:transparent}body.emb .wrap{padding:0 8px 8px 2px;max-width:1
 
 /* 大廳數位入場券 */
 /* 🎨 像素塗鴉板（doodle.js） */
-.dd{position:fixed;z-index:60}.dd .dd-sheet{width:min(900px,100%)}
+.ticket.dd{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.dd{position:absolute;z-index:20}}.dd .dd-sheet{width:min(900px,100%)}
 .dd-tabs{display:flex;gap:6px;padding:10px 16px 0}
 .dd-tabs button,.dd-row button,.dd-wall button{min-height:34px;padding:4px 10px;border:2px solid #b69a70;border-radius:6px;background:#fff8e9;color:#513c2c;font:800 13px/1.2 "Noto Sans TC",system-ui,sans-serif;cursor:pointer}
 .dd-tabs button[aria-pressed=true],.dd-row button[aria-pressed=true]{background:#dce8d8;border-color:#3c594e;outline:2px solid #3c594e;outline-offset:1px}
@@ -507,14 +507,14 @@ dlg.addEventListener('click',advance);
 const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
-let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
 const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper','街機廳霸主':'ui_achv_all_rooms'};
 function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>MuseumAudio.sfx('ach'),300);setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
   if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
-const stampImg=()=>SP.i_items&&SP.i_items[3]?{src:sprSrc('i_items',3)}:null;
+const stampSrc=rid=>'img/stamps/'+rid+'.webp';// 每間展間一枚圓章，檔名就是房間代號
 function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();setTimeout(()=>MuseumAudio.sfx('stamp'),650);
-  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,stampImg()),700);
+  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,{src:stampSrc(rid),cls:'st'}),700);
   if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
   if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
   renderQuick()}
@@ -724,7 +724,7 @@ const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],
 // 站長在場景編輯器「🕹 街機」換過的圖（img/arcade/u_*.webp）與顏色
 const ARCADE=PREVIEW?.arcade||%%ARCADE%%;
 const AG=(()=>{let G=null,loading=null;const scores=()=>SV.ag&&typeof SV.ag==='object'?SV.ag:(SV.ag={});
-  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=%%ARCADEV%%';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({scores,pic,art:ARCADE,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
+  const load=()=>loading||(loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='img/arcade/games.js?v=%%ARCADEV%%';s.onload=()=>window.FWArcade?ok(window.FWArcade):no();s.onerror=no;document.head.appendChild(s)}).then(A=>{G=A.mount({host:stage,scores,pic,art:ARCADE,rm:RM,coarse:COARSE,tap:()=>MuseumAudio.tap(),
       names:()=>GAMES.filter(g=>!g.h).map(g=>g.n),roomName:r=>ROOMS[r]?.name||r,
       record(id,n){scores()[id]=n;save();if(AG_LIST.every(([k,,goal])=>(+scores()[k]||0)>=goal))ach('街機廳霸主')},
       music(on){if(on)MuseumAudio.room(RID,PERIOD);else MuseumAudio.stop()},
@@ -786,7 +786,7 @@ async function filmTV(){const L=await loadFM();
   say('sys',[head+'\n'+info,more?`節目表上還寫著「追劇中」：${more}。`:'節目表上寫著：「下一部看什麼，歡迎來許願」。'],
     {extra:fmPic(f),choices:[['看這部的評分和心得'+(EMB?'':'（新分頁）'),()=>openFilm(f.id)],go('逛光影放映室','#films'),['先不用',null]]})}
 function showPassport(){say('staff',['歡迎光臨伍輪奇物博物館！這是您的參觀護照。',`目前蓋了 ${SV.st.length}/${ST_ROOMS.length} 個章。`+(SV.chest?'\n寶箱已經打開了，記得去藏書閣看看。':SV.st.length>=NEED?'\n已經夠開大廳的寶箱了！':`\n蓋滿 ${NEED} 個章，就能打開大廳的寶箱。`)],{extra:passport()})}
-function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k))s.className='on';d.appendChild(s)}return d}
+function passport(){const d=document.createElement('div');d.className='pp';for(const k of ST_ROOMS){const s=document.createElement('span');s.textContent=ROOMS[k].name.replace('博物館','').replace('小夥伴','').slice(0,4);if(SV.st.includes(k)){const i=new Image();i.src=stampSrc(k);i.alt=s.title=ROOMS[k].name;s.textContent='';s.className='on';s.appendChild(i)}d.appendChild(s)}return d}
 function itemImg(i){const im=new Image();im.className='it';im.src=sprSrc('i_items',i);im.alt='';return im}
 const gameLine=g=>g?`《${g.n}》${hrs(g)?`，館長已遊玩 ${hrs(g)} 小時`:'，典藏等級「買了還沒玩」'}`:'……標籤掉了，看不出是哪一片。';
 function elevator(){if(RID==='lobby')say('sys',['黃銅柵欄門叮的一聲拉開了。要上 2F 嗎？'],{choices:[['上 2F 電梯廊廳',()=>ride('hall2','elev2')],['不搭了',null]]});
@@ -821,6 +821,7 @@ const ACT={
   exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
   desk(){say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
   chest,
+  redeem(){const n=SV.st.length;say('staff',['歡迎來到印章兌換台！\n'+`你有 ${n} 個章、${SV.ach.length} 個成就。`+(SV.chest?'\n寶箱的鑰匙已經換給你了。':n>=NEED?'\n章夠了，可以去打開右邊牆旁的寶箱！':`\n再蓋 ${NEED-n} 個章，就能打開右邊牆旁的寶箱。`)],{extra:passport()})},
   notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
   cal(){link(['牆上的月曆圈了好幾個日子。','旁邊寫著：「直播日！」「歌回！」「不要再買遊戲！」（最後一個被劃掉了）'],'看這週的直播表','#schedule')},
   /* 中庭 */
@@ -912,7 +913,7 @@ const ACT={
   claw(){const g=pickRnd(GAMES);say('sys',['你投了一枚代幣，占卜機的燈閃了閃……',Math.random()<.35&&g?`吐出一張籤：「今日宜玩《${g.n}》」。`:'吐出一張籤：「今日宜早睡」。'])},
   booth(){say('sys',['大頭貼機的簾子半開著。','牆上貼滿了照片，有好幾張是珞珞和諾琳在做鬼臉。'])},
   gumball(){const g=pickRnd(GAMES);link(['你轉了一下扭蛋糖果機，滾出一顆糖。','糖紙上印著：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
-  prize(){say('staff',['這裡可以用印章換獎品喔。',`你有 ${SV.st.length} 個章、${SV.ach.length} 個成就。`],{extra:passport()})},
+  prize(){say('staff',['這裡是獎品展示櫃，娃娃都還在等新主人。','印章兌換搬到 1F 博物館大廳的印章兌換台了，帶著護照過去就可以。'])},
   score(){const s=AG.scores(),d=document.createElement('div');d.className='agsc';let ok=0;for(const [k,n,goal] of AG_LIST){const v=Math.max(0,Math.floor(+s[k]||0)),r=document.createElement('p'),a=document.createElement('span'),b=document.createElement('b');if(v>=goal)ok++;a.textContent=(v>=goal?'⭐ ':'・ ')+n;b.textContent=v?`${v}／${goal}`:`還沒玩／${goal}`;r.append(a,b);d.appendChild(r)}
     say('sys',[ok===AG_LIST.length?'列印機吐出一張成績單，六台全部達標！':`列印機吐出一張成績單，六台裡有 ${ok} 台達標。`],{extra:d})},
   /* 空房 */

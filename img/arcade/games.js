@@ -374,6 +374,7 @@ const CSS=`.ag{position:fixed;inset:0;z-index:60;display:grid;place-items:center
 .ag-scr{position:relative;aspect-ratio:9/10}.ag-scr canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;background:#120b0e}
 .ag-pan{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 20px;text-align:center;background:rgba(24,15,22,.86);overflow:auto}.ag-pan h3{margin:0;font-size:24px;line-height:1.3;color:#ffe28a}.ag-pan p{margin:0;max-width:30em;font-size:15px;line-height:1.6}.ag-pan .s{font-size:13px;color:#e2cfb4}.ag-pan .big{font-size:40px;font-weight:900;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
 .ag-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.ag .ag-go{background:#ffd873}
+@media(min-width:761px) and (min-height:521px){.stage .ag{position:absolute;z-index:20;container-type:size}.stage .ag-cab{--w:min(500px,100cqw - 20px,(100cqh - 128px)*.9)}}
 @media(max-height:520px) and (orientation:landscape){.ag{padding:3px}.ag-cab{--w:min(500px,(100dvh - 104px)*.9);min-width:0}.ag-top{padding:2px 4px 2px 10px}.ag-top h2{font-size:15px}.ag-hud{padding:2px 8px;font-size:12px}.ag-pan{gap:6px;padding:8px 10px}.ag-pan h3{font-size:18px}.ag-pan p{font-size:13px;line-height:1.45}.ag-pan .big{font-size:28px}}`;
 function mount(env){
   let el=null,cv,g,game=null,run=null,raf=0,last=0,acc=0,state='',side=null,opener=null;
@@ -382,7 +383,7 @@ function mount(env){
   function build(){const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
     el=document.createElement('div');el.className='ag';el.id='arcade-game';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','ag-h');
     el.innerHTML=`<section class="ag-cab"><header class="ag-top"><h2 id="ag-h"></h2><button type="button" class="ag-x" data-ag="x" aria-label="離開機台">×</button></header><div class="ag-hud"><span data-h="s"></span><span data-h="l"></span><span data-h="t"></span></div><div class="ag-scr"><canvas aria-hidden="true"></canvas><div class="ag-pan" role="status"></div></div></section>`;
-    document.body.appendChild(el);cv=q('canvas');g=cv.getContext('2d');
+    (env.host||document.body).appendChild(el);cv=q('canvas');g=cv.getContext('2d');
     el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.ag;if(k==='x')close();else if(k==='go')start(b.dataset.side||side);else if(k==='on')resume();else if(k==='room'){const r=game.room;close();env.visit(r)}});
     const P=t=>e=>{if(state!=='play'||!run)return;if(t!=='move'||e.pointerType!=='mouse'||e.buttons||['dust','merge'].includes(game.id)){e.preventDefault();const r=cv.getBoundingClientRect();run.pointer(t,(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H,e.pointerId)}};
     cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}P('down')(e)});cv.addEventListener('pointermove',P('move'));cv.addEventListener('pointerup',P('up'));cv.addEventListener('pointercancel',P('up'));cv.addEventListener('contextmenu',e=>e.preventDefault());

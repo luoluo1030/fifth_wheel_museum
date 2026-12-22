@@ -37,7 +37,7 @@ const DD=(()=>{
       </div>
       <div class="dd-wall" hidden><p class="ticket-note" id="dd-wst">讀取中…</p><div class="dd-grid" id="dd-grid"></div></div>
     </section>`;
-    document.body.appendChild(root);
+    (document.getElementById('stage')||document.body).appendChild(root);
     cvs=q('#dd-cv');g=cvs.getContext('2d');
     const d=load();W=d?d.w:16;px=d?d.px:blank(W);q('#dd-nick').value=d?.nick||'';q('#dd-t').value=d?.t||'';
     root.addEventListener('click',onClick);
