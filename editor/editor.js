@@ -146,13 +146,13 @@ function draw(){
     if(view.mask)drawMask(g,derived.mask);
     if(view.shapes){for(const [cat,col] of [['walk','#4ed191'],['solid','#ff6676']])(r.collision?.[cat]||[]).forEach((p,i)=>{const on=sel?.type==='shape'&&sel.cat===cat&&sel.i===i;g.save();poly(g,p);g.fillStyle=col+(on?'55':'2e');g.fill();g.lineWidth=rr/(on?2:3);g.strokeStyle=col;g.stroke();g.restore();if(on)p.forEach(q=>dot(g,q,rr,'#fff'))})}
     const o=selObj();if(o&&tab==='collision'){const a=assetOf(o.asset);if(a){const cells=C.blockCells(o,a),m=new Uint8Array(C.MW*C.MH);for(const k of cells)m[k]=1;drawMask(g,m,[255,90,110,130]);
-      if(o.col==='custom')for(const p of o.colPoly||[]){const w=p.map(n=>C.fromNorm(o,n));g.save();poly(g,w);g.lineWidth=rr/2.5;g.strokeStyle='#ffb0b8';g.stroke();g.restore();w.forEach(q=>dot(g,q,rr,'#fff'))}}}
+      if(o.col==='custom'){const cp=colPiece(),cv0=colSelV();(o.colPoly||[]).forEach((p,pi)=>{const w=p.map(n=>C.fromNorm(o,n)),on=pi===cp;g.save();poly(g,w);g.lineWidth=rr/(on?1.6:2.5);g.strokeStyle=on?'#ff8f5c':'#ffb0b8';g.stroke();g.restore();if(cp<0||on)w.forEach((q,i)=>{const hit=cv0?.pi===pi&&cv0.i===i;dot(g,q,hit?rr*1.3:rr,hit?'#ff8f5c':'#fff')})})}}}
   }
   if(tab==='depth'||view.occ){
     for(const [i,o] of derived.occ.entries()){const s=sel?.type==='obj'&&derived.baked.occ[i]&&occOwner(i)===sel.id||sel?.type==='add'&&addIndex(i)===sel.i;g.save();poly(g,o.p);g.fillStyle=s?'rgba(244,189,109,.32)':'rgba(244,189,109,.10)';g.fill();g.lineWidth=rr/(s?2:3.5);g.strokeStyle=o.front?'#c396ff':'#f4bd6d';g.stroke();
       if(o.depth&&!o.front){g.beginPath();o.depth.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=rr/(s?1.6:3);g.strokeStyle='#77d5f0';g.stroke();if(s)o.depth.forEach(q=>dot(g,q,rr*.8,'#77d5f0'))}
       g.restore()}
-    if(tab==='depth'||sel?.type==='add'){const v=occSelV();occLoops().forEach((p,pi)=>p.forEach((q,i)=>{const on=v?.pi===pi&&v.i===i;dot(g,q,on?rr*1.3:rr,on?'#ff8f5c':'#fff')}))}
+    if(tab==='depth'||sel?.type==='add'){const v=occSelV(),pc=occPiece();occLoops().forEach((p,pi)=>{if(pi===pc&&selObj()?.occPoly.length>1){g.save();poly(g,p);g.lineWidth=rr/1.6;g.strokeStyle='#ff8f5c';g.stroke();g.restore()}if(occDots(pi))p.forEach((q,i)=>{const on=v?.pi===pi&&v.i===i;dot(g,q,on?rr*1.3:rr,on?'#ff8f5c':'#fff')})})}
     const o=tab==='depth'&&selObj();if(o){drawGlassGhost(o);if(o.glass==='poly')for(const w of glassPolys(o)){g.save();poly(g,w);g.fillStyle='rgba(150,230,255,.12)';g.fill();g.lineWidth=rr/2.5;g.strokeStyle='#96e6ff';g.stroke();g.restore();w.forEach(q=>dot(g,q,rr,'#fff'))}}
   }
   if(tab==='positions'||view.markers)drawMarkers(rr);
@@ -197,7 +197,17 @@ function occLoops(){const o=selObj();if(o)return (o.occ||'auto')!=='none'&&o.occ
 function occLoopRaw(pi){const o=selObj();return o?o.occPoly?.[pi]:room().add?.[sel.i]?.p}
 function occSelV(){const p=occV?.key===occKey()&&occV.key&&occLoops()[occV.pi];return p&&p[occV.i]?occV:null}
 function delOccV(){const v=occSelV();if(!v)return false;if(occLoopRaw(v.pi).length<=3){say('輪廓至少要留三個點',true);return true}mutate(()=>{occLoopRaw(v.pi).splice(v.i,1);occV=null});return true}
-function delOccLoop(){const v=occSelV(),o=selObj();if(v&&o?.occPoly?.length>1)mutate(()=>{o.occPoly.splice(v.pi,1);occV=null})}
+// 分塊：選到的是第幾塊（只有一塊時就是它；沒選回 -1）；每塊的接地線存在 o.occLine，和 occPoly 同順序
+function occPiece(){const o=selObj(),n=o?.occPoly?.length||0;return n===1?0:n&&occV?.key===occKey()&&occV.pi<n?occV.pi:-1}
+const occDots=pi=>{const c=occPiece();return c<0||c===pi};   // 選了一塊時只顯示那一塊的白點，才不會擠在一起
+function setOccLine(o,pi,v){const l=o.occPoly.map((_,i)=>o.occLine?.[i]??null);l[pi]=v;if(l.some(Boolean))o.occLine=l;else delete o.occLine}
+function delOccLoop(){const o=selObj(),pi=occPiece();if(pi>=0&&o.occPoly.length>1)mutate(()=>{const l=o.occPoly.map((_,i)=>o.occLine?.[i]??null);o.occPoly.splice(pi,1);l.splice(pi,1);if(l.some(Boolean))o.occLine=l;else delete o.occLine;occV=null})}
+// 碰撞的自訂形狀：選到的點和塊 {id,pi,i}（i＝-1 表示整塊）
+let colSel=null;
+function colPiece(){const o=selObj(),n=o?.col==='custom'?o.colPoly?.length||0:0;return n===1?0:n&&colSel?.id===o.id&&colSel.pi<n?colSel.pi:-1}
+function colSelV(){const o=selObj(),pi=colPiece();return pi>=0&&colSel?.id===o.id&&colSel.pi===pi&&o.colPoly[pi][colSel.i]?colSel:null}
+function delColV(){const v=colSelV(),o=selObj();if(!v)return false;if(o.colPoly[v.pi].length<=3){say('形狀至少要留三個點',true);return true}mutate(()=>{o.colPoly[v.pi].splice(v.i,1);colSel=null});return true}
+function delColLoop(){const o=selObj(),pi=colPiece();if(pi>=0&&o.colPoly.length>1)mutate(()=>{o.colPoly.splice(pi,1);colSel=null})}
 function selObj(){return sel?.type==='obj'?(room().layers||[]).find(o=>o.id===sel.id)||null:null}
 function handles(o){const c=C.corners(o),top=[(c[0][0]+c[1][0])/2,(c[0][1]+c[1][1])/2],cx=(c[0][0]+c[2][0])/2,cy=(c[0][1]+c[2][1])/2,dx=top[0]-cx,dy=top[1]-cy,L=Math.hypot(dx,dy)||1,rr=R()*4;
   // 傾斜圓鈕：放在沒傾斜時的下緣外面，拖的時候位置才不會跑掉；超出畫面就收進來
@@ -285,16 +295,23 @@ function lbl(text,v,fn){const l=el('label',null,'row'),i=el('input');i.type='che
 // 家具遮擋輪廓：自動／自己描（o.occPoly，正規化座標，跟著家具移動、縮放、旋轉）
 function outlinePanel(s,o){
   const own=!!o.occPoly?.length;
-  s.append(el('p','遮擋輪廓（人物會被蓋住的範圍，不會改家具圖片）：','sub'),choice([[false,'自動'],[true,'自己描']],own,v=>{if(v===own)return;occV=null;mutate(()=>{if(v)o.occPoly=C.autoOccPoly(o,assetOf(o.asset));else delete o.occPoly})}));
+  s.append(el('p','遮擋輪廓（人物會被蓋住的範圍，不會改家具圖片）：','sub'),choice([[false,'自動'],[true,'自己描']],own,v=>{if(v===own)return;occV=null;mutate(()=>{if(v)o.occPoly=C.autoOccPoly(o,assetOf(o.asset));else{delete o.occPoly;delete o.occLine}})}));
   if(!own)return;
-  s.append(el('p','拖曳白點改形狀，雙擊邊線加點，點一下白點再按「刪除這個點」或 Delete。輪廓會跟著家具走。修掉地毯這類底部時，接地線也要一起重畫。','sub'));
-  if(occSelV()){s.append(btn('刪除這個點',delOccV,'small'));if(o.occPoly.length>1)s.append(btn('刪除這一塊',delOccLoop,'small danger'))}
-  s.append(btn('＋ 多描一塊',()=>setTool('occPoly')),btn('整個重描',()=>setTool('occRedo')),btn('重新從自動輪廓開始',()=>{occV=null;mutate(()=>o.occPoly=C.autoOccPoly(o,assetOf(o.asset)))}));
+  const n=o.occPoly.length,pi=occPiece();
+  s.append(el('p','拖曳框內移動整塊，拖曳白點改形狀，雙擊邊線加點，點一下白點再按「刪除這個點」或 Delete。輪廓會跟著家具走。一張圖裡有好幾件東西（沙發、桌子、椅子）時，每件描成一塊，前後才會分開算。','sub'));
+  if(n>1)s.append(el('p','選一塊（也可以直接點畫面上的那一塊）：','sub'),choice(o.occPoly.map((_,i)=>[i,'第 '+(i+1)+' 塊']),pi,v=>{occV={key:occKey(),pi:v,i:-1};refresh()}));
+  if(pi>=0){
+    if((o.occ||'auto')==='auto'){const l=o.occLine?.[pi]||null,mode=Array.isArray(l)?'draw':l||'all';
+      s.append(el('p',(n>1?'第 '+(pi+1)+' 塊的':'')+'接地線（人物腳底在青色線後面時會被擋住）：','sub'),choice([['own','這塊的下緣'],['draw',mode==='draw'?'重畫':'自己畫'],['all','整件家具的']],mode,v=>{if(v==='draw')setTool('depthLine');else mutate(()=>setOccLine(o,pi,v==='own'?'own':null))}))}
+    if(occSelV())s.append(btn('刪除這個點',delOccV,'small'));
+    if(n>1)s.append(btn('重描這一塊',()=>setTool('occPiece')),btn('刪除這一塊',delOccLoop,'small danger'))}
+  s.append(btn('＋ 多描一塊',()=>setTool('occPoly')),btn('整個重描',()=>setTool('occRedo')),btn('重新從自動輪廓開始',()=>{occV=null;mutate(()=>{o.occPoly=C.autoOccPoly(o,assetOf(o.asset));delete o.occLine})}));
+  s.append(el('p','描好後，到「碰撞」按「依描好的每一塊產生」，塊和塊中間就走得進去。','sub'));
 }
 function guidance(){
-  const info=TABS[tab];$('opTitle').textContent=tool==='select'||tool==='walk'?info.title:{solid:'新增阻擋區',walk:'新增通行區',occ:'新增底圖遮擋',front:'新增固定前景',depthLine:'畫接地線',occPoly:'多描一塊輪廓',occRedo:'重描輪廓',addLight:'放一盞燈',place:'放置人物',colPoly:'畫自訂碰撞',glassPoly:'框玻璃範圍'}[tool]||info.title;
-  $('hint').textContent=['solid','walk','occ','front','colPoly','occPoly','occRedo','glassPoly'].includes(tool)?(drawStyle==='rect'&&['solid','walk','occ','front'].includes(tool)?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
-  const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly','occPoly','occRedo','glassPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
+  const info=TABS[tab];$('opTitle').textContent=tool==='select'||tool==='walk'?info.title:{solid:'新增阻擋區',walk:'新增通行區',occ:'新增底圖遮擋',front:'新增固定前景',depthLine:'畫接地線',occPoly:'多描一塊輪廓',occRedo:'重描輪廓',occPiece:'重描這一塊',colRedo:'重畫碰撞',addLight:'放一盞燈',place:'放置人物',colPoly:'畫自訂碰撞',glassPoly:'框玻璃範圍'}[tool]||info.title;
+  $('hint').textContent=['solid','walk','occ','front','colPoly','occPoly','occRedo','occPiece','colRedo','glassPoly'].includes(tool)?(drawStyle==='rect'&&['solid','walk','occ','front'].includes(tool)?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
+  const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly','occPoly','occRedo','occPiece','colRedo','glassPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
   const lg=$('legend');lg.replaceChildren();for(const [c,t] of info.legend){const s=el('span'),d=el('i',null,'sw');d.style.background=c;s.append(d,document.createTextNode(t));lg.append(s)}
   if(tab==='music'){$('roomStat').textContent=`${roomLabel(rid)}・${C.PERIODS[period]}：♪ ${songName(roomSong(rid,period))}`;return}
   if(tab==='actors'){const n=actorsAt(rid).length;$('roomStat').textContent=`${clockLabel()} 這間房有 ${n} 位`;return}
@@ -431,14 +448,16 @@ function renderInspector(){
     box.append(s);return}
   if(tab==='collision'){const o=selObj();
     if(o){const s=section(o.name);s.append(el('p','這件家具怎麼擋路：','sub'),choice([['auto','自動底座'],['full','整個輪廓'],['none','不擋路'],['custom','自訂形狀']],o.col||'auto',v=>mutate(()=>{if(v==='custom'&&!o.colPoly?.length)o.colPoly=C.autoPoly(o,assetOf(o.asset));o.col=v})));
-      s.append(el('p',{auto:'從家具的去背輪廓推算踩在地上的範圍，家具移動、縮放時自動重算。',full:'整個家具的輪廓都不能走（適合很矮、很寬的家具）。',none:'可以踩過去（地毯、地板上的圖案）。',custom:'用白色頂點自己調形狀。形狀跟著家具移動、縮放、旋轉。拖曳頂點修改，雙擊邊線加頂點。'}[o.col||'auto'],'sub'));
-      if(o.col==='custom'){s.append(btn('重新從自動底座開始',()=>mutate(()=>o.colPoly=C.autoPoly(o,assetOf(o.asset)))),btn('＋ 多畫一塊',()=>{setTool('colPoly');drawStyle='poly'}));}
+      s.append(el('p',{auto:'從家具的去背輪廓推算踩在地上的範圍，家具移動、縮放時自動重算。',full:'整個家具的輪廓都不能走（適合很矮、很寬的家具）。',none:'可以踩過去（地毯、地板上的圖案）。',custom:'用白色頂點自己調形狀。形狀跟著家具移動、縮放、旋轉。拖曳框內移動整塊，拖曳頂點修改，雙擊邊線加頂點。'}[o.col||'auto'],'sub'));
+      if(o.col==='custom'){s.append(btn('重新從自動底座開始',()=>mutate(()=>o.colPoly=C.autoPoly(o,assetOf(o.asset)))),btn('＋ 多畫一塊',()=>{setTool('colPoly');drawStyle='poly'}),btn('整個重畫',()=>setTool('colRedo')));
+        if(colSelV())s.append(btn('刪除這個點',delColV,'small'));if(colPiece()>=0&&o.colPoly.length>1)s.append(btn('刪除這一塊',delColLoop,'small danger'))}
+      if(o.occPoly?.length)s.append(btn('依描好的每一塊產生',()=>{const p=C.pieceBlocks(o,assetOf(o.asset));if(!p.length){say('描的範圍裡沒有家具，算不出底座',true);return}colSel=null;mutate(()=>{o.col='custom';o.colPoly=p})},'small primary'),el('p','「前後圖層」描的每一塊各自擋住自己的底部，中間的地毯可以走。產生後還能拖點微調。','sub'));
       const cells=C.blockCells(o,assetOf(o.asset)).length;s.append(el('p','擋住 '+cells+' 格（一格 4×4px）','sub'));box.append(s);return}
     if(sel?.type==='shape'){const p=r.collision[sel.cat][sel.i];if(!p){sel=null;return renderInspector()}const s=section(sel.cat==='solid'?'阻擋區':'通行區');s.append(choice([['solid','阻擋'],['walk','通行']],sel.cat,v=>mutate(()=>{if(v===sel.cat)return;r.collision[sel.cat].splice(sel.i,1);(r.collision[v]??=[]).push(p);sel={type:'shape',cat:v,i:r.collision[v].length-1}})),el('p','手畫區域不會跟著家具走，適合畫在底圖上的東西（柱子、樓梯口）或門口通道。拖曳框內移動，拖曳白點改形狀，雙擊邊線加頂點。','sub'),btn('刪除',()=>mutate(()=>{r.collision[sel.cat].splice(sel.i,1);sel=null}),'small danger'));box.append(s);return}
     box.append(section('碰撞',card('怎麼修正卡住？','點家具看它擋住的範圍（紅色）。太大就改「自訂形狀」縮小，地毯改「不擋路」。門口或通道被擋住時，也可以用「＋ 通行區」直接打開。')));return}
   if(tab==='depth'){const o=selObj();
     if(o){const s=section(o.name);s.append(el('p','人物和這件家具的前後關係：','sub'),choice([['auto','依腳底前後'],['front','永遠在人物前面'],['none','不遮擋']],o.occ||'auto',v=>mutate(()=>o.occ=v)));
-      if((o.occ||'auto')==='auto'){s.append(el('p',o.depthLine?.length?'接地線是你畫的，會跟著家具移動。':'接地線是自動算的（家具貼地的下緣）。人物腳底在這條線後面時會被家具擋住。','sub'),btn(o.depthLine?.length?'重畫接地線':'自己畫接地線',()=>setTool('depthLine'),'small primary'));if(o.depthLine?.length)s.append(btn('改回自動',()=>mutate(()=>delete o.depthLine)))}
+      if((o.occ||'auto')==='auto'&&!o.occPoly?.length){s.append(el('p',o.depthLine?.length?'接地線是你畫的，會跟著家具移動。':'接地線是自動算的（家具貼地的下緣）。人物腳底在這條線後面時會被家具擋住。','sub'),btn(o.depthLine?.length?'重畫接地線':'自己畫接地線',()=>setTool('depthLine'),'small primary'));if(o.depthLine?.length)s.append(btn('改回自動',()=>mutate(()=>delete o.depthLine)))}
       if(o.occ!=='none')outlinePanel(s,o);
       if(o.occ!=='none')glassPanel(s,o);
       box.append(s);return}
@@ -520,7 +539,7 @@ cv.addEventListener('pointerdown',e=>{
   if(r.legacy)return;
   // 繪圖工具
   if(['solid','walk','occ','front'].includes(tool)){if(drawStyle==='rect'){drag={kind:'box',a:p,b:p,pointer:e.pointerId};cv.setPointerCapture(e.pointerId)}else{if(draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh()}return}
-  if(['depthLine','colPoly','occPoly','occRedo','glassPoly'].includes(tool)){if(tool!=='depthLine'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
+  if(['depthLine','colPoly','occPoly','occRedo','occPiece','colRedo','glassPoly'].includes(tool)){if(tool!=='depthLine'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
   if(tool==='addLight'){const l={id:C.uid('light'),name:'燈 '+((r.lights||[]).length+1),x:Math.round(p[0]),y:Math.round(p[1]),r:120,color:'#ffd68c',strength:.7,flat:.55,periods:[0,.55,1,.8]};mutate(()=>{(r.lights??=[]).push(l);sel={type:'light',id:l.id}});setTool('select');return}
   if(tab==='objects'){let o=selObj(),kind=null,corner=-1;
     if(o&&!o.locked&&!o.hidden){const h=handles(o);if(near(p,h.tilt,rr*1.5))kind='tilt';else if(near(p,h.rot,rr))kind='rotate';else{corner=h.c.findIndex(q=>near(p,q,rr));if(corner>=0)kind='scale'}}
@@ -532,14 +551,18 @@ cv.addEventListener('pointerdown',e=>{
   if(tab==='lights'){const l=sel?.type==='light'&&(r.lights||[]).find(x=>x.id===sel.id);if(l&&near(p,[l.x+l.r,l.y],rr)){start({kind:'lightR',id:l.id});return}
     const hit=[...(r.lights||[])].reverse().find(x=>near(p,[x.x,x.y],rr*1.5));sel=hit?{type:'light',id:hit.id}:null;refresh();if(hit)start({kind:'light',id:hit.id,orig:{x:hit.x,y:hit.y}});return}
   if(tab==='collision'){
-    const o=selObj();if(o?.col==='custom')for(const [pi,pp] of (o.colPoly||[]).entries()){const w=pp.map(n=>C.fromNorm(o,n)),i=vertexHit(p,w,rr);if(i>=0){start({kind:'colV',pi,i});return}}
+    const o=selObj();if(o?.col==='custom')for(const [pi,pp] of (o.colPoly||[]).entries()){const w=pp.map(n=>C.fromNorm(o,n)),cp=colPiece(),i=cp<0||cp===pi?vertexHit(p,w,rr):-1;if(i>=0){colSel={id:o.id,pi,i};refresh();start({kind:'colV',pi,i});return}}
+    if(o?.col==='custom'){const w=(o.colPoly||[]).map(p=>p.map(n=>C.fromNorm(o,n))),cur=colPiece(),onE=w.findIndex(q=>edgeHit(p,q,R()*1.4)>=0),pi=onE>=0?onE:cur>=0&&C.inPoly(w[cur],...p)?cur:w.findIndex(q=>C.inPoly(q,...p));if(pi>=0){colSel={id:o.id,pi,i:-1};refresh();start({kind:'colMove',pi,pts:w[pi]});return}}
+    colSel=null;
     if(sel?.type==='shape'){const pp=r.collision[sel.cat][sel.i],i=vertexHit(p,pp,rr);if(i>=0){start({kind:'shapeV',i});return}if(C.inPoly(pp,...p)){start({kind:'shapeMove',orig:C.clone(pp)});return}}
     for(const cat of ['solid','walk']){const i=(r.collision?.[cat]||[]).findIndex(pp=>C.inPoly(pp,...p));if(i>=0&&view.shapes){sel={type:'shape',cat,i};refresh();start({kind:'shapeMove',orig:C.clone(r.collision[cat][i])});return}}
     const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
   if(tab==='depth'){
     const go=selObj();if(go?.glass==='poly')for(const [pi,w] of glassPolys(go).entries()){const i=vertexHit(p,w,rr);if(i>=0){start({kind:'glassV',pi,i});return}}
-    for(const [pi,w] of occLoops().entries()){const i=vertexHit(p,w,rr);if(i>=0){occV={key:occKey(),pi,i};refresh();start({kind:'occV',pi,i});return}}
-    occV=null;if(occLoops().some(w=>edgeHit(p,w,R()*1.4)>=0)){refresh();if(sel.type==='add')start({kind:'addMove',orig:C.clone(r.add[sel.i])});return}   // 點在邊線上：保留選取，才雙擊得到
+    for(const [pi,w] of occLoops().entries()){const i=occDots(pi)?vertexHit(p,w,rr):-1;if(i>=0){occV={key:occKey(),pi,i};refresh();start({kind:'occV',pi,i});return}}
+    const W=occLoops(),onE=W.findIndex(w=>edgeHit(p,w,R()*1.4)>=0),cur=occPiece(),hit=onE>=0?onE:cur>=0&&W[cur]&&C.inPoly(W[cur],...p)?cur:W.findIndex(w=>C.inPoly(w,...p)),oo=selObj();
+    if(oo&&hit>=0){occV={key:occKey(),pi:hit,i:-1};refresh();const l=oo.occLine?.[hit];start({kind:'occMove',pi:hit,pts:W[hit],line:Array.isArray(l)?l.map(n=>C.fromNorm(oo,n)):null});return}   // 框內或邊線：選那一塊，拖曳就整塊移動
+    occV=null;if(onE>=0){refresh();start({kind:'addMove',orig:C.clone(r.add[sel.i])});return}
     if(sel?.type==='add'&&C.inPoly(r.add[sel.i].p,...p)){refresh();start({kind:'addMove',orig:C.clone(r.add[sel.i])});return}
     const ai=(r.add||[]).findIndex(a=>C.inPoly(a.p,...p));if(ai>=0){sel={type:'add',i:ai};refresh();start({kind:'addMove',orig:C.clone(r.add[ai])});return}
     const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
@@ -565,6 +588,8 @@ cv.addEventListener('pointermove',e=>{
     case 'glassV':{const o=selObj();o.glassPoly[drag.pi][drag.i]=C.toNorm(o,p).map(n=>Math.round(n*10000)/10000);break}
     case 'shapeV':{r.collision[sel.cat][sel.i][drag.i]=p.map(Math.round);break}
     case 'shapeMove':{r.collision[sel.cat][sel.i]=drag.orig.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);break}
+    case 'occMove':{const o=selObj(),mv=q=>norm4(o,[q[0]+dx,q[1]+dy]);o.occPoly[drag.pi]=drag.pts.map(mv);if(drag.line)o.occLine[drag.pi]=drag.line.map(mv);break}
+    case 'colMove':{const o=selObj();o.colPoly[drag.pi]=drag.pts.map(q=>norm4(o,[q[0]+dx,q[1]+dy]));break}
     case 'occV':{const o=selObj();occLoopRaw(drag.pi)[drag.i]=o?norm4(o,p):p.map(Math.round);break}
     case 'addMove':{const a=r.add[sel.i];a.p=drag.orig.p.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);a.y=Math.round(drag.orig.y+dy);if(drag.orig.depth)a.depth=drag.orig.depth.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);break}
     case 'actPt':{const s=curSlot();if(!s)break;const q=p.map(Math.round);if(drag.what==='stand'){s.x=q[0];s.y=q[1]}else if(drag.what==='area')s.area[drag.i]=q;else s.route[drag.i]=[q[0],q[1],s.route[drag.i][2]||0];break}
@@ -593,10 +618,12 @@ $('viewport').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDef
 function finishDraft(){
   const r=room(),pts=draft.slice();
   if(tool==='area'){const s=curSlot();if(!s||pts.length<3){say('至少要三個點',true);return}mutate(()=>{s.mode='wander';s.area=pts});draft=[];setTool('select');return}
-  if(tool==='depthLine'){const o=selObj();const q=pts.sort((a,b)=>a[0]-b[0]).filter((p,i,a)=>i===0||p[0]!==a[i-1][0]);const a=sel?.type==='add'&&r.add?.[sel.i];if(!o&&!a||q.length<2){say('接地線至少要兩個不同 X 的點',true);return}mutate(()=>{if(a){a.depth=q;a.y=Math.max(...q.map(p=>p[1]))}else o.depthLine=q.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000))});setTool('select');return}
+  if(tool==='depthLine'){const o=selObj();const q=pts.sort((a,b)=>a[0]-b[0]).filter((p,i,a)=>i===0||p[0]!==a[i-1][0]);const a=sel?.type==='add'&&r.add?.[sel.i];if(!o&&!a||q.length<2){say('接地線至少要兩個不同 X 的點',true);return}mutate(()=>{if(a){a.depth=q;a.y=Math.max(...q.map(p=>p[1]))}else if(o.occPoly?.length)setOccLine(o,Math.max(0,occPiece()),q.map(p=>norm4(o,p)));else o.depthLine=q.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000))});setTool('select');return}
   if(pts.length<3){say('至少要三個點',true);return}
   if(tool==='colPoly'){const o=selObj();if(o)mutate(()=>{o.col='custom';(o.colPoly??=[]).push(pts.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)))});setTool('select');return}
-  if(tool==='occPoly'||tool==='occRedo'){const o=selObj(),q=o&&pts.map(p=>norm4(o,p));if(o){occV=null;mutate(()=>o.occPoly=tool==='occRedo'?[q]:[...(o.occPoly||[]),q])}setTool('select');return}
+  if(tool==='occPoly'||tool==='occRedo'){const o=selObj(),q=o&&pts.map(p=>norm4(o,p));if(o)mutate(()=>{let pi=0;if(tool==='occRedo'){o.occPoly=[q];delete o.occLine}else{pi=o.occPoly?.length||0;(o.occPoly??=[]).push(q)}setOccLine(o,pi,'own');occV={key:occKey(),pi,i:-1}});setTool('select');return}
+  if(tool==='occPiece'){const o=selObj(),pi=occPiece();if(pi>=0)mutate(()=>{o.occPoly[pi]=pts.map(p=>norm4(o,p));if(!Array.isArray(o.occLine?.[pi]))setOccLine(o,pi,'own')});setTool('select');return}
+  if(tool==='colRedo'){const o=selObj();if(o){colSel=null;mutate(()=>{o.col='custom';o.colPoly=[pts.map(p=>norm4(o,p))]})}setTool('select');return}
   if(tool==='glassPoly'){const o=selObj();if(o)mutate(()=>{o.glass='poly';(o.glassPoly??=[]).push(pts.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)))});setTool('select');return}
   if(tool==='solid'||tool==='walk'){mutate(()=>{r.collision??={};(r.collision[tool]??=[]).push(pts);sel={type:'shape',cat:tool,i:r.collision[tool].length-1}})}
   if(tool==='occ'||tool==='front'){mutate(()=>{(r.add??=[]).push({name:tool==='front'?'固定前景':'底圖遮擋',p:pts,y:Math.round(Math.max(...pts.map(q=>q[1]))),...(tool==='front'?{front:true}:{})});sel={type:'add',i:r.add.length-1}})}
@@ -1366,6 +1393,7 @@ window.addEventListener('keydown',e=>{if(e.target.matches?.('input,select,textar
   if(tab==='objects'){if(mod&&k==='d'){e.preventDefault();duplicate();return}if(mod&&k==='c'&&selObj()){clipboard=C.clone(selObj());say('已複製物件');return}if(mod&&k==='v'&&clipboard){e.preventDefault();const d={...C.clone(clipboard),id:C.uid('obj'),x:clipboard.x+20,y:clipboard.y+20};addClip(d);return}
     if(k==='delete'||k==='backspace'){e.preventDefault();removeObj();return}const d={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[k];if(d&&selObj()){e.preventDefault();editObj(o=>{o.x+=d[0]*(e.shiftKey?10:1);o.y+=d[1]*(e.shiftKey?10:1)})}}
   if(tab==='lights'&&(k==='delete'||k==='backspace')&&sel?.type==='light'){mutate(()=>{room().lights=room().lights.filter(l=>l.id!==sel.id);sel=null})}
+  if(tab==='collision'&&(k==='delete'||k==='backspace')&&colSelV()){e.preventDefault();delColV();return}
   if(tab==='collision'&&(k==='delete'||k==='backspace')&&sel?.type==='shape'){mutate(()=>{room().collision[sel.cat].splice(sel.i,1);sel=null})}
   if(tab==='depth'&&(k==='delete'||k==='backspace')&&occSelV()){e.preventDefault();delOccV();return}
   if(tab==='depth'&&(k==='delete'||k==='backspace')&&sel?.type==='add'){mutate(()=>{room().add.splice(sel.i,1);sel=null})}

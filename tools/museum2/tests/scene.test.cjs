@@ -75,7 +75,16 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     assert.strictEqual(C.occluders({...cu,occPoly:[box,box]},fa).length,2,'可以多描幾塊');assert.strictEqual(C.occluders({...cu,occPoly:[box,[[0,0],[.1,.1]]]},fa).length,1,'不到三點的略過');
     assert.strictEqual(C.occluders({...cu,occ:'none'},fa).length,0);const fr=C.occluders({...cu,occ:'front'},fa)[0];assert(fr.front&&!fr.depth);
     const dl=C.occluders({...cu,depthLine:[[-.5,.1],[.5,.3]]},fa)[0];assert.deepStrictEqual(dl.depth,[[-.5,.1],[.5,.3]].map(n=>C.fromNorm(cu,n).map(Math.round)),'自己畫的接地線優先');
-    assert.deepStrictEqual(C.occluders({...f0,occPoly:[]},fa),C.occluders(f0,fa),'空的就回到自動')}
+    assert.deepStrictEqual(C.occluders({...f0,occPoly:[]},fa),C.occluders(f0,fa),'空的就回到自動')
+    // 分塊：每塊有自己的接地線（occLine 和 occPoly 同順序；null＝跟整件家具、'own'＝這塊的下緣、陣列＝自己畫的）
+    const L=[[-.4,-.4],[-.1,-.4],[-.1,.1],[-.25,.2],[-.4,0]],R2=[[.1,-.3],[.4,-.3],[.4,.3],[.1,.3]],W=(o,p)=>p.map(n=>C.fromNorm(o,n).map(Math.round)),multi={...f0,occPoly:[L,R2,R2],occLine:['own',[[.1,.25],[.4,.15]],null]};
+    const m0=C.occluders(multi,fa);assert.deepStrictEqual(m0[0].depth,W(multi,[[-.4,0],[-.25,.2],[-.1,.1]]),'這塊的下緣');assert.deepStrictEqual(m0[1].depth,W(multi,[[.1,.25],[.4,.15]]),'這塊自己畫的線');
+    assert.deepStrictEqual(m0[2].depth,C.occluders({...f0,occPoly:[R2]},fa)[0].depth,'沒設定的塊跟整件家具');assert.strictEqual(m0[0].y,Math.max(...m0[0].depth.map(q=>q[1])));
+    C.occluders({...multi,x:f0.x+40,y:f0.y-30},fa).forEach((q,i)=>q.depth.forEach((d,k)=>i<2&&assert(Math.abs(d[0]-m0[i].depth[k][0]-40)<=1&&Math.abs(d[1]-m0[i].depth[k][1]+30)<=1,'接地線跟著家具走')));
+    assert.deepStrictEqual(C.occluders({...multi,occPoly:[[[0,0]],L],occLine:[null,'own']},fa)[0].depth,m0[0].depth,'略過壞掉的塊，順序不能跑掉');
+    // 分塊的碰撞：每塊只擋自己的底部，塊和塊中間可以走
+    const cp=C.pieceBlocks(multi,fa);assert(cp.length>=1);const all=C.blockCells({...f0,col:'full'},fa).length,cel=C.blockCells({...multi,col:'custom',colPoly:cp},fa);assert(cel.length>0&&cel.length<all);
+    assert(cel.every(k=>[L,R2].some(p=>{const b=bb(W(multi,p)),x=(k%C.MW+.5)*C.MK,y=((k-k%C.MW)/C.MW+.5)*C.MK;return x>=b[0]-8&&x<=b[2]+8&&y>=b[1]-8&&y<=b[3]+8})),'碰撞不超出描的範圍')}
     if(gl.length){const g0=gl[0],as=assetOf(g0.asset),q=C.occluders(g0,as)[0];assert.strictEqual(q.glass,1);
       const m=C.glassMask(N.env,g0,as,q.p),a=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let solid=0,see=0;for(let k=3;k<a.length;k+=4){if(a[k]===255)solid++;else if(a[k]>=8&&a[k]<200)see++}
       assert(solid>1000&&see>1000,'玻璃遮擋圖要同時有實心外框和透明玻璃');
