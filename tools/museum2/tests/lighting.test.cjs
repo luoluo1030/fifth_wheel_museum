@@ -1,24 +1,19 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const path=process.argv[2]||__dirname+'/../museum2.html';
-const src=fs.readFileSync(path,'utf8');
-const snippet=src.slice(src.indexOf('// Keep original authored lighting'),src.indexOf('const sprSrc='));
-assert(snippet.includes('drawImage')&&!snippet.includes('g.filter'));
-const calls=[];
-const c=vm.createContext({
-  PIC:{},PREVIEW:null,
-  loadImg:async src=>{calls.push(['load',src]);return src.endsWith('-periods.webp')?{src,width:1500,height:3000}:{src,width:1500,height:1000}},
-  document:{createElement:()=>({getContext:()=>({drawImage:(im,...args)=>calls.push(['crop',args])})})}
-});
+// 時段房間圖：只下載現在這個時段的一張，抓不到才退回白天；每個時段的檔案都在、大小正確
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(process.argv[2]||__dirname+'/../museum2.html','utf8'),ROOT=path.join(__dirname,'../../..');
+const i=src.indexOf('// 房間圖：白天'),snippet=src.slice(i,src.indexOf('const sprSrc='));assert(i>0&&snippet.includes('const pic='));
+const calls=[],gone=new Set(['img/rooms/scene-pets_3.webp','img/spr/x_1.webp']);
+const c=vm.createContext({PIC:{},PREVIEW:null,loadImg:async s=>{calls.push(s);return gone.has(s)?null:{src:s}}});
 vm.runInContext(snippet+'\nthis.pic=pic;',c);
 (async()=>{
-  for(let period=1;period<=3;period++){
-    const r=await c.pic('img/rooms/layout-lobby_'+period+'.webp');
-    assert.equal(r.width,1500);assert.equal(r.height,1000);
-    assert.deepEqual(calls.at(-1),['crop',[0,(period-1)*1000,1500,1000,0,0,1500,1000]]);
-  }
-  await c.pic('img/rooms/scene-lobby_2.webp');assert.deepEqual(calls.at(-1),['crop',[0,1000,1500,1000,0,0,1500,1000]]);assert.deepEqual(calls.at(-2),['load','img/rooms/scene-lobby-periods.webp']);
-  await c.pic('img/rooms/e1_2.webp');assert.deepEqual(calls.at(-1),['load','img/rooms/e1_2.webp']);
-  await c.pic('img/rooms/layout-lobby.webp');assert.deepEqual(calls.at(-1),['load','img/rooms/layout-lobby.webp']);
-  assert.equal(calls.filter(x=>x[0]==='crop').length,4);
-  console.log('PASS: exact period art selection, 1500x1000 slices, original empty-room art and unchanged daylight route.');
+  for(const p of [1,2,3]){const n=calls.length,f='img/rooms/scene-lobby_'+p+'.webp';assert.equal((await c.pic(f)).src,f);assert.deepEqual(calls.slice(n),[f])}
+  assert.equal((await c.pic('img/rooms/scene-pets_3.webp')).src,'img/rooms/scene-pets.webp');
+  assert.equal(await c.pic('img/spr/x_1.webp'),null);
+  const n=calls.length;await c.pic('img/rooms/scene-lobby_1.webp');assert.equal(calls.length,n,'同一張不重抓');
+  // 遊戲用到的每一間、每個時段都有檔案，而且沒有黏在一起的舊檔
+  const {loadImage}=require('@napi-rs/canvas'),rooms=JSON.parse(fs.readFileSync(__dirname+'/../rooms.json','utf8')),fests=JSON.parse(fs.readFileSync(__dirname+'/../festivals.json','utf8'));
+  const imgs=[...Object.values(rooms),...Object.values(fests).flatMap(e=>Object.values(e.rooms))].map(r=>r.img).filter(x=>/\/scene-/.test(x));assert(imgs.length>=14);
+  for(const f of imgs)for(const p of [1,2,3]){const g=path.join(ROOT,f.replace(/\.webp$/,'_'+p+'.webp')),im=await loadImage(g);assert.deepEqual([im.width,im.height],[1500,1000],g)}
+  assert.deepEqual(fs.readdirSync(path.join(ROOT,'img/rooms')).filter(f=>/^scene-.*-periods\.webp$/.test(f)),[]);
+  console.log('PASS: 時段房間圖只抓一張、會退回白天，'+imgs.length+' 間的檔案齊全');
 })().catch(e=>{console.error(e);process.exit(1)});
