@@ -254,7 +254,7 @@ function outlinePanel(s,o){
   const own=!!o.occPoly?.length;
   s.append(el('p','遮擋輪廓（人物會被蓋住的範圍，不會改家具圖片）：','sub'),choice([[false,'自動'],[true,'自己描']],own,v=>{if(v===own)return;occV=null;mutate(()=>{if(v)o.occPoly=C.autoOccPoly(o,assetOf(o.asset));else delete o.occPoly})}));
   if(!own)return;
-  s.append(el('p','拖曳白點改形狀，雙擊邊線加點，點一下白點再按「刪除這個點」或 Delete。輪廓會跟著家具走。','sub'));
+  s.append(el('p','拖曳白點改形狀，雙擊邊線加點，點一下白點再按「刪除這個點」或 Delete。輪廓會跟著家具走。修掉地毯這類底部時，接地線也要一起重畫。','sub'));
   if(occSelV()){s.append(btn('刪除這個點',delOccV,'small'));if(o.occPoly.length>1)s.append(btn('刪除這一塊',delOccLoop,'small danger'))}
   s.append(btn('＋ 多描一塊',()=>setTool('occPoly')),btn('整個重描',()=>setTool('occRedo')),btn('重新從自動輪廓開始',()=>{occV=null;mutate(()=>o.occPoly=C.autoOccPoly(o,assetOf(o.asset)))}));
 }
