@@ -113,6 +113,9 @@ body.emb{background:transparent}body.emb:not(.full) .stage{max-height:var(--mh,n
 .tools button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .tools button:focus-visible{outline:3px solid #f6b73c;outline-offset:2px}
 .stage:has(.dlg:not([hidden])) .tools{display:none}
+/* 許願櫃（館長想入手）：照片放左邊、文字放右邊；手機上內容太長就在框裡捲動，對話時收起右上角的按鈕，才不會壓到字 */
+.dlg .tx:has(.wtp){display:flex;gap:14px;align-items:flex-start}.wtp{order:-1;flex:none;width:auto;aspect-ratio:auto;max-width:38%;object-fit:contain}
+@media (max-width:600px),(max-height:520px){.dlg .tx:has(.wtp,.wtx){max-height:170px;overflow-y:auto}.stage:has(.dlg:not([hidden])) .dice,.stage:has(.dlg:not([hidden])) .snd{display:none}}
 @media (max-width:760px){.tools button{padding:0;width:46px}.tools b{display:none}}
 /* 還沒點過畫面時的提示（電腦） */
 .tapin{position:absolute;left:50%;top:48px;z-index:3;transform:translateX(-50%);padding:4px 14px;border-radius:99px;background:rgba(27,20,16,.82);color:#fff3e3;font-weight:700;font-size:13px;white-space:nowrap;pointer-events:none}
@@ -1750,6 +1753,24 @@ async function cardCase(){const L=await loadCD();
   if(!L.length){link(['卡牌展示櫃的燈正在換，暫時看不清楚裡面的卡。'],'看卡牌收藏櫃','#cards');return}
   const show=(c,t)=>say('sys',[t,cdLine(c)],{extra:cdPic(c),choices:[['看這張卡（新分頁）',()=>openCard(c.id)],['再看一張',()=>show(pickRnd(L),'你把視線移到旁邊的另一張卡：')],['離開展示櫃',null]]});
   show(pickDay(L,'card'),`展示櫃裡收著 ${L.length} 種卡牌，正中間是今天的館長精選：`)}
+/* 珍品館許願櫃＝網站「🛒 館長想入手」（2026-12-23）。
+   清單在伍輪後台「🛒 館長想入手」編輯，由 fifth_wheel_data 匯出到網站的 want/wt.json：[{id,n,k,st(want/save/got),lv(1～3),why,link,img}]，已入手的排在最後。 */
+let WTL=null;
+async function loadWT(){if(WTL)return WTL;try{const r=await fetch(SITE+'want/wt.json',{cache:'no-cache'});const j=r.ok?await r.json():null;if(Array.isArray(j))WTL=j.filter(w=>w&&w.id&&w.n)}catch(e){}return WTL||[]}
+const WTK={game:'🎮 遊戲',vinyl:'💿 黑膠',card:'🃏 卡牌',toy:'🧸 盒玩模型',book:'📚 書',gear:'🎙 裝備',wear:'👗 穿搭',other:'🎁 其他'},WTS={want:'想要',save:'存錢中',got:'已入手'};
+function wtPic(w){const no=document.createElement('i');no.className='wtx';if(!w.img)return no;const im=new Image();im.className='ofp wtp';im.alt=w.n+' 照片';im.decoding='async';
+  const u=SITE+w.img,t=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{im.onerror=()=>im.replaceWith(no);im.src=u};im.src=t;return im}
+const wtLine=w=>{const lv=Math.max(1,Math.min(3,+w.lv||1));return [w.n,`${WTK[w.k]||WTK.other}・${WTS[w.st]||WTS.want}`,`想要程度：${'★'.repeat(lv)}${'☆'.repeat(3-lv)}`,w.why&&`「${w.why}」`].filter(Boolean).join('\n')};
+function openLink(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
+async function wishCase(){const L=await loadWT();
+  if(!L.length){say('sys',['許願櫃的層板還空著，只放了一張小卡。','卡片上寫著：「館長還在想要什麼。」']);return}
+  const left=L.filter(w=>w.st!=='got').length;
+  const show=(i,t)=>{const w=L[i],c=[];
+    if(L.length>1)c.push(['看下一件',()=>show((i+1)%L.length,'你看向旁邊的下一格：')]);
+    if(/^https:\/\//.test(w.link||''))c.push(['看商品（新分頁）',()=>openLink(w.link)]);
+    c.push(go('看整份清單','#want'),['離開許願櫃',null]);
+    say('sys',[t+'\n'+wtLine(w)],{extra:wtPic(w),choices:c})};
+  show(0,left?`許願櫃裡貼著館長想入手的清單，還有 ${left} 件沒到手。最上面這張寫著：`:'許願櫃裡的清單全都蓋上了「已入手」。最上面這張寫著：')}
 const PL=[['（參觀者正盯著展品，看得很入迷。）'],['「聽說實驗室裡在研究糞作，有人玩到精神崩潰……」'],['「我是來看諾琳的，聽說她今天在音樂館。」'],['「館長外套上的徽章好多喔。」'],['「大廳的寶箱要蓋滿章才打得開耶。」'],['「中庭那棵樹是真的耶，還有錦鯉！」'],['「二樓最後面那三間還在施工，好想知道會放什麼。」']];
 const ACT={
   /* 大廳 */
@@ -1761,7 +1782,7 @@ const ACT={
   notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
   cal(){link(['牆上的月曆圈了好幾個日子。','旁邊寫著：「直播日！」「歌回！」「不要再買遊戲！」（最後一個被劃掉了）'],'看這週的直播表','#schedule')},
   /* 中庭 */
-  well(){link(['許願池底下閃著好多枚硬幣。','池邊立著小牌子：「想看什麼遊戲、想聽什麼歌，都可以來許願。」'],'去許願','#wishform')},
+  well(){say('sys',['許願池底下閃著好多枚硬幣。','池邊立著小牌子：「想看什麼遊戲、想聽什麼歌，都可以來許願。」'],{choices:[go('去許願','#wishform'),go('看投票','#vote'),['先不用',null]]})},
   tree(){say('sys',['中庭的大樹一路長到二樓的天井。','樹皮上刻著好幾個名字，最上面兩個是「珞珞」和「諾琳」。'])},
   pond(){say('sys',['錦鯉在池子裡慢慢游。','牌子上寫著：「請勿把糞作丟進池子」。'])},
   /* 遊戲館 */
@@ -1782,7 +1803,7 @@ const ACT={
   gacha(){const g=pickRnd(GAMES);link(['你投了一枚伍輪代幣，扭蛋喀啦喀啦掉下來。','裡面是：'+gameLine(g)],'去糞作輪盤再轉一次','#games-roll')},
   cabinet(){link(['玻璃櫃裡站著一排小公仔。','名牌上寫：「館長的收藏，請勿觸摸」。'],'看微奢收藏櫃','#toys')},
   cards:cardCase,
-  wish(){link(['許願櫃上貼滿了便利貼。','「下次歌回唱這首！」「拜託玩這款！」'],'看投票','#vote')},
+  wish:wishCase,
   /* 小夥伴起居室 */
   cattree(){link(['貓窩裡睡著一隻貓，肚子一起一伏。','窩邊黏著一撮橘色的毛。'],'認識伍輪的小夥伴','#pets')},
   fish(){say('sys',['大魚缸裡的小魚游來游去。','水草後面躲著一隻特別害羞的，跟豆包好像。'])},
