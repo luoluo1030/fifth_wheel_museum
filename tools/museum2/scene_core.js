@@ -176,8 +176,11 @@ const MuseumSceneCore=(()=>{
   }
   /* ---------- 玻璃：人站在展櫃後面時，透過玻璃看得到 ----------
      判斷：被外框圍住、半透明的範圍夠大就算玻璃（葉縫、桌腳間的空隙、地上的陰影、燈光光暈不算）。
-     o.glass＝true／false 可以手動指定；沒寫就自動判斷。 */
+     o.glass＝true／false 可以手動指定；沒寫就自動判斷；'poly'＝只有自己框的範圍（o.glassPoly，和 colPoly 一樣存成跟著家具走的比例座標）。
+     o.glassSee＝人物清楚的程度 0～1，沒寫就是 GLASS_SEE。 */
+  const GLASS_SEE=.6;
   function hasGlass(o,asset){
+    if(o.glass==='poly')return (o.glassPoly||[]).some(p=>p.length>2);
     if(typeof o.glass==='boolean')return o.glass;
     const v=analyze(o,asset),r=v.r;if(!r)return false;if(v.glass!==undefined)return v.glass;
     const {w,h,a}=r,out=new Uint8Array(w*h),st=[],TH=200*(o.opacity??1);
@@ -188,14 +191,19 @@ const MuseumSceneCore=(()=>{
     return v.glass=tint>=400&&tint>=see*.6;
   }
   // 玻璃家具的遮擋圖：黑色＋家具本身的透明度，只留 poly 這一塊。遊戲用它擦掉人物，玻璃越透明、人越清楚
-  // （玻璃部分再打 4 折，隔著淡淡的反光也認得出是誰；外框和展品維持完全擋住）
+  // （玻璃部分預設再打 4 折，隔著淡淡的反光也認得出是誰；外框和展品維持完全擋住）
+  // 自己框範圍時：框內不管素材實不實心都透出人物，框外整塊擋住
   const glassCache=new WeakMap();
   function glassMask(env,o,asset,poly){
-    let c=glassCache.get(poly);if(c)return c;
+    const k0=1-clamp(o.glassSee??GLASS_SEE,0,1),own=o.glass==='poly',key=JSON.stringify([k0,own&&o.glassPoly]),hit=glassCache.get(poly);if(hit?.key===key)return hit.c;
     const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
-    c=env.canvas(w,h);const g=c.getContext('2d');g.translate(-x,-y);g.beginPath();poly.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.clip();drawObject(g,o,asset);
-    const d=g.getImageData(0,0,w,h);for(let k=0;k<d.data.length;k+=4){d.data[k]=d.data[k+1]=d.data[k+2]=0;const v=d.data[k+3],t=clamp((v-160)/56,0,1);d.data[k+3]=Math.round(v*.4*(1-t)+255*t)}
-    g.putImageData(d,0,0);glassCache.set(poly,c);return c;
+    const c=env.canvas(w,h),g=c.getContext('2d'),path=(q,ps)=>{q.translate(-x,-y);q.beginPath();for(const pp of ps){pp.forEach(([a,b],i)=>i?q.lineTo(a,b):q.moveTo(a,b));q.closePath()}};
+    g.save();path(g,[poly]);g.clip();drawObject(g,o,asset);g.restore();// 一定要還原：Node 的 putImageData 會跟著平移和裁切跑，改好的透明度會寫到畫面外
+    // 框起來的範圍（m）和整件輪廓（f）各畫一張，邊緣才會平滑
+    const layer=ps=>{const n=env.canvas(w,h),q=n.getContext('2d');for(const pp of ps){q.save();path(q,[pp]);q.fill();q.restore()}return q.getImageData(0,0,w,h).data};
+    const m=own&&layer((o.glassPoly||[]).map(pp=>pp.map(n=>fromNorm(o,n)))),f=own&&layer([poly]);
+    const d=g.getImageData(0,0,w,h);for(let k=0;k<d.data.length;k+=4){d.data[k]=d.data[k+1]=d.data[k+2]=0;const v=d.data[k+3];if(own){const t=m[k+3]/255;d.data[k+3]=Math.round(v*k0*t+f[k+3]*(1-t));continue}const t=clamp((v-160)/56,0,1);d.data[k+3]=Math.round(v*k0*(1-t)+255*t)}
+    g.putImageData(d,0,0);glassCache.set(poly,{key,c});return c;
   }
   // 一間房的玻璃遮擋圖直向疊成一張；at[i]＝第 i 個遮擋在圖上的位置
   function glassAtlas(env,room,occ,owner,assetOf){
@@ -427,7 +435,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,glassMask,glassAtlas,setGlass,
+  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,GLASS_SEE,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
