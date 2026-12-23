@@ -1167,7 +1167,7 @@ async function previewPrint(urls){await Promise.all(PR.uploads(project.ticket,pr
 /* ================= 文字 ================= */
 const tv={group:'room',room:'lobby',q:'',onlyChanged:false,focus:null,jump:null};
 const T=window.MuseumText;
-const TEXT_GROUPS=['角色台詞','成就與護照','樓層導覽','數位門票','畫面與按鈕','系統與介面','像素塗鴉板','興趣基因圖譜'];
+const TEXT_GROUPS=['角色台詞','成就與護照','樓層導覽','數位門票','畫面與按鈕','系統與介面','像素塗鴉板','興趣基因圖譜','數據觀測站'];
 const SUB_NAME={name:'房間名稱',guide:'樓層導覽介紹'};
 const curText=it=>project.texts?.[it.raw]??it.text;
 const isChanged=it=>project.texts?.[it.raw]!=null&&project.texts[it.raw]!==it.text;

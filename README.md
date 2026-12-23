@@ -95,7 +95,7 @@ npm test
 - `img/arcade/games.js`：2F 街機廳六台機台的小遊戲（積灰侵略者、行李箱大暴走、歌回對決、小橘夜巡、星空藏書閣、公仔合合樂）。手寫的原始碼，走到機台才下載；放在 `img/` 是因為主網站的 sync-museum 只複製 `index.html`、`img/`、`classic/`。改完要跑 `build.py`（更新網址的版本碼）和 `npm test`。達標分數同時寫在 `museum2.html` 的 `AG_LIST`，測試會檢查兩邊一致。最高分存在玩家瀏覽器存檔的 `ag` 欄位。遊戲裡的文字不在編輯器的文字分頁。
 - `img/arcade/u_*.webp`、`tools/museum2/arcade.json`：場景編輯器「🕹 街機」分頁換過的圖，由 `build_scene.cjs` 從 `scene.json` 的 `arcade` 產生，不要手改。圖格清單（`slot()`）和路面顏色（`tint()`）寫在 `games.js`；換圖只影響畫面，不影響碰撞和難度。
 - `print_core.js`：電子門票與樓層導覽的預設內容、整理、畫門票（遊戲、編輯器、重建共用）；`guide_view.js`：導覽畫面。重建時輸出 `print.json` 和 `img/ticket/u_*`、`img/guide/u_*`，不要手改。
-- `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js、gene.js、guide_view.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
+- `text_core.js`、`text_catalog.cjs`：找出遊戲原始碼（museum2.html、doodle.js、gene.js、board.js、guide_view.js）裡的中文字串，產生 `texts_catalog.json`；重建時 `build.py` 把 scene.json 的 `texts` 套回原始碼。改了遊戲文字原始碼後要跑 `npm run texts` 更新清單。
 - `rooms_base.json`：房間原本的門、展品、NPC、特效與地板範圍；`scene.json` 只記錄改動。
 - `editor/assets/packs/*.js`：每間房的家具圖集；`editor/assets/bases/`：四個時段的空房底圖。重建圖集：`python3 tools/museum2/build_object_editor_assets.py /path/to/museum_game`。
 - 17 間底圖共用同一個範本（大小、牆高、地板斜度、門的位置都一樣）：`tools/museum2/base_template/room.py` 用現有素材組出四個時段的底圖，`convert.py` 是當初把家具、互動點換到新底圖的一次性工具，之後不要再跑，會蓋掉編輯器的修改。橫梁的尖頂超出房間圖上緣，由 `roof.py` 另外輸出成 `img/rooms/roof.webp`（四個時段各一列，每間房共用），遊戲和編輯器畫房間時疊上去；換成自己底圖的時段不會疊。`straight.py` 把牆腳、地板邊、橫梁拉成同一個斜度（.47），全館拼起來地板才會連成直線；隔壁房間的距離寫在 `layout_core.js` 和 `museum2.html` 的 `EX`、`SX`，要一起改。

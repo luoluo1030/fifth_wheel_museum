@@ -1,9 +1,9 @@
 /* 產生 texts_catalog.json：遊戲裡所有可以改的文字，依房間／角色／介面分組，給場景編輯器的「文字」分頁用。
-   遊戲原始碼（museum2.html、doodle.js、gene.js、guide_view.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
+   遊戲原始碼（museum2.html、doodle.js、gene.js、board.js、guide_view.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
    --check：只檢查目錄是不是最新的（測試用） */
 const fs=require('fs'),path=require('path'),T=require('./text_core.js');
 const HERE=__dirname;
-const SOURCES=['museum2.html','doodle.js','gene.js','guide_view.js'];
+const SOURCES=['museum2.html','doodle.js','gene.js','board.js','guide_view.js'];
 const base=JSON.parse(fs.readFileSync(path.join(HERE,'rooms_base.json'),'utf8'));
 const ROOM_ORDER=['lobby','atrium','game','music','curio','pets','cinema','life','travel','hall2','studio','lab','library','arcade','e1','e2','e3'];
 // ACT 裡直接指到函式的展品
@@ -29,6 +29,7 @@ function build(){
       const use={file:f,line:lineAt(lit.start),ctx};
       if(f==='doodle.js'){use.group='像素塗鴉板';use.sub=''}
       else if(f==='gene.js'){use.group='興趣基因圖譜';use.sub=''}
+      else if(f==='board.js'){use.group='數據觀測站';use.sub=''}
       else if(lit.start<scriptStart||(lit.kind==='html'||lit.kind==='attr')&&!ctx){use.group='畫面與按鈕';use.sub=''}
       else if(lit.start>a0&&lit.start<a1||FN_HOT[ctx]){const hid=FN_HOT[ctx]||ctx;const rooms=hotRooms[hid];if(rooms){use.group='room';use.room=rooms[0];use.sub=hid}else{use.group='系統與介面';use.sub=sec}}
       else if(f==='guide_view.js'){use.group='樓層導覽';use.sub=''}
