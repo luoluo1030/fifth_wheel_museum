@@ -8,7 +8,7 @@
 |---|---|
 | `index.html` | `tools/museum2/museum2.html` 和同資料夾的 `.js`，再跑 `python3 tools/museum2/build.py` |
 | `tools/museum2/rooms.json`、`scene_overrides.json`、`actors.json`、`music.json`、`festivals.json`、`arcade.json`、`print.json`、`img/rooms/`、`img/spr/u_*`、`img/arcade/u_*`、`img/ticket/u_*`、`img/guide/u_*` | `tools/museum2/scene.json`，再跑 `npm run build:scene` |
-| `tools/museum2/texts_catalog.json` | 改了 `museum2.html`、`doodle.js`、`gene.js` 或 `guide_view.js` 後跑 `npm run texts` |
+| `tools/museum2/texts_catalog.json` | 改了 `museum2.html`、`doodle.js`、`gene.js`、`board.js` 或 `guide_view.js` 後跑 `npm run texts` |
 
 `scene.json` 平常由編輯器（`editor/`，也嵌在伍輪後台）按「💾 存到網站」寫入。站長可能隨時在存檔，所以改之前先拿最新的 main，只改需要的欄位，不要整份重新產生。
 
