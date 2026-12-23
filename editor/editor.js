@@ -12,7 +12,7 @@ const cv=$('cv'),g=cv.getContext('2d');
 const PAD=60,CH=H+PAD;cv.height=CH;g.setTransform(1,0,0,1,0,PAD);let roofImg=null;
 let BASELINE=null,REPO_FULL='',BASE=null,REPO=null,REPO_TEXTS='{}',REPO_ARCADE='',CATALOG=null,REPO_HASH='',project=null,rid='lobby',tab='objects',period=0,sel=null,tool='select',zoom=1,drawStyle='rect',draft=[],drag=null,space=false;
 let history=[],future=[],db=null,saveTimer=0,toastTimer=0,derived=null,derivedTimer=0,litCache=new Map(),litPending=null,showOnion=false,onionAlpha=.5,editQuad=false,showFloor=true,greenKey=true,baseSlot=0,clipboard=null;
-const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true};
+const view={mask:true,shapes:true,occ:false,markers:false,actor:true,grid:false,handles:true,ghost:true};
 let actor={x:0,y:0,path:[]},held=new Set();
 let evt=null,festWork={},focusPt=null;// evt：正在編輯的節慶；festWork：節慶版房間（存檔時只記和平常的差異）
 
@@ -153,6 +153,7 @@ function draw(){
       if(o.depth&&!o.front){g.beginPath();o.depth.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=rr/(s?1.6:3);g.strokeStyle='#77d5f0';g.stroke();if(s)o.depth.forEach(q=>dot(g,q,rr*.8,'#77d5f0'))}
       g.restore()}
     const s=sel?.type==='add'&&r.add?.[sel.i];if(s)s.p.forEach(q=>dot(g,q,rr,'#fff'));
+    const o=tab==='depth'&&selObj();if(o){drawGlassGhost(o);if(o.glass==='poly')for(const w of glassPolys(o)){g.save();poly(g,w);g.fillStyle='rgba(150,230,255,.12)';g.fill();g.lineWidth=rr/2.5;g.strokeStyle='#96e6ff';g.stroke();g.restore();w.forEach(q=>dot(g,q,rr,'#fff'))}}
   }
   if(tab==='positions'||view.markers)drawMarkers(rr);
   if(tab==='lights')for(const l of r.lights||[]){const on=sel?.type==='light'&&sel.id===l.id;g.save();g.setLineDash([rr*2,rr]);g.lineWidth=rr/(on?2:3);g.strokeStyle=l.color||'#ffd68c';g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*(l.flat??.55),0,0,Math.PI*2);g.stroke();g.restore();dot(g,[l.x,l.y],rr*1.4,l.color||'#ffd68c');if(on)dot(g,[l.x+l.r,l.y],rr*1.2,'#fff')}
@@ -197,6 +198,26 @@ function tiltIcon(p,rr){const r=rr*2.2,a=r*.62,h=r*.24;dot(g,p,r,'#2f7fd6','#fff
 // 角度：整數、限制在 ±75°，接近 0 就回正；0 不寫進存檔
 function setTilt(o,k,v){v=Math.round(C.clamp(v,-C.TILT,C.TILT));if(Math.abs(v)<2)v=0;if(v)o[k]=v;else delete o[k]}
 const actorCv=canvas(10,10),ax=actorCv.getContext('2d');
+// 自己框的玻璃範圍（畫面座標）
+function glassPolys(o){return (o.glassPoly||[]).map(p=>p.map(n=>C.fromNorm(o,n)))}
+// 示範人物站哪裡：玻璃最多、最不會被展品擋住的位置（每個輪廓只算一次）
+const ghostSpot=new WeakMap();
+function glassSpot(o,a,q,w,h){
+  const m=C.glassMask(env,{...o,glassSee:.5},a,q.p),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data,W0=m.width,H0=m.height,see=(x,y)=>{const v=d[(y*W0+x)*4+3];return v>=4&&v<=110?1:0};
+  let best=-1,at=[0,0];const X=Math.max(1,W0-w),Y=Math.max(1,H0-h);
+  for(let y=0;y<Y;y+=8)for(let x=0;x<X;x+=8){let n=0;for(let j=2;j<h;j+=6)for(let i=2;i<w;i+=6)if(x+i<W0&&y+j<H0)n+=see(Math.floor(x+i),Math.floor(y+j));if(n>best){best=n;at=[x,y]}}
+  return [Math.round(q.b[0]+at[0]),Math.round(q.b[1]+at[1])];
+}
+// 前後圖層：選到有玻璃的家具時，在玻璃後面放一個示範人物，調透明度馬上看得到
+function drawGlassGhost(o){
+  const a=assetOf(o.asset),me=project.actors?.[A.PLAYER];if(!a||!me||!view.ghost||o.hidden)return;
+  const q=derived.occ.map((v,i)=>[v,occOwner(i)]).filter(([v,id])=>v.glass&&id===o.id).map(v=>v[0]).sort((x,y)=>(y.b[2]-y.b[0])*(y.b[3]-y.b[1])-(x.b[2]-x.b[0])*(x.b[3]-x.b[1]))[0],sp=q&&poseImg(A.PLAYER,{dir:'down',moving:false,ms:0,speed:me.speed});if(!sp)return;
+  const h=sp.h*.5*(me.scale||1),w=sp.im.naturalWidth*h/sp.im.naturalHeight,own=o.glass==='poly'&&glassPolys(o)[0];let x,y;
+  if(own){const xs=own.map(p=>p[0]),ys=own.map(p=>p[1]);x=Math.round((Math.min(...xs)+Math.max(...xs)-w)/2);y=Math.round((Math.min(...ys)+Math.max(...ys)-h)/2)}
+  else{let s=ghostSpot.get(q.p);if(!s)ghostSpot.set(q.p,s=glassSpot(o,a,q,w,h));[x,y]=s}
+  actorCv.width=Math.ceil(w);actorCv.height=Math.ceil(h);ax.drawImage(sp.im,0,0,w,h);ax.globalCompositeOperation='destination-out';ax.drawImage(C.glassMask(env,o,a,q.p),q.b[0]-x,q.b[1]-y);ax.globalCompositeOperation='source-over';
+  g.drawImage(actorCv,x,y);
+}
 function drawActor(){
   const me=project.actors?.[A.PLAYER],sp=me&&poseImg(A.PLAYER,{dir:actor.dir||'down',moving:!!actor.moving,ms:actor.ms||0,speed:me.speed});if(!sp)return;
   const h=sp.h*.5*(me.scale||1),w=sp.im.naturalWidth*h/sp.im.naturalHeight,b=[Math.floor(actor.x-w/2-18),Math.floor(actor.y-h-24),Math.ceil(actor.x+w/2+18),Math.ceil(actor.y+18)],bob=actor.moving&&!sp.frames?Math.abs(Math.sin(actor.ms/110))*7:0;
@@ -225,6 +246,18 @@ const TABS={
   preview:{title:'試走',hint:'點地板讓人物走過去，或用 WASD／方向鍵。想看真正的遊戲畫面，按上方「📱 手機預覽」。',legend:[]}
 };
 function setTab(t){if(!tabAllowed(t))t='objects';if(tab==='music'&&t!=='music')MA()?.stop();if(t==='actors'&&tab!=='actors'&&!actSel)actSel={id:Object.keys(project.actors).find(k=>k!==A.PLAYER),slot:0};if(t==='texts'&&tab!=='texts')tv.room=rid;tab=t;const tx=['texts','arcade','layout','ticket','guide'].includes(t);if(t==='guide'){gd.room=rid;gd.floor=BASE[rid].floor}$('textPane').replaceChildren();$('textPane').classList.remove('lay-pane','pr-pane');document.body.classList.toggle('lay-mode',t==='layout');if(t==='layout'){lay.floor=BASE[rid].floor;lay.view=null;setTimeout(layLoad)}if(t==='arcade')agStart(true);$('viewport').hidden=tx;document.querySelector('.zoom').hidden=tx&&t!=='layout';$('textPane').hidden=!tx;sel=null;draft=[];drag=null;tool=t==='preview'?'walk':'select';document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='lights'&&!period)setPeriod(2);refresh()}
+// 前後圖層裡的玻璃設定：怎麼判斷玻璃、自己框範圍、透明度
+function glassPanel(s,o){
+  const a=assetOf(o.asset),see=C.hasGlass({...o,glass:undefined},a),n=(o.glassPoly||[]).length,cur=o.glass===undefined?'auto':o.glass==='poly'?'poly':o.glass?'on':'off';
+  s.append(el('p','人物站在後面時，透過玻璃看得到嗎：','sub'),choice([['auto','自動（'+(see?'有玻璃':'沒玻璃')+'）'],['on','透出人物'],['poly','自己框範圍'],['off','整件擋住']],cur,v=>{
+    if(v==='poly'&&!n)return setTool('glassPoly');mutate(()=>{if(v==='auto')delete o.glass;else o.glass=v==='poly'?'poly':v==='on'})}));
+  if(cur==='poly')s.append(el('p','框起來的地方會透出後面的人物，實心的圖也可以；框外整件擋住。拖曳白點改形狀，雙擊邊線加頂點。框會跟著家具移動、縮放和傾斜。','sub'),btn('＋ 多框一塊',()=>setTool('glassPoly')),btn('清掉重框',()=>{mutate(()=>{delete o.glassPoly;delete o.glass});setTool('glassPoly')}));
+  else s.append(el('p','依素材本身的透明度。圖是實心的，或只想讓一部分透出人物，就用「自己框範圍」。','sub'));
+  if(!C.hasGlass(o,a))return;
+  s.append(range('玻璃透明度 %',Math.round((o.glassSee??C.GLASS_SEE)*100),v=>mutate(()=>{if(v===Math.round(C.GLASS_SEE*100))delete o.glassSee;else o.glassSee=v/100}),0,100,5),el('p','數字越大，後面的人越清楚；0% 就是素材原本的透明度。預設 '+C.GLASS_SEE*100+'%。','sub'));
+  if(o.glassSee!==undefined)s.append(btn('改回預設',()=>mutate(()=>delete o.glassSee)));
+  s.append(btn(view.ghost?'✓ 顯示示範人物':'顯示示範人物',()=>{view.ghost=!view.ghost;refresh()}));
+}
 function setTool(t){tool=t;draft=[];drag=null;refresh()}
 function toolbar(){
   const tb=$('toolbar');tb.replaceChildren();if(tab==='texts')return textToolbar(tb);if(tab==='actors')return actorToolbar(tb);if(tab==='music')return musicToolbar(tb);if(tab==='arcade')return arcadeToolbar(tb);if(tab==='layout')return layoutToolbar(tb);if(tab==='ticket')return ticketToolbar(tb);if(tab==='guide')return guideToolbar(tb);const T=(id,label,cls='')=>{const b=btn(label,()=>setTool(id),'tool small'+(tool===id?' active':'')+(cls?' '+cls:''));return b};
@@ -241,9 +274,9 @@ function toolbar(){
 function drawStyleBtns(){const d=el('span',null,'row');d.append(btn('矩形框',()=>{drawStyle='rect';draft=[];refresh()},'small'+(drawStyle==='rect'?' active':'')),btn('多邊形',()=>{drawStyle='poly';draft=[];refresh()},'small'+(drawStyle==='poly'?' active':'')));return d}
 function lbl(text,v,fn){const l=el('label',null,'row'),i=el('input');i.type='checkbox';i.checked=v;i.onchange=()=>fn(i.checked);l.append(i,document.createTextNode(text));l.style.fontSize='12px';return l}
 function guidance(){
-  const info=TABS[tab];$('opTitle').textContent=tool==='select'||tool==='walk'?info.title:{solid:'新增阻擋區',walk:'新增通行區',occ:'新增底圖遮擋',front:'新增固定前景',depthLine:'畫接地線',addLight:'放一盞燈',place:'放置人物',colPoly:'畫自訂碰撞'}[tool]||info.title;
-  $('hint').textContent=['solid','walk','occ','front','colPoly'].includes(tool)?(drawStyle==='rect'&&tool!=='colPoly'?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著家具貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
-  const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
+  const info=TABS[tab];$('opTitle').textContent=tool==='select'||tool==='walk'?info.title:{solid:'新增阻擋區',walk:'新增通行區',occ:'新增底圖遮擋',front:'新增固定前景',depthLine:'畫接地線',addLight:'放一盞燈',place:'放置人物',colPoly:'畫自訂碰撞',glassPoly:'框玻璃範圍'}[tool]||info.title;
+  $('hint').textContent=['solid','walk','occ','front','colPoly','glassPoly'].includes(tool)?(drawStyle==='rect'&&!['colPoly','glassPoly'].includes(tool)?'按住拖曳出矩形，放開完成。':'逐點點出輪廓，點回起點或按「完成」。'):tool==='depthLine'?'沿著家具貼地的邊由左到右點，至少兩點，再按「完成」。':info.hint;
+  const da=$('drawActions');da.replaceChildren();if(draft.length||['depthLine','colPoly','glassPoly'].includes(tool)||(drawStyle==='poly'&&['solid','walk','occ','front'].includes(tool)))da.append(btn('上一步',()=>{draft.pop();refresh()}),btn('完成',finishDraft,'small primary'),btn('取消',()=>setTool('select')));
   const lg=$('legend');lg.replaceChildren();for(const [c,t] of info.legend){const s=el('span'),d=el('i',null,'sw');d.style.background=c;s.append(d,document.createTextNode(t));lg.append(s)}
   if(tab==='music'){$('roomStat').textContent=`${roomLabel(rid)}・${C.PERIODS[period]}：♪ ${songName(roomSong(rid,period))}`;return}
   if(tab==='actors'){const n=actorsAt(rid).length;$('roomStat').textContent=`${clockLabel()} 這間房有 ${n} 位`;return}
@@ -388,7 +421,7 @@ function renderInspector(){
   if(tab==='depth'){const o=selObj();
     if(o){const s=section(o.name);s.append(el('p','人物和這件家具的前後關係：','sub'),choice([['auto','依腳底前後'],['front','永遠在人物前面'],['none','不遮擋']],o.occ||'auto',v=>mutate(()=>o.occ=v)));
       if((o.occ||'auto')==='auto'){s.append(el('p',o.depthLine?.length?'接地線是你畫的，會跟著家具移動。':'接地線是自動算的（家具貼地的下緣）。人物腳底在這條線後面時會被家具擋住。','sub'),btn(o.depthLine?.length?'重畫接地線':'自己畫接地線',()=>setTool('depthLine'),'small primary'));if(o.depthLine?.length)s.append(btn('改回自動',()=>mutate(()=>delete o.depthLine)))}
-      if(o.occ!=='none'){const see=C.hasGlass({...o,glass:undefined},assetOf(o.asset));s.append(el('p','人物站在後面時，透過玻璃看得到嗎：','sub'),choice([['auto','自動（'+(see?'有玻璃':'沒玻璃')+'）'],['on','透出人物'],['off','整件擋住']],o.glass===undefined?'auto':o.glass?'on':'off',v=>mutate(()=>{if(v==='auto')delete o.glass;else o.glass=v==='on'})),el('p','依素材本身的透明度：玻璃越透明，後面的人越清楚。','sub'))}
+      if(o.occ!=='none')glassPanel(s,o);
       box.append(s);return}
     if(sel?.type==='add'){const a=r.add[sel.i];if(!a){sel=null;return renderInspector()}const s=section(a.name||'手畫遮擋');s.append(field('名稱',a.name||'',v=>mutate(()=>a.name=String(v).slice(0,60)),{type:'text'}),choice([[false,'依腳底前後'],[true,'永遠在前面']],!!a.front,v=>mutate(()=>a.front=v)));
       if(!a.front)s.append(field('接地 Y',a.y,v=>mutate(()=>a.y=v),{min:0,max:H}));s.append(btn('刪除',()=>mutate(()=>{r.add.splice(sel.i,1);sel=null}),'small danger'));box.append(s);return}
@@ -465,7 +498,7 @@ cv.addEventListener('pointerdown',e=>{
   if(r.legacy)return;
   // 繪圖工具
   if(['solid','walk','occ','front'].includes(tool)){if(drawStyle==='rect'){drag={kind:'box',a:p,b:p,pointer:e.pointerId};cv.setPointerCapture(e.pointerId)}else{if(draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh()}return}
-  if(tool==='depthLine'||tool==='colPoly'){if(tool==='colPoly'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
+  if(tool==='depthLine'||tool==='colPoly'||tool==='glassPoly'){if(tool!=='depthLine'&&draft.length>=3&&near(p,draft[0],rr))return finishDraft();draft.push(p.map(Math.round));refresh();return}
   if(tool==='addLight'){const l={id:C.uid('light'),name:'燈 '+((r.lights||[]).length+1),x:Math.round(p[0]),y:Math.round(p[1]),r:120,color:'#ffd68c',strength:.7,flat:.55,periods:[0,.55,1,.8]};mutate(()=>{(r.lights??=[]).push(l);sel={type:'light',id:l.id}});setTool('select');return}
   if(tab==='objects'){let o=selObj(),kind=null,corner=-1;
     if(o&&!o.locked&&!o.hidden){const h=handles(o);if(near(p,h.tilt,rr*1.5))kind='tilt';else if(near(p,h.rot,rr))kind='rotate';else{corner=h.c.findIndex(q=>near(p,q,rr));if(corner>=0)kind='scale'}}
@@ -482,6 +515,7 @@ cv.addEventListener('pointerdown',e=>{
     for(const cat of ['solid','walk']){const i=(r.collision?.[cat]||[]).findIndex(pp=>C.inPoly(pp,...p));if(i>=0&&view.shapes){sel={type:'shape',cat,i};refresh();start({kind:'shapeMove',orig:C.clone(r.collision[cat][i])});return}}
     const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
   if(tab==='depth'){
+    const go=selObj();if(go?.glass==='poly')for(const [pi,w] of glassPolys(go).entries()){const i=vertexHit(p,w,rr);if(i>=0){start({kind:'glassV',pi,i});return}}
     if(sel?.type==='add'){const a=r.add[sel.i],i=vertexHit(p,a.p,rr);if(i>=0){start({kind:'addV',i});return}if(C.inPoly(a.p,...p)){start({kind:'addMove',orig:C.clone(a)});return}}
     const ai=(r.add||[]).findIndex(a=>C.inPoly(a.p,...p));if(ai>=0){sel={type:'add',i:ai};refresh();start({kind:'addMove',orig:C.clone(r.add[ai])});return}
     const ob=hitObj(p);sel=ob?{type:'obj',id:ob.id}:null;refresh();return}
@@ -504,6 +538,7 @@ cv.addEventListener('pointermove',e=>{
     case 'light':{const l=r.lights.find(x=>x.id===drag.id);l.x=Math.round(drag.orig.x+dx);l.y=Math.round(drag.orig.y+dy);break}
     case 'lightR':{const l=r.lights.find(x=>x.id===drag.id);l.r=Math.round(C.clamp(Math.hypot(p[0]-l.x,(p[1]-l.y)/(l.flat??.55)),10,900));break}
     case 'colV':{const o=selObj();o.colPoly[drag.pi][drag.i]=C.toNorm(o,p).map(n=>Math.round(n*10000)/10000);break}
+    case 'glassV':{const o=selObj();o.glassPoly[drag.pi][drag.i]=C.toNorm(o,p).map(n=>Math.round(n*10000)/10000);break}
     case 'shapeV':{r.collision[sel.cat][sel.i][drag.i]=p.map(Math.round);break}
     case 'shapeMove':{r.collision[sel.cat][sel.i]=drag.orig.map(q=>[Math.round(q[0]+dx),Math.round(q[1]+dy)]);break}
     case 'addV':{r.add[sel.i].p[drag.i]=p.map(Math.round);break}
@@ -526,6 +561,7 @@ cv.addEventListener('pointerup',e=>endDrag(e));cv.addEventListener('pointercance
 cv.addEventListener('dblclick',e=>{const p=pt(e),rr=R()*1.4,r=room();
   if(tab==='collision'&&sel?.type==='shape'){const pp=r.collision[sel.cat][sel.i],i=edgeHit(p,pp,rr);if(i>=0)mutate(()=>pp.splice(i+1,0,p.map(Math.round)))}
   if(tab==='collision'){const o=selObj();if(o?.col==='custom')for(const pp of o.colPoly||[]){const w=pp.map(n=>C.fromNorm(o,n)),i=edgeHit(p,w,rr);if(i>=0){mutate(()=>pp.splice(i+1,0,C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)));break}}}
+  if(tab==='depth'){const o=selObj();if(o?.glass==='poly')for(const [pi,w] of glassPolys(o).entries()){const i=edgeHit(p,w,rr);if(i>=0){mutate(()=>o.glassPoly[pi].splice(i+1,0,C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)));break}}}
   if(tab==='depth'&&sel?.type==='add'){const a=r.add[sel.i],i=edgeHit(p,a.p,rr);if(i>=0)mutate(()=>a.p.splice(i+1,0,p.map(Math.round)))}});
 cv.addEventListener('dragover',e=>e.preventDefault());
 cv.addEventListener('drop',e=>{e.preventDefault();const id=e.dataTransfer.getData('text/x-museum-asset');if(id)addAsset(id,pt(e));else if(e.dataTransfer.files.length)importImages(e.dataTransfer.files,pt(e))});
@@ -536,6 +572,7 @@ function finishDraft(){
   if(tool==='depthLine'){const o=selObj();const q=pts.sort((a,b)=>a[0]-b[0]).filter((p,i,a)=>i===0||p[0]!==a[i-1][0]);if(!o||q.length<2){say('接地線至少要兩個不同 X 的點',true);return}mutate(()=>o.depthLine=q.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)));setTool('select');return}
   if(pts.length<3){say('至少要三個點',true);return}
   if(tool==='colPoly'){const o=selObj();if(o)mutate(()=>{o.col='custom';(o.colPoly??=[]).push(pts.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)))});setTool('select');return}
+  if(tool==='glassPoly'){const o=selObj();if(o)mutate(()=>{o.glass='poly';(o.glassPoly??=[]).push(pts.map(p=>C.toNorm(o,p).map(n=>Math.round(n*10000)/10000)))});setTool('select');return}
   if(tool==='solid'||tool==='walk'){mutate(()=>{r.collision??={};(r.collision[tool]??=[]).push(pts);sel={type:'shape',cat:tool,i:r.collision[tool].length-1}})}
   if(tool==='occ'||tool==='front'){mutate(()=>{(r.add??=[]).push({name:tool==='front'?'固定前景':'底圖遮擋',p:pts,y:Math.round(Math.max(...pts.map(q=>q[1]))),...(tool==='front'?{front:true}:{})});sel={type:'add',i:r.add.length-1}})}
   draft=[];tool='select';refresh();

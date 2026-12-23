@@ -64,7 +64,16 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     if(gl.length){const g0=gl[0],as=assetOf(g0.asset),q=C.occluders(g0,as)[0];assert.strictEqual(q.glass,1);
       const m=C.glassMask(N.env,g0,as,q.p),a=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let solid=0,see=0;for(let k=3;k<a.length;k+=4){if(a[k]===255)solid++;else if(a[k]>=8&&a[k]<200)see++}
       assert(solid>1000&&see>1000,'玻璃遮擋圖要同時有實心外框和透明玻璃');
-      assert.strictEqual(C.hasGlass({...g0,glass:false},as),false,'可以手動改成整件擋住')}
+      assert.strictEqual(C.hasGlass({...g0,glass:false},as),false,'可以手動改成整件擋住');
+      // 透明度：同一個輪廓換數值要重畫，越透明擦掉越少；沒寫＝預設；外框不受影響
+      const alpha=o=>{const c=C.glassMask(N.env,o,as,q.p);return c.getContext('2d').getImageData(0,0,c.width,c.height).data},sum=d=>{let n=0;for(let k=3;k<d.length;k+=4)n+=d[k];return n},full=d=>{let n=0;for(let k=3;k<d.length;k+=4)if(d[k]===255)n++;return n};
+      const lo=alpha({...g0,glassSee:.1}),hi=alpha({...g0,glassSee:1}),df=alpha(g0);assert(sum(lo)>sum(df)&&sum(df)>sum(hi),'透明度滑桿有作用');assert.strictEqual(full(hi),full(df),'外框照樣擋住');assert.deepStrictEqual(alpha({...g0,glassSee:C.GLASS_SEE}),df,'預設值');
+      // 自己框範圍：框內透出、框外整塊擋住，框跟著家具走
+      const box=[[-.2,-.2],[.2,-.2],[.2,.2],[-.2,.2]],po={...g0,glass:'poly',glassPoly:[box],glassSee:1};
+      assert(C.hasGlass(po,as)&&!C.hasGlass({...po,glassPoly:[]},as),'有框才算玻璃');assert.strictEqual(C.occluders(po,as)[0].glass,1);
+      const pm=alpha(po),b=Depth.geometry(q).b,mw=b[2]-b[0],at=(d,n,o=po,bb=b,ww=mw)=>{const [x,y]=C.fromNorm(o,n);return d[((Math.round(y)-bb[1])*ww+Math.round(x)-bb[0])*4+3]};
+      assert.strictEqual(at(pm,[0,0]),0,'框內完全透出');assert(full(pm)>1000,'框外擋住');
+      const mv={...po,x:po.x+40,y:po.y-20},mq=C.occluders(mv,as)[0],mc=C.glassMask(N.env,mv,as,mq.p),mb=Depth.geometry(mq).b,md=mc.getContext('2d').getImageData(0,0,mc.width,mc.height).data;assert.strictEqual(at(md,[0,0],mv,mb,mb[2]-mb[0]),0,'框跟著家具移動')}
     for(const [id,r] of Object.entries(rooms)){const g=r.occ.filter(o=>o.glass);assert.strictEqual(!!g.length,!!r.glass,id+' 玻璃圖');if(!r.glass)continue;
       const im=await N.loadImageFile(r.glass);assert(im,id+' 缺少 '+r.glass);for(const o of g){const b=Depth.geometry(o).b;assert(o.glass[0]+b[2]-b[0]<=im.width&&o.glass[1]+b[3]-b[1]<=im.height,id+' 玻璃圖範圍')}}}
 
