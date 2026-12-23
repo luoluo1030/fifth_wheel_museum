@@ -33,6 +33,7 @@ const DD=(()=>{
           <button type="button" class="ticket-download" data-dd="send">📮 送出投稿</button>
           <p class="dd-st" id="dd-st" role="status"></p>
           <p class="ticket-note">送出後要等館員審核才會公開，請不要畫不雅、攻擊別人或侵權的內容。同一台裝置每 10 分鐘可以投一張。草稿只存在這台瀏覽器。</p>
+          <p class="ticket-note"><a href="https://luoluo1030.github.io/fifth_wheel_v2/privacy/" target="_blank" rel="noopener" style="color:inherit">隱私說明</a></p>
         </div>
       </div>
       <div class="dd-wall" hidden><p class="ticket-note" id="dd-wst">讀取中…</p><div class="dd-grid" id="dd-grid"></div></div>

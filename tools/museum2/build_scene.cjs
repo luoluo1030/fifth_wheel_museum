@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 由 scene.json（場景編輯器的存檔）重建遊戲用的房間：
-   - img/rooms/scene-<房>.webp（白天）與 scene-<房>-periods.webp（傍晚／晚上／凌晨直向三張）
+   - img/rooms/scene-<房>.webp（白天）與 scene-<房>_1／_2／_3.webp（傍晚／晚上／凌晨各一張，遊戲只下載現在這個時段）
    - tools/museum2/rooms.json（可走遮罩、遮擋、互動點、特效位置，全部依家具目前的位置算好）
    - 新上傳的圖（scene.json 裡的 data:）存成 editor/assets/uploads/<id>.webp，scene.json 改成檔案路徑
    之後執行 python3 tools/museum2/build.py 產生 index.html。
@@ -59,7 +59,7 @@ async function main(){
       const room=C.festRoom(src,d),missing=(room.layers||[]).filter(o=>!assetOf(o.asset)).map(o=>o.asset);
       if(missing.length)throw Error((ev.name||eid)+' '+rid+' 缺少素材：'+[...new Set(missing)].join(', '));
       const baked=C.bakeRoom(rid,b,room,assetOf);baked.img='img/rooms/scene-'+rid+'--'+eid+'.webp';delete baked.ground;writeGlass(baked,room,baked.occOwner,assetOf);if(baked.glass)keepFest.add(path.basename(baked.glass));TX.roomTexts(baked,b,scene.texts);place(rid,baked);
-      out.rooms[rid]=baked;keepFest.add(path.basename(baked.img));keepFest.add('scene-'+rid+'--'+eid+'-periods.webp');
+      out.rooms[rid]=baked;keepFest.add(path.basename(baked.img));for(const p of [1,2,3])keepFest.add('scene-'+rid+'--'+eid+'_'+p+'.webp');
       if(only&&!only.includes(rid))continue;
       if(!process.argv.includes('--no-images')){await renderRoom(rid,room,baked.img,assetOf);console.log(rid,'節慶',out.name,'ok')}
     }
@@ -119,14 +119,14 @@ function legacyGlass(rid,r,room,assetOf){
     for(const n of C.occluders(o,a)){const i=r.occ.findIndex(q=>JSON.stringify(q.p)===JSON.stringify(n.p));if(i>=0){r.occ[i].glass=1;owner[i]=o.id}}}
   writeGlass(r,room,owner,assetOf);
 }
-// 白天一張、傍晚／晚上／凌晨直向疊成一張
+// 白天、傍晚、晚上、凌晨各一張（2026-12-23：以前三個時段黏成一張，晚上逛博物館要多下載兩個用不到的時段）
 async function renderRoom(rid,room,rel,assetOf){
   const imgs=await baseImages(rid,room);
   const day=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf},room.layers||[],assetOf,room.lights,0);
   fs.writeFileSync(path.join(ROOT,rel),day.toBuffer('image/webp',82));
-  const atlas=N.createCanvas(1500,3000),ag=atlas.getContext('2d');
-  for(const p of [1,2,3]){const c=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf,periodImg:imgs.periods[p],periodTf:imgs.periodTf[p],lut:imgs.lut[p],tintOnly:!imgs.periods[p]},room.layers||[],assetOf,room.lights,p);ag.drawImage(c,0,(p-1)*1000)}
-  fs.writeFileSync(path.join(ROOT,rel.replace(/\.webp$/,'-periods.webp')),atlas.toBuffer('image/webp',80));
+  for(const p of [1,2,3]){const c=C.compose(N.env,{day:imgs.day,dayTf:imgs.dayTf,periodImg:imgs.periods[p],periodTf:imgs.periodTf[p],lut:imgs.lut[p],tintOnly:!imgs.periods[p]},room.layers||[],assetOf,room.lights,p);
+    fs.writeFileSync(path.join(ROOT,rel.replace(/\.webp$/,'_'+p+'.webp')),c.toBuffer('image/webp',80))}
+  fs.rmSync(path.join(ROOT,rel.replace(/\.webp$/,'-periods.webp')),{force:true});
 }
 // 底圖：預設用 editor/assets/bases/<房>_<時段>.webp；底圖分頁換過的用自訂圖。
 // 自訂了白天、但沒有自訂某個時段：用原本「白天→該時段」的色調對應表調色。
