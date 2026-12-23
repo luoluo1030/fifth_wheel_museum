@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..'),T=require(root+'/text_core.js');
 const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json'));
 const cat=JSON.parse(fs.readFileSync(root+'/texts_catalog.json'));
 assert(cat.items.length>400,'文字清單太少');
-for(const f of ['museum2.html','doodle.js','guide_view.js']){
+for(const f of ['museum2.html','doodle.js','gene.js','guide_view.js']){
   const src=fs.readFileSync(path.join(root,f),'utf8'),lits=T.extract(f,src);
   assert.strictEqual(T.apply(f,src,{}),src,f+' 沒改文字時要完全一樣');
   assert.strictEqual(T.apply(f,src,Object.fromEntries(lits.map(l=>[l.raw,l.text]))),src,f+' 改回原文要完全一樣');
