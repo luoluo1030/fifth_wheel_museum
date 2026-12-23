@@ -226,6 +226,23 @@ const MuseumSceneCore=(()=>{
     const bot=[...at].sort((a,b)=>a[0]-b[0]);
     return {poly,bot:bot.length>=2?bot:[[l,b],[r,b]]};
   }
+  // 一塊輪廓的下緣（下凸包）：桌子、椅子會連成腳到腳的線；由左到右，X 不重複
+  function lowerEdge(poly){
+    const at=new Map();for(const [x,y] of poly)at.set(x,Math.max(y,at.get(x)??-Infinity));
+    const h=[];for(const q of [...at].sort((a,b)=>a[0]-b[0])){while(h.length>=2){const [a,b]=h.slice(-2);if((b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0])<0)break;h.pop()}h.push(q)}
+    return h;
+  }
+  // 第 pi 塊的接地線（o.occLine 和 occPoly 同順序）：'own'＝這塊的下緣、陣列＝自己畫的；null＝跟整件家具
+  function pieceLine(o,pi,poly){const l=o.occLine?.[pi];if(l==='own')return lowerEdge(poly);return l?.length>=2?l.map(n=>fromNorm(o,n).map(Math.round)).sort((a,b)=>a[0]-b[0]):null}
+  // 依描好的每一塊各自算底座，塊和塊中間留空（正規化座標，給自訂碰撞當起點）
+  function pieceBlocks(o,asset){
+    const {r}=analyze(o,asset),out=[];if(!r)return out;
+    for(const n of o.occPoly||[]){if(n.length<3)continue;
+      const p=n.map(q=>fromNorm(o,q)),a=r.a.map((v,k)=>{const i=k%r.w;return v&&inPoly(p,(r.x0+i)*S+S/2,(r.y0+(k-i)/r.w)*S+S/2)?v:0}),set=new Set();
+      for(const part of footprint({...r,a}))part.cells.forEach((v,k)=>{if(!v)return;const i=k%r.w,X=Math.floor((r.x0+i)*S/MK),Y=Math.floor((r.y0+(k-i)/r.w)*S/MK);if(X>=0&&Y>=0&&X<MW&&Y<MH)set.add(Y*MW+X)});
+      for(const q of cellsToPolys([...set])){const t=simplifyLoop(q,MK*1.25);out.push((t.length>=3?t:q).map(w=>toNorm(o,w).map(v=>Math.round(v*10000)/10000)))}}
+    return out;
+  }
   // 自己描輪廓的起點：自動輪廓，點數減到拖得動（正規化座標，多邊形陣列）
   function autoOccPoly(o,asset){
     const ps=analyze(o,asset).parts.filter(p=>p.poly).map(p=>{let q=p.poly;for(let e=3;q.length>24&&e<40;e*=1.3)q=simplifyLoop(p.poly,e);return q.length>=3?q:p.poly});
@@ -233,11 +250,12 @@ const MuseumSceneCore=(()=>{
   }
   function occluders(o,asset){
     const mode=o.occ||'auto';if(mode==='none'||o.hidden)return [];
-    const v=analyze(o,asset),out=[],drawn=o.occPoly?.length?o.occPoly.filter(p=>p.length>=3).map(p=>drawnPart(p.map(n=>fromNorm(o,n).map(Math.round)),v.parts)):null;
+    const v=analyze(o,asset),out=[],drawn=o.occPoly?.length?o.occPoly.flatMap((n,pi)=>{if(n.length<3)return [];const p=n.map(q=>fromNorm(o,q).map(Math.round)),line=pieceLine(o,pi,p);return [line?{poly:p,bot:line,line}:drawnPart(p,v.parts)]}):null;
     for(const p of drawn||v.parts){if(!p.poly)continue;
       const occ={p:p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
       if(hasGlass(o,asset))occ.glass=1;
       if(mode==='front')occ.front=true;
+      else if(p.line)occ.depth=p.line;
       else if(o.depthLine?.length>=2)occ.depth=o.depthLine.map(n=>fromNorm(o,n).map(Math.round)).sort((a,b)=>a[0]-b[0]);
       else{const d=[];for(let i=0;i<p.bot.length;i+=4)d.push(p.bot[i].map(Math.round));d.push(p.bot.at(-1).map(Math.round));occ.depth=d.filter((q,i,a)=>i===0||q[0]!==a[i-1][0])}
       out.push(occ)}
@@ -451,7 +469,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,autoOccPoly,occluders,hasGlass,GLASS_SEE,glassMask,glassAtlas,setGlass,
+  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,autoOccPoly,pieceBlocks,occluders,hasGlass,GLASS_SEE,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};
