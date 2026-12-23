@@ -257,14 +257,18 @@ function init(o={}){btn=o.button||null;slider=o.slider||null;
   slider?.addEventListener('input',()=>{cfg.v=Math.max(0,Math.min(1,(+slider.value||0)/100));unlock();// 先讀滑桿值：unlock() 會用舊設定重畫滑桿
     if(cfg.v>0)cfg.m=0;saveCfg();applyVol();ui()});
   if(typeof document!=='undefined'){for(const k of ['pointerdown','keydown','touchend'])document.addEventListener?.(k,unlock,{capture:true,passive:true});
-    document.addEventListener?.('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(started)ctx.resume()})}
+    document.addEventListener?.('visibilitychange',()=>{wake()})}
   if(!AC&&btn)btn.hidden=true;ui()}
+// 分頁切到背景，或主網站切到別頁（away）時暫停；兩個都回來才繼續
+let gone=false;
+function wake(){if(!ctx)return;if(document.hidden||gone)ctx.suspend();else if(started)ctx.resume()}
+function away(on){gone=!!on;wake()}
 function toggleMute(){cfg.m=cfg.m?0:1;if(!cfg.m&&cfg.v===0)cfg.v=.4;saveCfg();applyVol();ui()}
 function room(rid,period){curRid=rid;if(typeof period==='number')curPeriod=period;sync()}
 // 編輯器試聽：preview(曲子 id) 直接播那首；preview(null) 回到房間設定
 function preview(id,period){unlock();if(typeof period==='number')curPeriod=period;forced=id||null;if(inst){inst.stop(.4);inst=null}sync()}
 function stop(){forced=null;if(inst){inst.stop(.4);inst=null}}
-return {tap:()=>master&&{ctx,master},init,room,sfx,toggleMute,configure,preview,stop,unlock,songOf,
+return {away,tap:()=>master&&{ctx,master},init,room,sfx,toggleMute,configure,preview,stop,unlock,songOf,
   songName:rid=>SONGS[songOf(rid)].name,get supported(){return !!AC},get muted(){return !!cfg.m},get playing(){return inst&&inst.id},SONGS,ROOM_SONG,SCALE,
   INSTR:['box','boxlo','celesta','piano','keys','organ','flute','pluck','uke','sq','pulse','tri8','vibe','marimba','bleep','bass','upright','sub','pad'],
   AMB:['birds','water','rain','crackle','hum'],SFX:['step','stamp','chest','warp','ding','ach','talk'],get builtin(){return JSON.parse(ORIG)}};
