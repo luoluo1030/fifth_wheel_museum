@@ -119,12 +119,14 @@ const MuseumSceneCore=(()=>{
       if(md>eps&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}
     return p.filter((_,i)=>keep[i]);
   }
+  // 封閉輪廓：找離起點最遠的點拆成兩半各自簡化
+  function simplifyLoop(t,eps){
+    let far=0,fd=0;t.forEach((q,i)=>{const d=(q[0]-t[0][0])**2+(q[1]-t[0][1])**2;if(d>fd){fd=d;far=i}});
+    return simplify(t.slice(0,far+1),eps).concat(simplify(t.slice(far).concat([t[0]]),eps).slice(1,-1));
+  }
   function outline(sil,r){
     const g=dilate(sil,r.w,r.h,1),t=trace(g,r.w,r.h);if(t.length<3)return null;
-    // 封閉輪廓：找離起點最遠的點拆成兩半各自簡化
-    let far=0,fd=0;t.forEach((q,i)=>{const d=(q[0]-t[0][0])**2+(q[1]-t[0][1])**2;if(d>fd){fd=d;far=i}});
-    const A=simplify(t.slice(0,far+1),.8),B=simplify(t.slice(far).concat([t[0]]),.8);
-    const pts=A.concat(B.slice(1,-1)).map(([i,j])=>[(r.x0+i)*S+S/2,(r.y0+j)*S+S/2].map(Math.round));
+    const pts=simplifyLoop(t,.8).map(([i,j])=>[(r.x0+i)*S+S/2,(r.y0+j)*S+S/2].map(Math.round));
     return pts.length>=3?pts:null;
   }
 
@@ -215,10 +217,24 @@ const MuseumSceneCore=(()=>{
   }
   // 把玻璃圖的路徑與位置寫進房間資料（atlas 是 null 就清掉）
   function setGlass(r,atlas,src){delete r.glass;r.occ.forEach((q,i)=>{if(atlas?.at[i])q.glass=atlas.at[i];else delete q.glass});if(atlas)r.glass=src;return r}
+  // 自己描的一塊輪廓：接地線沿用它蓋到的那幾塊家具底部；完全沒蓋到家具時，用這塊自己的下緣
+  function drawnPart(poly,parts){
+    const xs=poly.map(p=>p[0]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...poly.map(p=>p[1])),b=Math.max(...poly.map(p=>p[1])),at=new Map();
+    for(const p of parts){if(!p.poly)continue;const X=p.poly.map(q=>q[0]),Y=p.poly.map(q=>q[1]);
+      if(Math.min(...X)>r||Math.max(...X)<l||Math.min(...Y)>b||Math.max(...Y)<t)continue;
+      for(const [x,y] of p.bot)if(x>=l&&x<=r)at.set(x,Math.max(y,at.get(x)??-Infinity))}
+    const bot=[...at].sort((a,b)=>a[0]-b[0]);
+    return {poly,bot:bot.length>=2?bot:[[l,b],[r,b]]};
+  }
+  // 自己描輪廓的起點：自動輪廓，點數減到拖得動（正規化座標，多邊形陣列）
+  function autoOccPoly(o,asset){
+    const ps=analyze(o,asset).parts.filter(p=>p.poly).map(p=>{let q=p.poly;for(let e=3;q.length>24&&e<40;e*=1.3)q=simplifyLoop(p.poly,e);return q.length>=3?q:p.poly});
+    return (ps.length?ps:[corners(o)]).map(p=>p.map(q=>toNorm(o,q).map(n=>Math.round(n*10000)/10000)));
+  }
   function occluders(o,asset){
     const mode=o.occ||'auto';if(mode==='none'||o.hidden)return [];
-    const v=analyze(o,asset),out=[];
-    for(const p of v.parts){if(!p.poly)continue;
+    const v=analyze(o,asset),out=[],drawn=o.occPoly?.length?o.occPoly.filter(p=>p.length>=3).map(p=>drawnPart(p.map(n=>fromNorm(o,n).map(Math.round)),v.parts)):null;
+    for(const p of drawn||v.parts){if(!p.poly)continue;
       const occ={p:p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
       if(hasGlass(o,asset))occ.glass=1;
       if(mode==='front')occ.front=true;
@@ -435,7 +451,7 @@ const MuseumSceneCore=(()=>{
     return bg;
   }
 
-  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,occluders,hasGlass,GLASS_SEE,glassMask,glassAtlas,setGlass,
+  return {W,H,MK,MW,MH,S,PERIODS,ROOF,roofOf,drawRoof,TILT,tilted,flat,clone,clamp,uid,local,world,toNorm,fromNorm,corners,bounds,cropBox,follow,refOf,rasterAlpha,footprint,analyze,blockCells,autoPoly,autoOccPoly,occluders,hasGlass,GLASS_SEE,glassMask,glassAtlas,setGlass,
     defaultActors,slotAt,slotPos,slotOverlaps,inHours,slotDay,PEOPLE,festRoom,festDiff,activeEvent,inDates,festMusic,MMDD,
     decode,encode,cellsToPolys,floorMask,roomMask,polyCells,inPoly,hull,objectAt,autoBind,fxCenter,moveFx,bindPoint,bakeRoom,drawObject,drawBase,compose,drawLights,lutFrom,applyLut,
     isGreenScreen,chromaKey,trimBox,knockOutside,label,dilate,erode};

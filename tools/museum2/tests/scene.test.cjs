@@ -61,6 +61,21 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
   // 玻璃展櫃：透明的地方擦得少、外框全擦；手動指定優先；盆栽葉縫不算玻璃
   {const cu=scene.rooms.curio,gl=cu.layers.filter(x=>C.hasGlass(x,assetOf(x.asset)));
     assert(!C.hasGlass({...scene.rooms.lobby.layers.find(x=>x.asset==='lobby-018')||{glass:false}},assetOf('lobby-018')),'盆栽不是玻璃');
+  // 自己描的遮擋輪廓（o.occPoly，正規化座標）：從自動輪廓開始，跟著家具移動、縮放，接地線沿用家具的
+  {const rid=Object.keys(scene.rooms).find(k=>(scene.rooms[k].layers||[]).some(x=>(x.occ||'auto')==='auto'&&!x.occPoly&&!x.hidden&&C.occluders(x,assetOf(x.asset)).length===1)),
+      f0=C.clone(scene.rooms[rid].layers.find(x=>(x.occ||'auto')==='auto'&&!x.occPoly&&!x.hidden&&C.occluders(x,assetOf(x.asset)).length===1)),fa=assetOf(f0.asset),au=C.occluders(f0,fa)[0];delete f0.depthLine;
+    const bb=p=>[Math.min(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[0])),Math.max(...p.map(q=>q[1]))];
+    const st=C.autoOccPoly(f0,fa);assert.strictEqual(st.length,1);assert(st[0].length>=3&&st[0].length<=24,'起點的點數要拖得動');
+    bb(st[0].map(n=>C.fromNorm(f0,n))).forEach((v,i)=>assert(Math.abs(v-bb(au.p)[i])<=6,'起點貼著自動輪廓'));
+    const box=[[-.3,-.4],[.3,-.4],[.3,.2],[-.3,.2]],cu={...f0,occPoly:[box]},c0=C.occluders(cu,fa);
+    assert.strictEqual(c0.length,1);assert.deepStrictEqual(c0[0].p,box.map(n=>C.fromNorm(cu,n).map(Math.round)));assert.strictEqual(c0[0].obj,f0.id);
+    assert(c0[0].depth.length>=2&&c0[0].depth.every((q,i,a)=>!i||q[0]>a[i-1][0]),'接地線由左到右');assert(Math.abs(c0[0].y-au.y)<=2,'輪廓沒描到腳，接地線仍是家具貼地的下緣');
+    const mv=C.occluders({...cu,x:f0.x+50,y:f0.y+20},fa)[0];mv.p.forEach((q,i)=>assert(Math.abs(q[0]-c0[0].p[i][0]-50)<=1&&Math.abs(q[1]-c0[0].p[i][1]-20)<=1,'跟著移動'));
+    const big=bb(C.occluders({...cu,w:f0.w*2,h:f0.h*2},fa)[0].p),sm=bb(c0[0].p);assert(Math.abs(big[2]-big[0]-2*(sm[2]-sm[0]))<=3,'跟著縮放');
+    assert.strictEqual(C.occluders({...cu,occPoly:[box,box]},fa).length,2,'可以多描幾塊');assert.strictEqual(C.occluders({...cu,occPoly:[box,[[0,0],[.1,.1]]]},fa).length,1,'不到三點的略過');
+    assert.strictEqual(C.occluders({...cu,occ:'none'},fa).length,0);const fr=C.occluders({...cu,occ:'front'},fa)[0];assert(fr.front&&!fr.depth);
+    const dl=C.occluders({...cu,depthLine:[[-.5,.1],[.5,.3]]},fa)[0];assert.deepStrictEqual(dl.depth,[[-.5,.1],[.5,.3]].map(n=>C.fromNorm(cu,n).map(Math.round)),'自己畫的接地線優先');
+    assert.deepStrictEqual(C.occluders({...f0,occPoly:[]},fa),C.occluders(f0,fa),'空的就回到自動')}
     if(gl.length){const g0=gl[0],as=assetOf(g0.asset),q=C.occluders(g0,as)[0];assert.strictEqual(q.glass,1);
       const m=C.glassMask(N.env,g0,as,q.p),a=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let solid=0,see=0;for(let k=3;k<a.length;k+=4){if(a[k]===255)solid++;else if(a[k]>=8&&a[k]<200)see++}
       assert(solid>1000&&see>1000,'玻璃遮擋圖要同時有實心外框和透明玻璃');
