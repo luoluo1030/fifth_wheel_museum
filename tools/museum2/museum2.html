@@ -189,6 +189,42 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 @media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}}
 
 /* 大廳數位入場券 */
+/* 🧪 興趣基因圖譜（gene.js） */
+.ticket.gn{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.gn{position:absolute;z-index:20}}.gn .gn-sheet{width:min(940px,100%)}
+.gn button{font-family:"Noto Sans TC",system-ui,sans-serif}.gn button:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}.gn [hidden]{display:none!important}
+.gn-load{margin:0;padding:26px 16px;text-align:center;font-weight:800;color:#513c2c}.gn-re{min-height:36px;padding:4px 12px;border:2px solid #3c594e;border-radius:6px;background:#fff8e9;font-weight:800;cursor:pointer}
+.gn-mix{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;padding:12px 16px 16px;align-items:start}
+.gn-lab{scroll-margin-top:80px;display:grid;gap:12px;justify-items:center;padding:16px 14px;border:3px solid #5a4234;border-radius:6px;color:#eaf6ee;background:#1f3f3c linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/100% 18px}
+.gn-row{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+.gn-slot{flex:1;max-width:112px;min-height:92px;display:grid;place-content:center;justify-items:center;gap:2px;padding:6px;border:2px dashed #8fb5ab;border-radius:8px;background:#ffffff12;color:#eaf6ee;cursor:pointer}
+.gn-slot span{font-size:30px;line-height:1.1}.gn-slot b{font-size:14px}.gn-slot.on{border:3px solid var(--c);background:#fff8e9;color:#422f26}.gn-slot:disabled{cursor:default}
+.gn-flask{position:relative;width:112px;flex:none}.gn-flask svg{display:block;width:100%;height:auto}.gn-flask .g{fill:#dff3ee}.gn-flask .a{fill:#ffffff1f}.gn-flask .q{fill:color-mix(in srgb,var(--a,#4d7f79),var(--b,#4d7f79));transition:fill .4s}
+.gn-flask i{position:absolute;bottom:30%;left:calc(28% + var(--n,0)*14%);width:8px;height:8px;border-radius:2px;background:#fff;opacity:0}.gn-flask i:nth-of-type(2){--n:1}.gn-flask i:nth-of-type(3){--n:2}.gn-flask i:nth-of-type(4){--n:3}
+.gn-flask.mix svg{animation:gnshake .16s steps(2) infinite}.gn-flask.mix i{animation:gnbub .7s linear infinite;animation-delay:calc(var(--n,0)*-.23s)}
+.gn-flask.bad .q{fill:#6d6a66}.gn-flask.bad i{background:#9b9894;width:16px;height:16px;border-radius:50%;animation:gnbub 1.3s ease-out 1;animation-delay:calc(var(--n,0)*.12s)}
+@keyframes gnshake{0%{transform:rotate(-4deg)}100%{transform:rotate(4deg)}}@keyframes gnbub{0%{opacity:0;transform:none}20%{opacity:.9}100%{opacity:0;transform:translateY(-84px)}}
+.gn-go{scroll-margin:200px 0 20px;min-height:46px;min-width:150px;padding:6px 20px;border:2px solid #7a5418;border-radius:8px;background:#f6c44f;color:#3b2a14;box-shadow:0 3px 0 #7a5418;font-weight:900;font-size:16px;cursor:pointer}.gn-go:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5418}.gn-go:disabled{background:#6f8a83;border-color:#4b655f;box-shadow:none;color:#dbe8e3;cursor:default;transform:none}
+.gn-res{width:100%;text-align:center}.gn-res:empty{display:none}.gn-res>*{animation:gnpop .28s ease-out}@keyframes gnpop{from{opacity:0;transform:translateY(8px)}}
+.gn-res h3{margin:4px 0;font-size:19px;color:#ffe49a}.gn-x{margin:4px 0;white-space:pre-line;line-height:1.7}.gn-by{margin:0;font-size:13px;color:#b9d3ca}
+.gn-new{display:inline-block;padding:1px 10px;border-radius:99px;background:#e2725b;color:#fff;font-weight:900;font-size:13px}
+.gn-pair{display:flex;align-items:stretch;gap:8px;margin-top:8px}.gn-pair>i{align-self:center;font-style:normal;font-weight:900;font-size:20px}
+.gn-it{flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:start;gap:3px;padding:8px;border:3px solid var(--c);border-radius:8px;background:#fff8e9;color:#422f26;overflow-wrap:anywhere}
+.gn-it img{height:96px;max-width:100%;object-fit:contain;border-radius:4px}.gn-ic{height:96px;display:grid;place-items:center;font-size:46px}.gn-it b{font-size:14px;line-height:1.35}.gn-it small{font-size:12px;line-height:1.35;color:#6b5646}
+.gn-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}.gn-act button{min-height:36px;padding:4px 12px;border:2px solid #8fb5ab;border-radius:6px;background:transparent;color:#eaf6ee;font-weight:800;cursor:pointer}
+.gn-cnt{margin:0 0 8px;font-weight:900;color:#3c594e}.gn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.gn-el{position:relative;display:grid;justify-items:center;gap:1px;padding:12px 4px 7px;border:2px solid #654c38;border-top:7px solid var(--c);border-radius:6px;background:#fff9eb;color:#422f26;cursor:pointer}
+.gn-el small{position:absolute;left:6px;top:3px;font-size:11px;color:#86705a}.gn-el span{font-size:26px;line-height:1.2}.gn-el b{font-size:14px}.gn-el em{font-style:normal;font-size:12px;color:#6b5646}
+.gn-el[aria-pressed=true]{background:#dce8d8;outline:3px solid #3c594e;outline-offset:1px}.gn-el:disabled{cursor:default}.gn-el[title]{background:#eee3cd;border-style:dashed;border-top-style:solid;border-top-color:#b9a48c}
+.gn-dna{padding:12px 16px 16px}.gn-who{display:flex;gap:6px;margin-bottom:12px}.gn-who button{min-height:40px;padding:4px 14px;border:2px solid #b69a70;border-radius:6px;background:#fff8e9;color:#513c2c;font-weight:800;cursor:pointer}.gn-who button[aria-pressed=true]{background:#dce8d8;border-color:#3c594e}
+.gn-hd{display:grid;grid-template-columns:1fr 1fr;gap:124px;font-size:16px}.gn-hd b:first-child{text-align:right;color:#4d4fa8}.gn-hd b:last-child{color:#a84343}
+.gn-rung{display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr);gap:8px;align-items:center;min-height:44px}
+.gn-nm{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;white-space:nowrap}.gn-rung .gn-nm{padding:4px 0;border:2px solid #654c38;border-radius:99px;background:#fff9eb}
+.gn-bar{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;font-variant-numeric:tabular-nums}.gn-bar i{display:block;height:22px;border:2px solid #3a2c22;border-radius:0 6px 6px 0;flex:none}.gn-bar i[style*="width: 0px"]{display:none}.gn-bar b{flex:none}
+.gn-bar.l i{background:#b7b8ff}.gn-bar.n i{background:#ffb0b0}.gn-rung .gn-bar.l{flex-direction:row-reverse}.gn-rung .gn-bar.l i{border-radius:6px 0 0 6px}
+.gn-line{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 10px;align-items:center;margin-bottom:10px}.gn-line .gn-nm{justify-content:flex-start}.gn-line small{grid-column:2;font-size:12px;color:#6b5646;overflow-wrap:anywhere}
+.gn-say{margin:10px 0;font-weight:800;color:#3c594e}
+@media(max-width:760px){.gn-mix{grid-template-columns:1fr;padding:10px}.gn-lab{padding:12px 10px}.gn-flask{width:88px}.gn-slot{min-height:78px}.gn-hd{gap:104px}.gn-rung{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:6px}.gn-rung .gn-nm{font-size:13px}.gn-bar i{height:18px}}
+@media(prefers-reduced-motion:reduce){.gn-res>*,.gn-flask i,.gn-flask svg{animation:none!important}}
 /* 🎨 像素塗鴉板（doodle.js） */
 .ticket.dd{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.dd{position:absolute;z-index:20}}.dd .dd-sheet{width:min(900px,100%)}
 .dd-tabs{display:flex;gap:6px;padding:10px 16px 0}
@@ -541,7 +577,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||AG.isOpen();
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -755,6 +791,7 @@ $('ticket-new').onclick=()=>{if(!ticket.hidden){ticketDraft=makeTicket(true);ren
 $('ticket-download').onclick=downloadTicket;
 
 %%DOODLE%%
+%%GENE%%
 /* ---------- 🕹 街機廳小遊戲 ---------- */
 // 六款遊戲在 img/arcade/games.js，走到機台按下去才下載；最高分存在 SV.ag（只在這台瀏覽器）
 const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['merge','公仔合合樂',2500]];
@@ -945,7 +982,7 @@ const ACT={
   drawdesk(){say('sys',['繪圖桌上散著好幾張草稿。','其中一張畫的是這間博物館。'])},
   mailbox(){link(['投稿寶箱，投進去的信館長都會看。'],'寫信給伍輪','#ask')},
   /* 實驗室 */
-  bench_lab(){ach('精神抗性');const r=pickRnd(RV);link(['工作台上放著糞作鑑定報告。',r?`《${GN[r.id]}》糞作指數 ${r.f*2}/10\n鑑定人 ${r.who}：「${r.s}」`:'報告還是空白的。'],'去糞作研究所','#kuso')},
+  bench_lab(){ach('精神抗性');const r=pickRnd(RV);say('sys',['研究大桌改裝成了鍊金台，燒瓶咕嚕咕嚕地冒著泡。','牌子上寫著：「🧪 興趣基因圖譜——挑兩個興趣，看看會合成什麼。」'+(r?`\n旁邊壓著一張糞作鑑定報告：《${GN[r.id]}》糞作指數 ${r.f*2}/10。`:'')],{choices:[['開始合成',()=>GENE.open()],go('去糞作研究所','#kuso'),['先不用',null]]})},
   server(){link(['機房的燈一閃一閃。','螢幕上寫著：「網站運作正常，館長請去睡覺」。'],'看實況裝備庫','#gear')},
   mixer(){link(['混音台的推桿停在直播用的位置。'],'看直播頁','#live')},
   coffee(){say('sys',['貓咪咖啡機「喵～」了一聲，滴出一杯咖啡。','杯子上寫著：「熬夜研究糞作專用」。'])},
@@ -1346,7 +1383,7 @@ if(!COARSE)stage.addEventListener('pointerenter',()=>{if(document.hasFocus?.()!=
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){if(FULL&&!busy()&&$('emo-list').hidden)setFull(false);emoMenu(false);closeDlg()}
@@ -1413,7 +1450,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,AG
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,AG
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
