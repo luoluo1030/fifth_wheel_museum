@@ -3,24 +3,24 @@
    房間照 ROOMS 的 col、row、floor 擺，所以全館配置改了，立體圖也會跟著改。
    瀏覽器不支援、模型讀不到、或顯示卡中斷時會呼叫 onFail，遊戲就退回平面圖。 */
 const MuseumGuide3D=(()=>{
-  const CELL=13.2,STEP=14.3,FLOOR=4.82,APART=24,WALL=4,YAW=Math.PI/4,PITCH=.72,ELEV=[-4.9,-3.1];
+  const CELL=13.2,STEP=14.3,FLOOR=4.82,APART=34,WALL=4.5,YAW=Math.PI/4,PITCH=.72,ELEV=[-4.9,-3.1];
   const supported=()=>typeof WebGL2RenderingContext!=='undefined'&&typeof DecompressionStream!=='undefined';
   const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;layout(location=1) in float tag;
-uniform mat4 view,sun;uniform vec3 at;uniform float unit;uniform vec4 mats[96];
-out vec3 P,S;flat out vec3 paint;flat out vec3 kind;out float high;
+uniform mat4 view,sun;uniform vec3 at;uniform float unit;uniform sampler2D mats;
+out vec3 P,S;flat out vec4 paint;flat out vec3 kind;out float high;
 void main(){
-  float wall=floor(tag/256.);vec4 m=mats[int(tag-wall*256.)];
+  float wall=floor(tag/256.);int i=int(tag-wall*256.);vec4 m=texelFetch(mats,ivec2(i,1),0);
   vec3 p=position/unit;high=p.y;P=p+at;
   gl_Position=view*vec4(P,1.);S=(sun*vec4(P,1.)).xyz*.5+.5;
-  paint=m.rgb;kind=vec3(floor(m.w)/255.,fract(m.w),wall);
+  paint=texelFetch(mats,ivec2(i,0),0);kind=vec3(m.rg,wall);
 }`;
   // 牆在鏡頭這一側時只留下牆腳，才看得到房間裡面
   const CUT='if((kind.z==1.&&cut.x>.5||kind.z==2.&&cut.y>.5)&&high>.45)discard;';
   const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
-in vec3 P,S;flat in vec3 paint;flat in vec3 kind;in float high;
+in vec3 P,S;flat in vec4 paint;flat in vec3 kind;in float high;
 uniform sampler2DShadow shade;uniform vec3 eye,light;uniform vec2 cut,tone;
 out vec4 color;
 void main(){
@@ -28,11 +28,11 @@ void main(){
   ${CUT}
   float nd=max(0.,dot(n,light)),lit=0.,bias=.0006+.0016*(1.-nd);
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)lit+=texture(shade,vec3(S.xy+vec2(i,j)*.0005,S.z-bias))/9.;
-  vec3 base=pow(paint,vec3(2.2));
+  vec3 base=pow(paint.rgb,vec3(2.2));
   vec3 c=base*(vec3(.37,.29,.29)+vec3(.32,.321,.305)*(.5+.5*n.y)+vec3(.53,.475,.39)*nd*lit+.88*kind.y);
   c+=pow(max(0.,dot(n,normalize(eye+light))),18.)*(.03+.5*kind.x)*lit*vec3(1.,.87,.52);
   c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.05,1.,.92),tone.y)*tone.x;
-  color=vec4(pow(c,vec3(1./2.2)),1.);
+  color=vec4(pow(c,vec3(1./2.2)),paint.a);
 }`;
   const FLAT=`#version 300 es
 precision highp float;
@@ -64,9 +64,11 @@ void main(){${CUT}color=id;}`;
     const program=(v,f)=>{const p=g.createProgram();for(const [t,s] of [[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){const x=g.createShader(t);g.shaderSource(x,s);g.compileShader(x);g.attachShader(p,x)}
       g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error('立體圖程式無法編譯：'+g.getProgramInfoLog(p));
       const u={};return {p,u:n=>u[n]??=g.getUniformLocation(p,n)}};
-    const main=program(VS,FS),flat=program(VS,FLAT),mats=new Float32Array(96*4);
-    head.mats.slice(0,96).forEach((m,i)=>mats.set([m[0]/255,m[1]/255,m[2]/255,m[3]+m[4]/256],i*4));
-    for(const q of [main,flat]){g.useProgram(q.p);g.uniform4fv(q.u('mats'),mats);g.uniform1f(q.u('unit'),head.scale)}
+    const main=program(VS,FS),flat=program(VS,FLAT),mats=new Uint8Array(256*2*4),paint=g.createTexture();
+    head.mats.forEach((m,i)=>{mats.set([m[0],m[1],m[2],m[5]],i*4);mats.set([m[3],m[4],0,0],(256+i)*4)});
+    g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,paint);g.texStorage2D(g.TEXTURE_2D,1,g.RGBA8,256,2);g.texSubImage2D(g.TEXTURE_2D,0,0,0,256,2,g.RGBA,g.UNSIGNED_BYTE,mats);
+    for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.NEAREST);g.activeTexture(g.TEXTURE0);
+    for(const q of [main,flat]){g.useProgram(q.p);g.uniform1i(q.u('mats'),1);g.uniform1f(q.u('unit'),head.scale)}
     g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,verts,g.STATIC_DRAW);
     g.vertexAttribPointer(0,3,g.SHORT,false,8,0);g.vertexAttribPointer(1,1,g.SHORT,false,8,6);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,idx,g.STATIC_DRAW);
@@ -90,7 +92,7 @@ void main(){${CUT}color=id;}`;
       goal.lift=S.both?APART:FLOOR;
       if(S.near){const r=here(S.selected);goal.x=(r.col-1)*STEP;goal.z=(r.row-1)*STEP;goal.y=(r.floor-1)*goal.lift+1;goal.zoom=S.both?3.1:2.5}
       else{goal.x=goal.z=0;goal.zoom=1;goal.y=(S.both?goal.lift/2:(S.floor-1)*goal.lift)+WALL/2-.4}}
-    function pass(q,ids,fn){for(const id of ids){g.uniform3fv(q.u('at'),origin(id,up[id]||0));fn?.(id);g.drawElements(g.TRIANGLES,head.rooms[id][1],g.UNSIGNED_INT,head.rooms[id][0]*4)}}
+    function pass(q,ids,fn,glass){for(const id of ids){const [start,all,clear]=head.rooms[id],n=glass?clear:all-clear;if(!n)continue;g.uniform3fv(q.u('at'),origin(id,up[id]||0));fn?.(id);g.drawElements(g.TRIANGLES,n,g.UNSIGNED_INT,(glass?start+all-clear:start)*4)}}
     function draw(now){
       raf=0;if(dead||!S||!W)return;
       const k=o.still||!last?1:1-Math.exp(-Math.min(50,now-last)/110);last=now;let moving=false;
@@ -103,7 +105,8 @@ void main(){${CUT}color=id;}`;
       g.useProgram(flat.p);g.uniformMatrix4fv(flat.u('view'),false,sun.m);g.uniformMatrix4fv(flat.u('sun'),false,sun.m);g.uniform2fv(flat.u('cut'),cut);pass(flat,ids);
       g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,canvas.width,canvas.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
       g.useProgram(main.p);g.uniformMatrix4fv(main.u('view'),false,view.m);g.uniformMatrix4fv(main.u('sun'),false,sun.m);g.uniform3fv(main.u('eye'),view.eye);g.uniform3fv(main.u('light'),sun.eye);g.uniform2fv(main.u('cut'),cut);
-      pass(main,ids,id=>g.uniform2f(main.u('tone'),!active(id)?.78:id===S.selected?1.12:here(id).reserved?.86:1,here(id).reserved?.6:0));
+      const tone=id=>g.uniform2f(main.u('tone'),!active(id)?.78:id===S.selected?1.12:here(id).reserved?.86:1,here(id).reserved?.6:0);
+      pass(main,ids,tone);g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA,g.ONE,g.ONE_MINUS_SRC_ALPHA);g.depthMask(false);pass(main,ids,tone,true);g.depthMask(true);g.disable(g.BLEND);
       overlay();if(moving)queue();else last=0}
     const queue=()=>{if(!raf&&!dead)raf=requestAnimationFrame(draw)};
     const px=p=>{const [x,y]=view.at(p);return [(x+1)/2*W,(1-y)/2*H]};
