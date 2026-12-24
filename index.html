@@ -272,6 +272,7 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 .dd-fig figcaption span{color:#86705a}
 @media(max-width:760px){.dd{padding:0}.dd .dd-sheet{height:100%;max-height:100%;border-radius:0}}
 @media(max-width:640px){.dd-draw{grid-template-columns:1fr}.dd-cvwrap{position:static}.dd-pal button{min-height:30px}}
+.ticket.bdg{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.bdg{position:absolute;z-index:20}}.bdg .bdg-sheet{width:auto;min-width:min(420px,100%);max-width:100%}.bdg-in{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}.bdg-in .fwb{flex:none;margin:0;width:min(340px,100%)}
 .ticket[hidden]{display:none}
 .ticket{position:absolute;inset:0;z-index:13;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.78);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .ticket-sheet{width:min(920px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
@@ -1382,7 +1383,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||AG.isOpen();
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||BADGE.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -1891,6 +1892,115 @@ const BOARD=(()=>{
   return {open,close,next,key:kbd,isOpen:()=>!!root&&!root.hidden,facts:d=>{const o=D;D=d;try{return FACTS.map(f=>f())}finally{D=o}},show:i=>show(i)};
 })();
 
+/* 🪪 館員工作證（2026-12-24）：主網站成員頁和博物館遊戲共用的卡片。
+   正本在 fifth_wheel_v2 的 tools/phaseE/fw-badge.js；fifth_wheel_museum 的 tools/museum2/badge_card.js 是一模一樣的複本，改了要兩邊一起換。
+   資料是 museum-crew.json（tools/phase6/gen_crew.py 產生）的其中一筆。
+   FWBadge.make(資料,{base 圖片網址開頭,px 像素風,go(網址) 站內連結怎麼開}) 會回傳一個 DOM 元素；點卡片或按鈕翻面。 */
+window.FWBadge=(()=>{
+  const CSS=`.fwb{--c:#ffd23f;--p:#f7eed8;--i:#3a2b22;--s:#75604f;--d:#3c594e;--g:#e9cf9a;--r:14px;--ln:#d8c39a;width:min(340px,100%);margin:0 auto;scroll-margin-top:90px;perspective:1400px;color:var(--i);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;text-align:left}
+.fwb *{box-sizing:border-box}.fwb-in{display:grid;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.8,.3,1);cursor:pointer}.fwb.back .fwb-in{transform:rotateY(180deg)}
+.fwb-f{grid-area:1/1;min-width:0;display:flex;flex-direction:column;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--p);border:3px solid var(--i);border-radius:var(--r);overflow:hidden;box-shadow:inset 0 0 0 4px var(--p),inset 0 0 0 5px var(--ln),4px 5px 0 #0003}
+.fwb-b{transform:rotateY(180deg)}.fwb:not(.back) .fwb-b,.fwb.back .fwb-a{visibility:hidden;transition:visibility 0s .3s}.fwb.back .fwb-b,.fwb:not(.back) .fwb-a{visibility:visible;transition:visibility 0s .3s}
+.fwb-h{position:relative;background:var(--d);color:var(--g);padding:26px 14px 9px;text-align:center;border-bottom:5px solid var(--c)}.fwb-h:before{content:"";position:absolute;left:50%;top:9px;width:54px;height:9px;margin-left:-27px;border-radius:9px;background:#14201b;box-shadow:0 1px 0 #ffffff40}
+.fwb-h small{display:block;font-size:12px;letter-spacing:.16em;line-height:1.4}.fwb-h b{display:block;font-size:17px;letter-spacing:.22em;margin-right:-.22em;color:#fff6df}
+.fwb-m{flex:1;display:flex;flex-direction:column;gap:10px;padding:14px 16px 12px}
+.fwb-id{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center}.fwb-ph{position:relative;height:124px;border:3px solid var(--i);border-radius:6px;overflow:hidden;background:linear-gradient(#fff8,#fff0),var(--c)}
+.fwb-ph img{position:absolute;left:50%;top:7px;width:104px;max-width:none;height:auto;transform:translateX(-50%);image-rendering:auto}.fwb-ph.own img{inset:0;width:100%;height:100%;object-fit:cover;transform:none}
+.fwb-n{margin:0;font-size:20px;line-height:1.3;font-weight:900;overflow-wrap:anywhere}.fwb-en{display:block;color:var(--s);font-size:13px;font-weight:700}
+.fwb-r{display:inline-block;margin:6px 0 4px;padding:1px 10px;border:2px solid var(--i);border-radius:99px;background:var(--c);color:#2a1f18;font-weight:800;font-size:13px}.fwb-no{display:block;font:700 13px ui-monospace,Menlo,Consolas,monospace;color:var(--s);letter-spacing:.06em}
+.fwb-st{display:grid;gap:7px;padding:10px 12px;border:2px solid var(--i);border-radius:8px;background:#fffaf0}.fwb-jl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800}.fwb-lv{flex:none;font:900 19px ui-monospace,Menlo,Consolas,monospace;color:#a8482f}
+.fwb-g{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;align-items:center;font-size:13px}.fwb-g>b{font:900 14px ui-monospace,Menlo,Consolas,monospace}.fwb-g>small{grid-column:2;font-size:13px;line-height:1.4;color:var(--s);overflow-wrap:anywhere}
+.fwb-t{height:11px;border:2px solid var(--i);border-radius:99px;background:#e5d8bf;overflow:hidden}.fwb-t i{display:block;height:100%;background:var(--k,#d9573f)}
+.fwb-sk{display:grid;grid-template-columns:auto minmax(0,1fr) 38px;gap:4px 8px;align-items:center;font-size:13px;font-weight:700}.fwb-sk em{font-style:normal;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
+.fwb-l{margin:0;font-size:13px;font-weight:800;color:var(--s)}.fwb-ch{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0 0;padding:0;list-style:none}.fwb-ch li{padding:1px 9px;border:1.5px solid var(--i);border-radius:6px;background:#fffaf0;color:var(--i);font-size:13px;font-weight:700}
+.fwb-w{margin:0;font-weight:800;overflow-wrap:anywhere}.fwb-q{margin:0;padding:12px 14px;border-left:5px solid var(--c);background:#fffaf0;border-radius:0 8px 8px 0;font-size:16px;font-weight:700;line-height:1.6}
+.fwb-ct{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fwb-ct div{padding:7px 6px;border:2px solid var(--i);border-radius:8px;background:#fffaf0;text-align:center}.fwb-ct div:last-child:nth-child(odd){grid-column:1/-1}.fwb-ct b{display:block;font-size:20px;line-height:1.2}.fwb-ct span{font-size:13px;color:var(--s)}
+.fwb-ln{display:flex;flex-wrap:wrap;gap:7px}.fwb a{display:inline-flex;align-items:center;min-height:38px;padding:3px 13px;border:2px solid var(--i);border-radius:8px;background:var(--d);color:#fff6df;font-weight:800;font-size:14px;text-decoration:none}
+.fwb-x{align-self:center;margin-top:auto;min-height:38px;padding:3px 16px;border:2px solid var(--i);border-radius:99px;background:var(--c);color:#2a1f18;font:800 14px "Noto Sans TC",system-ui,sans-serif;cursor:pointer}.fwb a:focus-visible,.fwb-x:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
+.fwb.px{--p:#232a4d;--i:#f4f0ff;--s:#b9c0e6;--d:#151a35;--g:#ffd76a;--r:0;--ln:#4c579a}.fwb.px .fwb-f{border:4px solid #f4f0ff;box-shadow:inset 0 0 0 4px #151a35,inset 0 0 0 6px #4c579a}
+.fwb.px :is(.fwb-h:before,.fwb-ph,.fwb-r,.fwb-st,.fwb-t,.fwb-ch li,.fwb-ct div,.fwb-ln a,.fwb-x,.fwb-q){border-radius:0}.fwb.px :is(.fwb-st,.fwb-ch li,.fwb-ct div,.fwb-q){background:#151a35}
+.fwb.px .fwb-t{background:#3a4275}.fwb.px .fwb-t i{background-image:repeating-linear-gradient(90deg,#0000 0 8px,#151a35 8px 10px)}.fwb.px .fwb-lv{color:#ffd76a}.fwb.px .fwb-ph img{image-rendering:pixelated}.fwb.px .fwb-in{transition-timing-function:steps(8)}
+@media(max-width:350px){.fwb-id{grid-template-columns:84px minmax(0,1fr);gap:10px}.fwb-m{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){.fwb-in,.fwb-f{transition:none!important}}`;
+  const LINK=[['tw','Twitch'],['yt','YouTube'],['x','X'],['ig','Instagram'],['dc','Dcard']];
+  const mk=(tag,cls,...kids)=>{const n=document.createElement(tag);if(cls)n.className=cls;n.append(...kids.filter(x=>x!=null&&x!==''));return n};
+  const pct=v=>Math.max(0,Math.min(100,Math.round(+v||0)));
+  const track=(v,k)=>{const i=mk('i');i.style.width=pct(v)+'%';if(k)i.style.setProperty('--k',k);const t=mk('span','fwb-t',i);t.setAttribute('aria-hidden','true');return t};
+  const head=t=>mk('div','fwb-h',mk('small','','FIFTH WHEEL MUSEUM'),mk('b','',t));
+  function make(d,o={}){
+    if(!document.getElementById('fwb-css')){const s=mk('style','',CSS);s.id='fwb-css';document.head.append(s)}
+    const root=mk('div','fwb'+(o.px?' px':''));if(/^#[0-9a-f]{6}$/i.test(d.color||''))root.style.setProperty('--c',d.color);
+    const btn=t=>{const b=mk('button','fwb-x',t);b.type='button';return b};
+    // 正面：照片、職稱、工號、狀態欄
+    const im=mk('img');im.src=(o.base||'')+(d.img||d.spr);im.alt=d.n+'的工作證照片';const ph=mk('div','fwb-ph'+(d.img?' own':''),im);
+    const st=mk('div','fwb-st',mk('div','fwb-jl',mk('span','','職業 '+(d.job||'館員')),mk('span','fwb-lv','Lv.'+(d.lv||0))));
+    for(const [k,lab,col] of [['hp','HP','#d9573f'],['mp','MP','#4a7fd0']])if(d[k]||d[k+'v']!=null)st.append(mk('div','fwb-g',mk('b','',lab),track(d[k+'v']??100,col),d[k]?mk('small','',d[k]):null));
+    const main=mk('div','fwb-m',mk('div','fwb-id',ph,mk('div','',mk('h3','fwb-n',d.n),d.en?mk('span','fwb-en',d.en):null,d.r?mk('span','fwb-r',d.r):null,d.no?mk('span','fwb-no','No. '+d.no):null)),st);
+    if(d.bars?.length){const g=mk('div','fwb-sk');for(const [n,e,p] of d.bars)g.append(mk('span','',e+' '+n),track(p,'#5d9a78'),mk('em','',p+'%'));main.append(g)}
+    if(d.sk?.length)main.append(mk('div','',mk('p','fwb-l','擅長技能'),mk('ul','fwb-ch',...d.sk.map(t=>mk('li','',t)))));
+    if(d.now)main.append(mk('div','',mk('p','fwb-l','近期沉迷'),mk('p','fwb-w',d.now)));
+    const b1=btn('翻到背面');main.append(b1);
+    // 背面：簡介、收藏數、連結
+    const bk=mk('div','fwb-m',d.line?mk('p','fwb-q',d.line):null);
+    if(d.cnt?.length)bk.append(mk('div','fwb-ct',...d.cnt.map(([l,v,u])=>mk('div','',mk('b','',Number(v).toLocaleString('en-US')+' '+u),mk('span','',l)))));
+    const ln=mk('div','fwb-ln');for(const [k,n] of LINK)if(/^https:\/\//.test(d[k]||'')){const a=mk('a','',n);a.href=d[k];a.target='_blank';a.rel='noopener';ln.append(a)}
+    if(ln.children.length)bk.append(mk('div','',mk('p','fwb-l','在這裡找得到我'),ln));
+    if(o.go){const b=mk('button','fwb-x','看完整介紹');b.type='button';b.style.marginTop='0';b.onclick=e=>{e.stopPropagation();o.go('#m/'+d.k)};bk.append(b)}
+    const b2=btn('翻回正面');bk.append(mk('p','fwb-l','等級是遊玩時數，每 100 小時升 1 級。'),b2);
+    const A=mk('div','fwb-f fwb-a',head('館員工作證'),main),B=mk('div','fwb-f fwb-b',head('持證人資料'),bk),inn=mk('div','fwb-in',A,B);root.append(inn);B.inert=true;
+    const flip=()=>{const on=root.classList.toggle('back');A.inert=on;B.inert=!on;(on?b2:b1).focus({preventScroll:true});
+      if(root.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'})};
+    inn.addEventListener('click',e=>{if(!e.target.closest('a')&&!String(getSelection?.()||''))flip()});
+    return root}
+  return {make};
+})();
+
+/* 館員工作證的館內設定（scene.json 的 badge）：遊戲和編輯器共用。
+   style：px 像素風／retro 復古證件
+   hot：{'房間.展品':誰}，點那個展品會打開工作證；npc：{角色:誰}，跟那個角色說話時多一個「看工作證」選項
+   誰：l 珞珞、n 諾琳、b 兩張一起、'' 關掉預設。scene.json 只存跟預設不同的。
+   工作證的內容（職稱、技能、連結…）不在這裡，在伍輪後台的「🪪 館員證」。 */
+const MuseumBadge=(()=>{
+  const DEF={style:'px',hot:{'hall2.portraits':'b'},npc:{luoluo:'l',noreen:'n'}},WHO={l:'珞珞',n:'諾琳',b:'兩張一起'};
+  // 這些展品是走動和進度用的，不能換成工作證
+  const LOCK=['elev','elev2','exit','chest','secret','maptable','desk'];
+  const pick=(k,c)=>Object.fromEntries(Object.entries({...DEF[k],...(c?.[k]||{})}).filter(([id,v])=>WHO[v]&&!(k==='hot'&&LOCK.includes(id.split('.')[1]))));
+  const full=c=>({style:c?.style==='retro'?'retro':'px',hot:pick('hot',c),npc:pick('npc',c)});
+  function clean(c){const f=full(c),out={};if(f.style!==DEF.style)out.style=f.style;
+    for(const k of ['hot','npc']){const m={};for(const id of [...new Set([...Object.keys(DEF[k]),...Object.keys(f[k])])].sort())if((f[k][id]||'')!==(DEF[k][id]||''))m[id]=f[k][id]||'';if(Object.keys(m).length)out[k]=m}
+    return out}
+  function set(c,k,id,v){const n=JSON.parse(JSON.stringify(c||{}));if(k==='style')n.style=id;else(n[k]??={})[id]=v;return clean(n)}
+  return {DEF,WHO,LOCK,full,clean,set};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=MuseumBadge;
+
+const BADGE_CFG=PREVIEW?.badge||{};
+/* ---------- 🪪 館員工作證 ----------
+   資料是主網站的 museum-crew.json（內容在伍輪後台「🪪 館員證」編輯，等級和收藏數自動算）；卡片畫法在 badge_card.js（和主網站同一份）。
+   哪個展品、哪個角色會打開，還有像素風或復古風，看 BADGE_CFG（編輯器設定，badge_core.js）。 */
+const BADGE=(()=>{
+  const C=MuseumBadge.full(BADGE_CFG);let root=null,L=null,loading=null;
+  const mk=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+  const load=()=>loading||(loading=fetch(SITE+'museum-crew.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(!Array.isArray(j))throw 0;L=j}).catch(()=>{loading=null}));
+  function build(){
+    root=mk('div','ticket bdg');root.id='badge';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','bdg-h');
+    root.innerHTML=`<section class="ticket-sheet bdg-sheet"><header class="ticket-head"><div><h2 id="bdg-h">🪪 館員工作證</h2><p>點一下卡片就會翻面。</p></div><button class="ticket-close" type="button" aria-label="關閉工作證">×</button></header><div class="bdg-in"></div></section>`;
+    (document.getElementById('stage')||document.body).appendChild(root);
+    root.querySelector('.ticket-close').onclick=close;root.addEventListener('pointerdown',e=>{if(e.target===root)close()})}
+  function draw(who){const w=root.querySelector('.bdg-in');w.replaceChildren();
+    const A=(L||[]).filter(d=>d&&d.n&&(who==='b'||d.k===who));
+    for(const d of A)w.append(FWBadge.make(d,{base:SITE,px:C.style==='px',go:openSite}));
+    if(A.length)return;
+    const p=mk('p','gn-load',L?'這張工作證還在製作中。':'正在找工作證…');p.setAttribute('role','status');w.append(p);
+    if(!L)load().then(()=>{if(root.hidden)return;if(L)return draw(who);p.textContent='讀不到工作證，請檢查網路後再試一次。';const b=mk('button','gn-re','再試一次');b.type='button';b.onclick=()=>draw(who);p.append(mk('br'),b)})}
+  function open(who){if(!root)build();closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);root.hidden=false;draw(who);root.querySelector('.ticket-close').focus()}
+  function close(){if(!root||root.hidden)return;root.hidden=true;cv.focus()}
+  function key(e){if(e.code==='Escape'){e.preventDefault();close();return}
+    if(e.code==='Tab'){const F=[...root.querySelectorAll('button,a')].filter(x=>!x.closest('[inert]')),n=F.length,c=document.activeElement;
+      if(e.shiftKey&&(c===F[0]||!root.contains(c))){e.preventDefault();F[n-1].focus()}else if(!e.shiftKey&&(c===F[n-1]||!root.contains(c))){e.preventDefault();F[0].focus()}}}
+  return {open,close,key,hot:(room,id)=>C.hot[room+'.'+id]||'',npc:id=>C.npc[id]||'',isOpen:()=>!!root&&!root.hidden};
+})();
+
 /* ---------- 🕹 街機廳小遊戲 ---------- */
 // 六款遊戲在 img/arcade/games.js，走到機台按下去才下載；最高分存在 SV.ag（只在這台瀏覽器）
 const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['merge','公仔合合樂',2500]];
@@ -2113,18 +2223,20 @@ const ACT={
   empty(){say('sys',['這間還在施工中。','地上貼著膠帶，寫著「未來的展間」。'])},
 };
 const GL=[['歡迎來到伍輪奇物博物館！這裡有兩層樓、十四個展間。','走到發光的門口就能去隔壁展間，每間第一次進去都會蓋章。',`蓋滿 ${NEED} 個章，大廳的寶箱就打得開了。左後方的電梯可以上 2F，服務台還可以製作數位紀念門票。`],['我們買遊戲的速度，永遠比破關的速度快。'],['中庭那棵樹是我們最得意的展品。……不是遊戲喔。'],['聽說凌晨的博物館會有奇怪的聲音……應該是諾琳在練歌。'],['2F 後面那三間還在想要放什麼。你有想法嗎？']];
-function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;say('luoluo',first?GL[0]:pickRnd(GL.slice(1)))}
+// 有工作證的角色，說完話多一個「看工作證」（編輯器 👥 人物分頁設定）
+function badgeTalk(n,lines,ch){const w=BADGE.npc(n);say(n,lines,{choices:w?[['看工作證',()=>BADGE.open(w)],...(ch||[['下次再聊',null]])]:ch})}
+function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;first?say('luoluo',GL[0]):badgeTalk('luoluo',pickRnd(GL.slice(1)))}
 const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
   plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
 const LIVE={};
 function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);reactAct(a);
   if(n==='luoluo')return talkLuoluo();
-  if(n==='noreen')return say('noreen',pickRnd(NL));
-  if(LOGIN[n]&&LIVE[n])return say(n,['我現在正在直播中！','要不要過來看看？'],{choices:[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]});
-  if(ACTORS[n]&&ACTORS[n].lines&&ACTORS[n].lines.length)return say(n,pickRnd(ACTORS[n].lines));
-  if(GLINES[n])return say(n,pickRnd(GLINES[n]));
-  say(n,pickRnd(PL))}
+  if(n==='noreen')return badgeTalk('noreen',pickRnd(NL));
+  if(LOGIN[n]&&LIVE[n])return badgeTalk(n,['我現在正在直播中！','要不要過來看看？'],[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]);
+  if(ACTORS[n]&&ACTORS[n].lines&&ACTORS[n].lines.length)return badgeTalk(n,pickRnd(ACTORS[n].lines));
+  if(GLINES[n])return badgeTalk(n,pickRnd(GLINES[n]));
+  badgeTalk(n,pickRnd(PL))}
 async function checkLive(){if(AWAY||document.hidden)return;for(const n of Object.keys(LOGIN)){try{const r=await fetch('https://decapi.me/twitch/uptime/'+LOGIN[n],{cache:'no-store'});const t=(await r.text()).trim();LIVE[n]=r.ok&&!/offline|not found|error/i.test(t)&&/\d/.test(t)}catch(e){LIVE[n]=false}}}
 checkLive();setInterval(checkLive,120000);
 setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;MuseumAudio.room(RID,PERIOD);
@@ -2138,7 +2250,7 @@ function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎
 const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
 function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
-function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const f=ACT[actId(t)];f&&f()}
+function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const w=BADGE.hot(RID,t.id);if(w)return BADGE.open(w);const f=ACT[actId(t)];f&&f()}
 /* ---------- 隨機傳送門 ---------- */
 // 記錄看過哪些展品（房間:展品），傳送時七成機率優先挑還沒看過的
 let warpFocus=null;// 剛傳送到的展品：還沒移動前，調查鍵就對準它
@@ -2482,7 +2594,7 @@ if(!COARSE)stage.addEventListener('pointerenter',()=>{if(document.hasFocus?.()!=
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(BADGE.isOpen()){BADGE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){if(FULL&&!busy()&&$('emo-list').hidden)setFull(false);emoMenu(false);closeDlg()}
@@ -2549,7 +2661,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,AG
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,BADGE,AG
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
