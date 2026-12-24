@@ -1,14 +1,14 @@
 /* 產生 texts_catalog.json：遊戲裡所有可以改的文字，依房間／角色／介面分組，給場景編輯器的「文字」分頁用。
-   遊戲原始碼（museum2.html、doodle.js、gene.js、board.js、guide_view.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
+   遊戲原始碼（museum2.html、doodle.js、gene.js、board.js、badge.js、guide_view.js）或 rooms_base.json 改了之後要重跑：node tools/museum2/text_catalog.cjs
    --check：只檢查目錄是不是最新的（測試用） */
 const fs=require('fs'),path=require('path'),T=require('./text_core.js');
 const HERE=__dirname;
-const SOURCES=['museum2.html','doodle.js','gene.js','board.js','guide_view.js'];
+const SOURCES=['museum2.html','doodle.js','gene.js','board.js','badge.js','guide_view.js'];
 const base=JSON.parse(fs.readFileSync(path.join(HERE,'rooms_base.json'),'utf8'));
 const ROOM_ORDER=['lobby','atrium','game','music','curio','pets','cinema','life','travel','hall2','studio','lab','library','arcade','e1','e2','e3'];
 // ACT 裡直接指到函式的展品
 const FN_HOT={elevator:'elev',chest:'chest',secret:'secret',bookWall:'books',readingChair:'armchair',filmTV:'projector',cardCase:'cards',closetDaily:'closet',openGuide:'maptable',bench_lab:'bench_lab'};
-const GROUP_OF={GL:['角色台詞','珞珞'],talkLuoluo:['角色台詞','珞珞'],NL:['角色台詞','諾琳'],GLINES:['角色台詞','CC／大梅'],PL:['角色台詞','參觀者'],talkNpc:['角色台詞','直播中'],
+const GROUP_OF={GL:['角色台詞','珞珞'],talkLuoluo:['角色台詞','珞珞'],NL:['角色台詞','諾琳'],GLINES:['角色台詞','CC／大梅'],PL:['角色台詞','參觀者'],talkNpc:['角色台詞','直播中'],badgeTalk:['角色台詞','看工作證的選項'],
   PETLINE:['角色台詞','寵物'],petPet:['角色台詞','寵物'],NAME:['角色台詞','名字'],ACH:['成就與護照','成就'],ach:['成就與護照','成就'],showPassport:['成就與護照','護照'],passport:['成就與護照','護照'],
   openTicket:['數位門票',''],ticketArtReady:['數位門票','']};
 const hotRooms={};for(const rid of ROOM_ORDER)for(const h of base[rid]?.hot||[])(hotRooms[h.id]??=[]).push(rid);
@@ -28,6 +28,7 @@ function build(){
       let ctx='',sec='';for(const [p,n] of hs){if(p>lit.start)break;ctx=n}for(const [p,n] of secs){if(p>lit.start)break;sec=n}
       const use={file:f,line:lineAt(lit.start),ctx};
       if(f==='doodle.js'){use.group='像素塗鴉板';use.sub=''}
+      else if(f==='badge.js'){use.group='館員工作證';use.sub=''}
       else if(f==='gene.js'){use.group='興趣基因圖譜';use.sub=''}
       else if(f==='board.js'){use.group='數據觀測站';use.sub=''}
       else if(lit.start<scriptStart||(lit.kind==='html'||lit.kind==='attr')&&!ctx){use.group='畫面與按鈕';use.sub=''}

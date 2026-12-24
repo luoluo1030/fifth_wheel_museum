@@ -272,6 +272,7 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 .dd-fig figcaption span{color:#86705a}
 @media(max-width:760px){.dd{padding:0}.dd .dd-sheet{height:100%;max-height:100%;border-radius:0}}
 @media(max-width:640px){.dd-draw{grid-template-columns:1fr}.dd-cvwrap{position:static}.dd-pal button{min-height:30px}}
+.ticket.bdg{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.bdg{position:absolute;z-index:20}}.bdg .bdg-sheet{width:auto;min-width:min(420px,100%);max-width:100%}.bdg-in{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:16px}.bdg-in .fwb{flex:none;margin:0;width:min(340px,100%)}
 .ticket[hidden]{display:none}
 .ticket{position:absolute;inset:0;z-index:13;display:grid;place-items:center;padding:12px;background:rgba(30,23,20,.78);overflow:hidden;overscroll-behavior:contain;touch-action:pan-y}
 .ticket-sheet{width:min(920px,100%);min-height:0;max-height:100%;overflow:auto;background:#f8efdc;color:#422f26;border:3px solid #5a4234;border-radius:12px;box-shadow:0 0 0 2px #c8a96f,6px 7px 0 #241a15;scrollbar-color:#a88a61 #f8efdc}
@@ -597,7 +598,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||AG.isOpen();
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||BADGE.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -813,6 +814,10 @@ $('ticket-download').onclick=downloadTicket;
 %%DOODLE%%
 %%GENE%%
 %%BOARD%%
+%%BADGECARD%%
+%%BADGECORE%%
+const BADGE_CFG=PREVIEW?.badge||%%BADGECFG%%;
+%%BADGE%%
 /* ---------- 🕹 街機廳小遊戲 ---------- */
 // 六款遊戲在 img/arcade/games.js，走到機台按下去才下載；最高分存在 SV.ag（只在這台瀏覽器）
 const AG_LIST=[['dust','積灰侵略者',500],['rush','行李箱大暴走',900],['duel','歌回對決',900],['cat','小橘夜巡',900],['stars','星空藏書閣',400],['merge','公仔合合樂',2500]];
@@ -1035,18 +1040,20 @@ const ACT={
   empty(){say('sys',['這間還在施工中。','地上貼著膠帶，寫著「未來的展間」。'])},
 };
 const GL=[['歡迎來到伍輪奇物博物館！這裡有兩層樓、十四個展間。','走到發光的門口就能去隔壁展間，每間第一次進去都會蓋章。',`蓋滿 ${NEED} 個章，大廳的寶箱就打得開了。左後方的電梯可以上 2F，服務台還可以製作數位紀念門票。`],['我們買遊戲的速度，永遠比破關的速度快。'],['中庭那棵樹是我們最得意的展品。……不是遊戲喔。'],['聽說凌晨的博物館會有奇怪的聲音……應該是諾琳在練歌。'],['2F 後面那三間還在想要放什麼。你有想法嗎？']];
-function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;say('luoluo',first?GL[0]:pickRnd(GL.slice(1)))}
+// 有工作證的角色，說完話多一個「看工作證」（編輯器 👥 人物分頁設定）
+function badgeTalk(n,lines,ch){const w=BADGE.npc(n);say(n,lines,{choices:w?[['看工作證',()=>BADGE.open(w)],...(ch||[['下次再聊',null]])]:ch})}
+function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;first?say('luoluo',GL[0]):badgeTalk('luoluo',pickRnd(GL.slice(1)))}
 const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
   plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
 const LIVE={};
 function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);reactAct(a);
   if(n==='luoluo')return talkLuoluo();
-  if(n==='noreen')return say('noreen',pickRnd(NL));
-  if(LOGIN[n]&&LIVE[n])return say(n,['我現在正在直播中！','要不要過來看看？'],{choices:[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]});
-  if(ACTORS[n]&&ACTORS[n].lines&&ACTORS[n].lines.length)return say(n,pickRnd(ACTORS[n].lines));
-  if(GLINES[n])return say(n,pickRnd(GLINES[n]));
-  say(n,pickRnd(PL))}
+  if(n==='noreen')return badgeTalk('noreen',pickRnd(NL));
+  if(LOGIN[n]&&LIVE[n])return badgeTalk(n,['我現在正在直播中！','要不要過來看看？'],[['去看直播（新分頁）',()=>{const l=document.createElement('a');l.href='https://www.twitch.tv/'+LOGIN[n];l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}],['下次再說',null]]);
+  if(ACTORS[n]&&ACTORS[n].lines&&ACTORS[n].lines.length)return badgeTalk(n,pickRnd(ACTORS[n].lines));
+  if(GLINES[n])return badgeTalk(n,pickRnd(GLINES[n]));
+  badgeTalk(n,pickRnd(PL))}
 async function checkLive(){if(AWAY||document.hidden)return;for(const n of Object.keys(LOGIN)){try{const r=await fetch('https://decapi.me/twitch/uptime/'+LOGIN[n],{cache:'no-store'});const t=(await r.text()).trim();LIVE[n]=r.ok&&!/offline|not found|error/i.test(t)&&/\d/.test(t)}catch(e){LIVE[n]=false}}}
 checkLive();setInterval(checkLive,120000);
 setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;MuseumAudio.room(RID,PERIOD);
@@ -1060,7 +1067,7 @@ function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎
 const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
 function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
-function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const f=ACT[actId(t)];f&&f()}
+function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const w=BADGE.hot(RID,t.id);if(w)return BADGE.open(w);const f=ACT[actId(t)];f&&f()}
 /* ---------- 隨機傳送門 ---------- */
 // 記錄看過哪些展品（房間:展品），傳送時七成機率優先挑還沒看過的
 let warpFocus=null;// 剛傳送到的展品：還沒移動前，調查鍵就對準它
@@ -1404,7 +1411,7 @@ if(!COARSE)stage.addEventListener('pointerenter',()=>{if(document.hasFocus?.()!=
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(BADGE.isOpen()){BADGE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){if(FULL&&!busy()&&$('emo-list').hidden)setFull(false);emoMenu(false);closeDlg()}
@@ -1471,7 +1478,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,AG
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,BADGE,AG
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);

@@ -42,6 +42,11 @@ scene = open(os.path.join(HERE, 'editor_model.js'), encoding='utf-8').read()
 doodle = source('doodle.js')
 gene = source('gene.js')
 board = source('board.js')
+badge = source('badge.js')
+badge_card = open(os.path.join(HERE, 'badge_card.js'), encoding='utf-8').read()
+badge_core = open(os.path.join(HERE, 'badge_core.js'), encoding='utf-8').read()
+# 哪裡會打開工作證：編輯器存在 scene.json 的 badge
+badge_cfg = (json.load(open(os.path.join(HERE, 'scene.json'), encoding='utf-8')) if os.path.exists(os.path.join(HERE, 'scene.json')) else {}).get('badge') or {}
 # 街機廳小遊戲另外下載；檔案內容變了，網址的版本碼就跟著變，瀏覽器才不會用到舊檔
 arcade_v = hashlib.sha256(open(os.path.join(ROOT, 'img/arcade/games.js'), 'rb').read()).hexdigest()[:10]
 arcade_path = os.path.join(HERE, 'arcade.json')
@@ -50,7 +55,7 @@ guide_view = source('guide_view.js')
 print_js = open(os.path.join(HERE, 'print_core.js'), encoding='utf-8').read()
 print_path = os.path.join(HERE, 'print.json')
 print_cfg = json.load(open(print_path, encoding='utf-8')) if os.path.exists(print_path) else {}
-values={'PRINTJS':print_js,'GUIDEJS':guide_view,'PRINT':dump(print_cfg),'ARCADEV':arcade_v,'ARCADE':dump(arcade),'SCENE':scene,'DOODLE':doodle,'GENE':gene,'BOARD':board,'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
+values={'PRINTJS':print_js,'GUIDEJS':guide_view,'PRINT':dump(print_cfg),'ARCADEV':arcade_v,'ARCADE':dump(arcade),'SCENE':scene,'DOODLE':doodle,'GENE':gene,'BOARD':board,'BADGE':badge,'BADGECARD':badge_card,'BADGECORE':badge_core,'BADGECFG':dump(badge_cfg),'NAVIGATION':nav,'ACTORJS':actors_js,'DEPTH':depth,'AUDIO':audio,'OVERRIDES':dump(overrides),'DATA':dump(DATA),'ASSETS':dump(A),'ROOMS':dump(rooms),'SPR':dump(spr),'ACTORS':dump(actors),'MUSIC':dump(music),'FESTIVALS':dump(festivals)}
 out = re.sub(r'%%([A-Z_]+)%%', lambda m: values[m.group(1)], tpl)
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(out)
 print('index.html', len(out), 'bytes;', len(A), 'assets; missing:', sorted(u for u in used if u not in ASSETS))
