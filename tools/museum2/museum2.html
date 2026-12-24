@@ -163,6 +163,34 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 .guide-room.route{box-shadow:inset 0 -4px 0 var(--g-route,#d9ab53)}
 .guide-room[aria-pressed=true]{outline:2px solid #986326;outline-offset:2px}
 .guide-room:focus-visible,.guide-tab:focus-visible,.guide-close:focus-visible,.guide-action:focus-visible,.guide-route button:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
+.guide-map[hidden],.guide-3d[hidden],.guide-mode[hidden]{display:none}
+.guide-mode{font:inherit;font-size:11px;font-weight:800;min-height:30px;padding:2px 9px;border:1px solid #a98a62;border-radius:5px;background:#fff8e9;color:#483527;cursor:pointer}
+.guide-3d{position:relative;isolation:isolate;aspect-ratio:1.5;max-height:62vh;width:100%;border:1px solid #b69a70;border-radius:7px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#fff6e4,var(--g-map,#eadcc2) 85%)}
+.guide-3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.guide-3d canvas:active{cursor:grabbing}
+.guide-3d svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.guide-3d polyline{fill:none;stroke:var(--g-route,#d9ab53);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 8}
+.guide-3d polyline.case{stroke:#4a2f22;stroke-width:8;stroke-dasharray:none;opacity:.8}
+.guide-3d .goal{fill:#b8442f;stroke:#fff8e9;stroke-width:2}.guide-3d .eye{fill:#fff8e9}
+.guide-3d .me{fill:#2f7d55;stroke:#fff;stroke-width:2.5}.guide-3d .pulse{fill:#2f7d55;opacity:.45;transform-box:fill-box;transform-origin:center;animation:guide-pulse 1.8s ease-out infinite}
+@keyframes guide-pulse{to{transform:scale(3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.guide-3d .pulse{animation:none}}
+.guide-3d-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.guide-3d-labels button{position:absolute;left:0;top:0;pointer-events:auto;font:inherit;font-size:11px;font-weight:800;line-height:1.3;white-space:nowrap;padding:3px 7px;border:1.5px solid #a98a62;border-radius:20px;background:#fff8e9;color:#483527;cursor:pointer;box-shadow:0 1px 3px #0003}
+.guide-3d-labels button[hidden]{display:none}
+.guide-3d-labels button:after{content:"";position:absolute;inset:-8px -2px}
+.guide-3d-labels .stamped{background:#f1ddca;border-color:#8c4935}
+.guide-3d-labels .reserved{border-style:dashed;background:#e5dcca;color:#756557}
+.guide-3d-labels .here{background:#dce8d8;border-color:#4b7259;color:#24513a}
+.guide-3d-labels .route{border-color:#a8741c;box-shadow:0 0 0 2px var(--g-route,#d9ab53)}
+.guide-3d-labels button[aria-pressed=true]{background:#5a4234;border-color:#5a4234;color:#fff8e9;z-index:2}
+.guide-3d-labels .mini{font-size:0;width:14px;height:14px;padding:0}
+.guide-3d-labels button:focus-visible,.guide-3d-tools button:focus-visible,.guide-mode:focus-visible{outline:3px solid #b26c2a;outline-offset:2px}
+.guide-3d-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.guide-3d-tools[hidden]{display:none}
+.guide-3d-tools button{font:inherit;font-size:12px;font-weight:800;min-height:36px;padding:3px 10px;border:1px solid #a98a62;border-radius:5px;background:#fff8e9;color:#483527;cursor:pointer}
+.guide-3d-tools button[aria-pressed=true]{background:#5a4234;border-color:#5a4234;color:#fff8e9}
+.guide-3d-wait{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:13px;font-weight:700;color:#765f4a}.guide-3d-wait[hidden]{display:none}
+.guide-book.solid{width:min(1080px,100%)}.guide-book.solid .guide-body{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
 .guide-legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:#765f4a;line-height:1.3;margin-top:8px}
 .guide-legend span{display:inline-flex;align-items:center;gap:3px}
 .guide-legend i{display:inline-block;width:11px;height:11px;border:1px solid #a98a62;background:#fff8e9;border-radius:2px}
@@ -186,7 +214,7 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 .stage:has(.dlg:not([hidden])) .guide-route,.stage:has(.guide:not([hidden])) .guide-route{visibility:hidden}
 @media(max-width:760px){.guide{padding:6px;place-items:start center}.guide-head{padding:7px 10px}.guide-close{width:34px;height:34px}.guide-tabs{padding:8px 10px 4px}.guide-body{padding:5px 10px 12px;gap:10px}.guide-map{grid-template-rows:repeat(3,minmax(48px,auto));gap:10px;padding:6px}.guide-room.east:after{width:12px;right:-12px}.guide-room.south:before{height:12px;bottom:-12px}.guide-map-title{margin-bottom:4px}.guide-detail img{height:110px}.guide-route{gap:5px;padding:6px;font-size:11px}.guide-route button{padding:3px 5px}}
 
-@media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}}
+@media(max-width:540px){.guide-body{grid-template-columns:1fr}.guide-detail img{height:120px}.guide-book.solid .guide-body{grid-template-columns:minmax(0,1fr)}.guide-3d{max-height:none;aspect-ratio:1.62}.guide-3d-labels button{font-size:10px;padding:2px 6px}}
 
 /* 大廳數位入場券 */
 /* 🧪 興趣基因圖譜（gene.js） */
@@ -337,11 +365,13 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 
     <div class="guide-route" id="guide-route" hidden><div aria-live="polite"><strong id="guide-route-title"></strong><small id="guide-route-next"></small></div><button type="button" id="guide-next">前往下一站</button><button type="button" id="guide-cancel" aria-label="取消導覽">×</button></div>
     <div class="guide" id="guide" role="dialog" aria-modal="true" aria-labelledby="guide-header" hidden>
-      <section class="guide-book">
+      <section class="guide-book" id="guide-book">
         <header class="guide-head"><div><h2 id="guide-header"></h2><p id="guide-sub"></p></div><button class="guide-close" type="button" id="guide-close" aria-label="關閉樓層導覽">×</button></header>
         <nav class="guide-tabs" aria-label="選擇樓層"><button class="guide-tab" id="guide-f1" type="button" aria-pressed="false"><span id="guide-f1-name"></span><small id="guide-count1"></small></button><button class="guide-tab" id="guide-f2" type="button" aria-pressed="true"><span id="guide-f2-name"></span><small id="guide-count2"></small></button></nav>
         <div class="guide-body"><div>
-          <div class="guide-map-title"><span id="guide-map-label">2F 平面圖</span><span>連線為可通行門口</span></div>
+          <div class="guide-map-title"><span id="guide-map-label">2F 平面圖</span><button class="guide-mode" id="guide-mode" type="button" hidden>看平面圖</button></div>
+          <div class="guide-3d" id="guide-3d" hidden><canvas id="guide-3d-view" aria-label="可以轉動的樓層模型，左右拖曳轉動，點房間看介紹"></canvas><svg id="guide-3d-route" aria-hidden="true"></svg><div class="guide-3d-labels" id="guide-3d-labels"></div><p class="guide-3d-wait" id="guide-3d-wait">正在搭建模型…</p></div>
+          <div class="guide-3d-tools" id="guide-3d-tools" hidden><button type="button" id="guide-3d-left">↺ 左轉</button><button type="button" id="guide-3d-right">↻ 右轉</button><button type="button" id="guide-3d-near" aria-pressed="false">靠近看</button><button type="button" id="guide-3d-both" aria-pressed="false">兩層一起看</button></div>
           <div class="guide-map" id="guide-map" aria-label="樓層平面圖"></div>
           <div class="guide-legend"><span class="here"><i></i>目前位置</span><span class="stamp"><i></i>已蓋章</span><span><i></i>未蓋章</span><span class="closed"><i></i>施工中</span></div>
         </div><div class="guide-detail" id="guide-detail" aria-live="polite"></div></div>
@@ -407,6 +437,7 @@ const SCENE_OVERRIDES=%%OVERRIDES%%;
 MuseumAudio.configure(PREVIEW&&PREVIEW.music||festMusic(%%MUSIC%%));
 %%PRINTJS%%
 %%GUIDEJS%%
+%%GUIDESOLIDJS%%
 // 電子門票、樓層導覽的內容（編輯器「🎫 門票」「🧭 樓層導覽」分頁）；沒改過就是 print_core.js 的預設
 const PRINT=PREVIEW?.print||%%PRINT%%,TICKET_DOC=MuseumPrint.ticket(PRINT.ticket),GUIDE_CFG=MuseumPrint.guideFull(PRINT.guide);
 %%SCENE%%
@@ -624,7 +655,7 @@ const guide=$('guide');
 let guideFloor=2,guideSelected='hall2',guideDestination=null;
 const guideView=()=>({$,ROOMS,ST_ROOMS,cfg:GUIDE_CFG,floor:guideFloor,selected:guideSelected,here:RID,dest:guideDestination,
   preview:ROOMS[guideSelected].reserved?[]:guidePath(RID,guideSelected)||[],stamped:id=>SV.st.includes(id),img:(id,r)=>{const s=GUIDE_CFG.rooms[id]?.img;return s?PREVIEW?.img[s]||s:r.img0},
-  onRoom:id=>selectGuideRoom(id,true),onStart(){guideDestination=guideSelected;closeGuide();updateGuideRoute()}});
+  onRoom:id=>{guideFloor=ROOMS[id].floor;selectGuideRoom(id,true)},onStart(){guideDestination=guideSelected;closeGuide();updateGuideRoute()}});
 const guideName=id=>MuseumGuideView.name({cfg:GUIDE_CFG,ROOMS},id);
 MuseumGuideView.head({$,cfg:GUIDE_CFG});
 const guidePath=(from,to)=>MuseumGuideView.path(ROOMS,from,to);
@@ -655,11 +686,36 @@ function followGuideStep(){
 function selectGuideRoom(id,focus=false){
   if(!ROOMS[id]||ROOMS[id].floor!==guideFloor)return;
   guideSelected=id;renderGuide();
-  if(focus){$('guide-room-'+id).focus({preventScroll:true});if(matchMedia('(max-width:540px)').matches)$('guide-detail').scrollIntoView({block:'nearest'})}
+  if(focus){if(G3.on)G3.view?.focus(id);else $('guide-room-'+id).focus({preventScroll:true});if(!G3.on&&matchMedia('(max-width:540px)').matches)$('guide-detail').scrollIntoView({block:'nearest'})}
 }
-const renderGuide=()=>MuseumGuideView.render(guideView());
+/* 立體導覽：第一次打開才下載模型；不支援或失敗就用平面圖。選平面圖會記住 */
+const G3={ok:MuseumGuide3D.supported(),on:false,flat:false,both:false,near:false,view:null,loading:false};
+try{G3.flat=localStorage.getItem('fw-museum-guide-flat')==='1'}catch{}
+function guide3dMode(){
+  G3.on=G3.ok&&!G3.flat;
+  $('guide-mode').hidden=!G3.ok;$('guide-mode').textContent=G3.on?'看平面圖':'看立體圖';
+  $('guide-3d').hidden=$('guide-3d-tools').hidden=!G3.on;$('guide-map').hidden=G3.on;$('guide-book').classList.toggle('solid',G3.on);
+}
+function guide3dFail(){G3.ok=false;G3.view=null;renderGuide()}
+function guide3dStart(){
+  if(G3.view||G3.loading||!G3.on)return;G3.loading=true;
+  MuseumGuide3D.create({canvas:$('guide-3d-view'),svg:$('guide-3d-route'),labels:$('guide-3d-labels'),url:'img/guide3d/model.bin?v=%%GUIDESOLIDV%%',still:RM,onRoom:id=>guideView().onRoom(id),onFail:guide3dFail})
+    .then(v=>{G3.view=v;$('guide-3d-wait').hidden=true;renderGuide()}).catch(e=>{console.warn('立體導覽改用平面圖',e);guide3dFail()}).finally(()=>G3.loading=false);
+}
+function renderGuide(){
+  const v=guideView();MuseumGuideView.render(v);guide3dMode();if(!G3.on)return;
+  $('guide-map-label').textContent=G3.both?'全館立體圖':guideFloor+'F 立體圖';
+  $('guide-3d-near').setAttribute('aria-pressed',String(G3.near));$('guide-3d-both').setAttribute('aria-pressed',String(G3.both));
+  G3.view?.update({ROOMS,floor:guideFloor,both:G3.both,near:G3.near,selected:guideSelected,here:RID,pos:{x:P.x,y:P.y},preview:v.preview,stamped:v.stamped,name:id=>MuseumGuideView.label(v,id),status:id=>MuseumGuideView.status(v,id)});
+  guide3dStart();
+}
+$('guide-mode').onclick=()=>{G3.flat=G3.on;try{localStorage.setItem('fw-museum-guide-flat',G3.flat?'1':'0')}catch{}renderGuide()};
+$('guide-3d-left').onclick=()=>G3.view?.turn(-1);
+$('guide-3d-right').onclick=()=>G3.view?.turn(1);
+$('guide-3d-near').onclick=()=>{G3.near=!G3.near;renderGuide()};
+$('guide-3d-both').onclick=()=>{G3.both=!G3.both;renderGuide()};
 function switchGuideFloor(floor){
-  guideFloor=floor;
+  guideFloor=floor;G3.both=G3.near=false;
   guideSelected=ROOMS[RID].floor===floor?RID:floor===1?'lobby':'hall2';
   renderGuide();
 }
@@ -668,7 +724,7 @@ function openGuide(){
   closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);
   guideFloor=guideDestination?ROOMS[guideDestination].floor:R.floor;
   guideSelected=guideDestination||RID;
-  renderGuide();guide.hidden=false;$('guide-close').focus();
+  G3.near=false;guide.hidden=false;renderGuide();$('guide-close').focus();
 }
 function closeGuide(){
   if(guide.hidden)return;guide.hidden=true;cv.focus();
@@ -676,7 +732,7 @@ function closeGuide(){
 function guideKey(e){
   if(e.code==='Escape'){e.preventDefault();closeGuide();return}
   if(e.code==='Tab'){
-    const items=[...guide.querySelectorAll('button:not([disabled])')],n=items.length;
+    const items=[...guide.querySelectorAll('button:not([disabled])')].filter(b=>b.getClientRects().length),n=items.length;
     if(!n)return;
     if(e.shiftKey&&(document.activeElement===items[0]||!guide.contains(document.activeElement))){e.preventDefault();items[n-1].focus()}
     else if(!e.shiftKey&&(document.activeElement===items[n-1]||!guide.contains(document.activeElement))){e.preventDefault();items[0].focus()}

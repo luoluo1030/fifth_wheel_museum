@@ -7,6 +7,7 @@ const MuseumGuideView=(()=>{
   const plain=(v,id)=>v.cfg.rooms[id]?.name||v.ROOMS[id].name;
   const name=(v,id)=>v.ROOMS[id].floor+'F '+plain(v,id);
   const number=(v,id)=>v.ROOMS[id].reserved&&!v.cfg.rooms[id]?.name?' '+(v.ROOMS[id].col+1):'';
+  const label=(v,id)=>plain(v,id)+number(v,id);
   const status=(v,id)=>id===v.here?'目前位置':v.ROOMS[id].reserved?'施工中':v.stamped(id)?'已蓋章':'未蓋章';
   // 走門找最短路線；電梯是唯一跨樓層的路。預留空房只當終點，除非沒有別條路
   function path(ROOMS,from,to,allowReserved=false){
@@ -36,5 +37,5 @@ const MuseumGuideView=(()=>{
     detail.appendChild(el('p','guide-path',r.reserved?'施工中':selected===here?'你正在這裡，可以選擇其他展間。':preview.length?'建議路線：'+preview.map(id=>name(v,id)).join(' → '):'目前沒有可通行路線。'));
     const action=el('button','guide-action',selected===v.dest?'繼續導覽':r.reserved?'尚未開放導覽':selected===here?'已在此展間':'設定目的地');
     action.id='guide-start';action.type='button';action.disabled=r.reserved||selected===here||!preview.length;action.onclick=()=>{if(!action.disabled)v.onStart()};detail.appendChild(action)}
-  return {name,path,head,render};
+  return {name,label,status,path,head,render};
 })();
