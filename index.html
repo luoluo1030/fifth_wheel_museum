@@ -1647,7 +1647,7 @@ function guide3dMode(){
 function guide3dFail(){G3.ok=false;G3.view=null;renderGuide()}
 function guide3dStart(){
   if(G3.view||G3.loading||!G3.on)return;G3.loading=true;
-  MuseumGuide3D.create({canvas:$('guide-3d-view'),svg:$('guide-3d-route'),labels:$('guide-3d-labels'),url:'img/guide3d/model.bin?v=b2267a5aee',still:RM,onRoom:id=>guideView().onRoom(id),onFail:guide3dFail})
+  MuseumGuide3D.create({canvas:$('guide-3d-view'),svg:$('guide-3d-route'),labels:$('guide-3d-labels'),url:'img/guide3d/model.bin?v=953d59f643',still:RM,onRoom:id=>guideView().onRoom(id),onFail:guide3dFail})
     .then(v=>{G3.view=v;$('guide-3d-wait').hidden=true;renderGuide()}).catch(e=>{console.warn('立體導覽改用平面圖',e);guide3dFail()}).finally(()=>G3.loading=false);
 }
 function renderGuide(){
