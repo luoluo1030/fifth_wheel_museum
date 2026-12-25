@@ -480,7 +480,7 @@ const HOUR=+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeri
 const W=1500,H=1000,MW=375,MH=250,MK=4;
 /* ---------- 素材 ---------- */
 const IMG={},PIC={};
-const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
+const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src.startsWith('img/rooms/')?src+'?v=%%ROOMV%%':src});// 房間圖內容變了，版本碼就變，存檔後重新整理不會看到舊圖
 // 房間圖：白天 scene-<房>.webp，傍晚／晚上／凌晨 scene-<房>_1／_2／_3.webp，只下載現在這個時段。
 // 時段圖抓不到（剛換版、舊檔）就先用白天那張，不讓房間變成全黑。
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{

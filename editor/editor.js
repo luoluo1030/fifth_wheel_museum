@@ -1504,7 +1504,7 @@ async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn
         if(!await adoptSite(remote))return;say('已合併網站上的新內容，重新檢查後再存');pubBusy=false;return await publish()}
       if(attempt===0){
         const list=changeList(remote),big=files.filter(f=>f.path!=='tools/museum2/scene.json'),mb=big.reduce((t,f)=>t+f.b64.length*.75,0)/1e6;
-        const go=await pubAsk('存到網站',(ck.bad.length||ck.warn.length?'':'✓ 全館檢查通過（'+ck.rooms+' 個房間版本）\n\n')+'這次會更新：\n'+(list.length?list.map(x=>'・'+x).join('\n'):'・（只有圖片或音檔）')+(big.length?'\n\n另外上傳 '+big.length+' 個檔案（'+mb.toFixed(1)+' MB）':'')+'\n\n存完後遊戲會自動重建，大約 2～3 分鐘後網站更新。',['💾 存到網站','取消'],true);
+        const go=await pubAsk('存到網站',(ck.bad.length||ck.warn.length?'':'✓ 全館檢查通過（'+ck.rooms+' 個房間版本）\n\n')+'這次會更新：\n'+(list.length?list.map(x=>'・'+x).join('\n'):'・（只有圖片或音檔）')+(big.length?'\n\n另外上傳 '+big.length+' 個檔案（'+mb.toFixed(1)+' MB）':'')+'\n\n存完後遊戲會自動重建，主網站的博物館也會一起更新，全部大約 3～5 分鐘，進度會顯示在畫面上方。',['💾 存到網站','取消'],true);
         if(go!==0)return}
       say('上傳中…');
       const tree=[];for(const f of files){const b=await ghApi(tok,R_('/git/blobs'),{method:'POST',body:{content:f.b64,encoding:'base64'}});tree.push({path:f.path,mode:'100644',type:'blob',sha:b.sha})}
@@ -1514,18 +1514,29 @@ async function publish(){if(pubBusy)return;pubBusy=true;const btnP=$('publishBtn
       try{await ghApi(tok,R_('/git/refs/heads/'+GH.branch),{method:'PATCH',body:{sha:c.sha,force:false}})}
       catch(e){if(e.status===422&&attempt<2){say('剛好有人也在存，重試中…');continue}throw e}
       REPO_FULL=mine;markSaved(scene);await saveVersion('存到網站 '+new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}));
-      watchBuild(c.sha,c.html_url);return}
+      watchBuild(c.sha,await notifySite(tok,c.sha));return}
     throw Error('網站一直有新的修改，請稍後再試')
   }catch(e){console.error(e);say('存到網站失敗：'+e.message,true);setBuild('fail','存檔失敗：'+e.message)}
   finally{pubBusy=false;btnP.disabled=false}}
 function markSaved(sc){BASELINE=C.clone(cleanShape(shapeOf(sc)));BASELINE.uploads={};REPO=JSON.stringify(sc.rooms);REPO_TEXTS=JSON.stringify(sc.texts||{});REPO_ARCADE=JSON.stringify(FA.normArt(sc.arcade));saveDraft()}
-function setBuild(st,text,link){const b=$('buildState');b.hidden=false;b.className='build-state '+st;b.replaceChildren(document.createTextNode(text));if(link){const a=el('a',' 看紀錄');a.href=link;a.target='_blank';a.rel='noopener';b.append(a)}}
-async function watchBuild(sha,url){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…');const t0=Date.now();
+function setBuild(st,text,link,name='看紀錄'){const b=$('buildState');b.hidden=false;b.className='build-state '+st;b.replaceChildren(document.createTextNode(text));if(link){const a=el('a',' '+name);a.href=link;a.target='_blank';a.rel='noopener';b.append(a)}}
+// 主網站的博物館：請 fifth_wheel_data 轉發給 fifth_wheel_v2，等重建完就同步（這裡關掉也會照跑）
+const SITE={repo:'fifth_wheel_data',log:'../../fifth_wheel_v2/museum/source.json',page:'https://luoluo1030.github.io/fifth_wheel_v2/#museum',runs:'https://github.com/luoluo1030/fifth_wheel_v2/actions/workflows/sync-museum.yml'};
+async function notifySite(tok,sha){for(let i=0;i<3;i++){try{await ghApi(tok,`/repos/${GH.owner}/${SITE.repo}/dispatches`,{method:'POST',body:{event_type:'museum-saved',client_payload:{sha}}});return true}catch(e){console.warn('通知主網站同步失敗',e);if(e.status&&e.status<500)return false;await new Promise(r=>setTimeout(r,2000))}}return false}
+// source.json 的 saved＝這次存檔；如果別人緊接著又存，會直接跳到比較新的那次
+async function watchSite(sha,at,seq){setBuild('busy','✅ 重建完成・⏳ 主網站更新中…',SITE.runs);const t0=Date.now();
+  while(Date.now()-t0<10*60e3){await new Promise(r=>setTimeout(r,8000));if(seq!==watchSeq)return;
+    const s=await fetch(SITE.log+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(s&&(s.saved===sha||s.saved&&Date.parse(s.at)>at)){setBuild('ok','✅ 主網站已經更新，重新整理博物館就看得到',SITE.page,'打開博物館');say('主網站已經更新');return}}
+  setBuild('fail','⚠️ 主網站還沒更新（你的修改已經存好），最晚 6 小時內會自動補上',SITE.runs)}
+let watchSeq=0;
+async function watchBuild(sha,told){const seq=++watchSeq,at=Date.now();setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…');const t0=Date.now();
   while(Date.now()-t0<12*60e3){await new Promise(r=>setTimeout(r,12000));
-    let runs=null;try{runs=(await ghApi('',R_('/actions/runs?head_sha='+sha+'&per_page=10'))).workflow_runs||[]}catch(e){continue}
+    if(seq!==watchSeq)return;let runs=null;try{runs=(await ghApi('',R_('/actions/runs?head_sha='+sha+'&per_page=10'))).workflow_runs||[]}catch(e){continue}
     const run=runs.find(r=>/rebuild-scene/.test(r.path||'')||r.name==='重建場景');if(!run)continue;
     if(run.status!=='completed'){setBuild('busy','✅ 已存到網站・⏳ 遊戲重建中…',run.html_url);continue}
-    if(run.conclusion==='success'){setBuild('ok','✅ 重建完成，網站約 1 分鐘後更新',run.html_url);say('遊戲已重建完成');return}
+    if(run.conclusion==='cancelled'&&told)return watchSite(sha,at,seq);// 後面又有一次存檔，這次併進那一次
+    if(run.conclusion==='success'){if(told)return watchSite(sha,at,seq);setBuild('ok','✅ 重建完成。主網站沒有收到通知，最晚 6 小時內會自動更新',run.html_url);say('遊戲已重建完成');return}
     setBuild('fail','❌ 重建失敗，網站沒有更新（你的修改已經存進 repo）',run.html_url);say('重建失敗，請看紀錄',true);return}
   setBuild('busy','⏳ 重建還沒結束，可以稍後到 GitHub 看',`https://github.com/${GH.owner}/${GH.repo}/actions`)}
 function pubAsk(title,text,opts,note){return new Promise(res=>{const d=$('pubDialog');$('pubTitle').textContent=title;const b=$('pubBody');b.replaceChildren(el('p',text,'pub-text'));pubAsk.note='';

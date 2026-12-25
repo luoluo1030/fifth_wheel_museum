@@ -25,6 +25,6 @@ npm run test:nav      # 導航與門口（改到碰撞、門、出生點時一�
 
 - `tools/museum2/badge_card.js`（館員工作證卡片）是 fifth_wheel_v2 `tools/phaseE/fw-badge.js` 的複本，兩份要一模一樣；工作證內容在伍輪後台「🪪 館員證」改，這裡的 `scene.json` 只存哪裡會打開。
 
-- `scene.json` 進 main 後，Action 會自動重建；主網站的 `/museum/` 由 fifth_wheel_v2 的 sync-museum 定時複製，不要到那邊改。
+- `scene.json` 進 main 後，Action 會自動重建；主網站的 `/museum/` 由 fifth_wheel_v2 的 sync-museum 複製（編輯器存檔後自動、其餘每 6 小時），不要到那邊改。
 - 不要放任何 token、價格、店家或其他私人資料。
 - 合併 PR 要等站長同意。
