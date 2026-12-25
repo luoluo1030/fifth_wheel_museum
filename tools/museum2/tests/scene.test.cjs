@@ -58,6 +58,19 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     const c0=C.fxCenter(C.bakeRoom(fid,base[fid],scene.rooms[fid],assetOf).fx[j]),c1=C.fxCenter(moved.fx[j]);assert(Math.abs(c1[0]-c0[0]-30)<1.5&&Math.abs(c1[1]-c0[1]+10)<1.5,'特效平移');
     r2.layers=r2.layers.filter(x=>x.id!==fb.obj);assert.strictEqual(C.bakeRoom(fid,base[fid],r2,assetOf).fx.length,n-Object.values(r2.binds.fx).filter(x=>x.obj===fb.obj).length,'刪掉家具時特效一起拿掉')}
 
+  // 描邊只算這一件家具自己的圖：中間挖空的地方（草地圍著水池）和框太大多出來的地方，都是別的圖層或地板，不能擋人
+  {const px=(w,h,f)=>{const d=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++)d[(y*w+x)*4+3]=f(x,y)?255:0;return {rect:[0,0,w,h],pixels:d,pixelWidth:w}},
+      box=(x,y,a,b,c,d)=>x>=a&&x<c&&y>=b&&y<d,ring=px(200,200,(x,y)=>!box(x,y,50,50,150,150)),two=px(200,200,(x,y)=>box(x,y,10,40,70,160)||box(x,y,130,40,190,160)),
+      ob={id:'t',name:'t',x:500,y:500,w:200,h:200,rotation:0,crop:[0,0,1,1],opacity:1},IN=(q,x,y)=>C.inPoly(q.p,x,y),full=[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];
+    const a=C.occluders(ob,ring);assert.strictEqual(a.length,1);assert(IN(a[0],420,500)&&IN(a[0],580,500)&&IN(a[0],500,420)&&IN(a[0],500,580),'圖有畫到的地方會擋');
+    for(const [x,y] of [[500,500],[460,460],[540,540],[460,540]])assert(!IN(a[0],x,y),'挖空的地方不能算進輪廓');
+    const g=N.env.canvas(1000,1000).getContext('2d');g.beginPath();a[0].p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill();const at=(x,y)=>g.getImageData(x,y,1,1).data[3];assert(at(500,500)===0&&at(420,500)===255,'遊戲用單一路徑填色，洞也要是空的');
+    assert.strictEqual(C.autoOccPoly(ob,ring)[0].length<=8,true,'自己描的起點只留外框，點才拖得動');
+    const d=C.occluders({...ob,occPoly:[[[-.9,-.9],[.9,-.9],[.9,.9],[-.9,.9]]]},ring)[0];assert(!IN(d,500,500)&&!IN(d,350,500)&&IN(d,420,500),'描太大時，只有這件家具自己的圖會擋人');
+    const t=C.occluders({...ob,occPoly:[full],occLine:['own']},two);assert.strictEqual(t.length,1,'一塊還是一塊');assert(IN(t[0],440,500)&&IN(t[0],560,500)&&!IN(t[0],500,500),'同一塊裡兩樣東西中間的空隙不算');
+    assert(Math.abs(t[0].y-560)<=4,'這塊的下緣是圖的下緣，不是框的下緣');
+    assert(!IN(C.occluders({...ob,occPoly:[[[-.5,-.5],[0,-.5],[0,.5],[-.5,.5]]]},two)[0],560,500),'沒框到的部分不算');
+    assert.strictEqual(C.occluders({...ob,occPoly:[[[-.1,-.1],[.1,-.1],[.1,.1],[-.1,.1]]]},two).length,0,'框裡完全沒有這件家具就不擋')}
   // 玻璃展櫃：透明的地方擦得少、外框全擦；手動指定優先；盆栽葉縫不算玻璃
   {const cu=scene.rooms.curio,gl=cu.layers.filter(x=>C.hasGlass(x,assetOf(x.asset)));
     assert(!C.hasGlass({...scene.rooms.lobby.layers.find(x=>x.asset==='lobby-018')||{glass:false}},assetOf('lobby-018')),'盆栽不是玻璃');
@@ -68,19 +81,19 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     const st=C.autoOccPoly(f0,fa);assert.strictEqual(st.length,1);assert(st[0].length>=3&&st[0].length<=24,'起點的點數要拖得動');
     bb(st[0].map(n=>C.fromNorm(f0,n))).forEach((v,i)=>assert(Math.abs(v-bb(au.p)[i])<=6,'起點貼著自動輪廓'));
     const box=[[-.3,-.4],[.3,-.4],[.3,.2],[-.3,.2]],cu={...f0,occPoly:[box]},c0=C.occluders(cu,fa);
-    assert.strictEqual(c0.length,1);assert.deepStrictEqual(c0[0].p,box.map(n=>C.fromNorm(cu,n).map(Math.round)));assert.strictEqual(c0[0].obj,f0.id);
+    assert.strictEqual(c0.length,1);{const w=bb(box.map(n=>C.fromNorm(cu,n))),b=bb(c0[0].p);assert(b[0]>=w[0]-2&&b[1]>=w[1]-2&&b[2]<=w[2]+2&&b[3]<=w[3]+2,'不超出描的範圍')}assert.strictEqual(c0[0].obj,f0.id);
     assert(c0[0].depth.length>=2&&c0[0].depth.every((q,i,a)=>!i||q[0]>a[i-1][0]),'接地線由左到右');assert(Math.abs(c0[0].y-au.y)<=2,'輪廓沒描到腳，接地線仍是家具貼地的下緣');
-    const mv=C.occluders({...cu,x:f0.x+50,y:f0.y+20},fa)[0];mv.p.forEach((q,i)=>assert(Math.abs(q[0]-c0[0].p[i][0]-50)<=1&&Math.abs(q[1]-c0[0].p[i][1]-20)<=1,'跟著移動'));
-    const big=bb(C.occluders({...cu,w:f0.w*2,h:f0.h*2},fa)[0].p),sm=bb(c0[0].p);assert(Math.abs(big[2]-big[0]-2*(sm[2]-sm[0]))<=3,'跟著縮放');
+    const mv=C.occluders({...cu,x:f0.x+50,y:f0.y+20},fa)[0];bb(mv.p).forEach((v,i)=>assert(Math.abs(v-bb(c0[0].p)[i]-(i%2?20:50))<=2,'跟著移動'));
+    const big=bb(C.occluders({...cu,w:f0.w*2,h:f0.h*2},fa)[0].p),sm=bb(c0[0].p);assert(Math.abs(big[2]-big[0]-2*(sm[2]-sm[0]))<=6,'跟著縮放');
     assert.strictEqual(C.occluders({...cu,occPoly:[box,box]},fa).length,2,'可以多描幾塊');assert.strictEqual(C.occluders({...cu,occPoly:[box,[[0,0],[.1,.1]]]},fa).length,1,'不到三點的略過');
     assert.strictEqual(C.occluders({...cu,occ:'none'},fa).length,0);const fr=C.occluders({...cu,occ:'front'},fa)[0];assert(fr.front&&!fr.depth);
     const dl=C.occluders({...cu,depthLine:[[-.5,.1],[.5,.3]]},fa)[0];assert.deepStrictEqual(dl.depth,[[-.5,.1],[.5,.3]].map(n=>C.fromNorm(cu,n).map(Math.round)),'自己畫的接地線優先');
     assert.deepStrictEqual(C.occluders({...f0,occPoly:[]},fa),C.occluders(f0,fa),'空的就回到自動')
     // 分塊：每塊有自己的接地線（occLine 和 occPoly 同順序；null＝跟整件家具、'own'＝這塊的下緣、陣列＝自己畫的）
     const L=[[-.4,-.4],[-.1,-.4],[-.1,.1],[-.25,.2],[-.4,0]],R2=[[.1,-.3],[.4,-.3],[.4,.3],[.1,.3]],W=(o,p)=>p.map(n=>C.fromNorm(o,n).map(Math.round)),multi={...f0,occPoly:[L,R2,R2],occLine:['own',[[.1,.25],[.4,.15]],null]};
-    const m0=C.occluders(multi,fa);assert.deepStrictEqual(m0[0].depth,W(multi,[[-.4,0],[-.25,.2],[-.1,.1]]),'這塊的下緣');assert.deepStrictEqual(m0[1].depth,W(multi,[[.1,.25],[.4,.15]]),'這塊自己畫的線');
+    const m0=C.occluders(multi,fa);{const b=bb(W(multi,L)),d=m0[0].depth;assert(d.length>=2&&d.every((q,i)=>(!i||q[0]>d[i-1][0])&&q[0]>=b[0]-2&&q[0]<=b[2]+2&&q[1]<=b[3]+2),'這塊的下緣')}assert.deepStrictEqual(m0[1].depth,W(multi,[[.1,.25],[.4,.15]]),'這塊自己畫的線');
     assert.deepStrictEqual(m0[2].depth,C.occluders({...f0,occPoly:[R2]},fa)[0].depth,'沒設定的塊跟整件家具');assert.strictEqual(m0[0].y,Math.max(...m0[0].depth.map(q=>q[1])));
-    C.occluders({...multi,x:f0.x+40,y:f0.y-30},fa).forEach((q,i)=>q.depth.forEach((d,k)=>i<2&&assert(Math.abs(d[0]-m0[i].depth[k][0]-40)<=1&&Math.abs(d[1]-m0[i].depth[k][1]+30)<=1,'接地線跟著家具走')));
+    C.occluders({...multi,x:f0.x+40,y:f0.y-30},fa).forEach((q,i)=>i<2&&[0,-1].forEach(k=>assert(Math.abs(q.depth.at(k)[0]-m0[i].depth.at(k)[0]-40)<=2&&Math.abs(q.depth.at(k)[1]-m0[i].depth.at(k)[1]+30)<=2,'接地線跟著家具走')));
     assert.deepStrictEqual(C.occluders({...multi,occPoly:[[[0,0]],L],occLine:[null,'own']},fa)[0].depth,m0[0].depth,'略過壞掉的塊，順序不能跑掉');
     // 分塊的碰撞：每塊只擋自己的底部，塊和塊中間可以走
     const cp=C.pieceBlocks(multi,fa);assert(cp.length>=1);const all=C.blockCells({...f0,col:'full'},fa).length,cel=C.blockCells({...multi,col:'custom',colPoly:cp},fa);assert(cel.length>0&&cel.length<all);

@@ -130,6 +130,29 @@ const MuseumSceneCore=(()=>{
     return pts.length>=3?pts:null;
   }
 
+  // 遮擋範圍只算家具自己畫到的地方：中間挖空的洞（草地圍著水池）要扣掉，分開的幾小塊都要算。
+  // 結果仍是一條多邊形：每圈用一條來回重疊的線接起來，洞反著走，填色和 inPoly 都會是空的。
+  const HOLE=60;// 小於這個格數（2px 一格）的縫不挖
+  function ownShape(sil,r,{clip,holes=true}={}){
+    const {w,h}=r,g=dilate(sil,w,h,1);if(clip)for(let k=0;k<g.length;k++)if(!clip[k])g[k]=0;
+    const loops=[],take=(m,min,hole)=>{const {lab,n,sizes}=label(m,w,h,!hole),skip=new Set();
+      if(hole){for(let i=0;i<w;i++){skip.add(lab[i]);skip.add(lab[(h-1)*w+i])}for(let j=0;j<h;j++){skip.add(lab[j*w]);skip.add(lab[j*w+w-1])}}
+      for(let c=1;c<=n;c++){if(sizes[c]<min||skip.has(c))continue;const t=trace(lab.map(v=>v===c?1:0),w,h);if(t.length<3)continue;
+        const p=simplifyLoop(t,.8).map(([i,j])=>[(r.x0+i)*S+S/2,(r.y0+j)*S+S/2].map(Math.round));if(p.length>=3)loops.push(hole?p.reverse():p)}};
+    take(g,20,false);if(!loops.length)return null;
+    if(holes)take(g.map(v=>v?0:1),HOLE,true);
+    return joinLoops(loops);
+  }
+  function joinLoops(loops){
+    let [p,...rest]=loops;
+    while(rest.length){let bd=Infinity,at;rest.forEach((q,n)=>q.forEach((b,j)=>p.forEach((a,i)=>{const d=(a[0]-b[0])**2+(a[1]-b[1])**2;if(d<bd){bd=d;at=[n,i,j]}})));
+      const [n,i,j]=at,q=rest.splice(n,1)[0];p=[...p.slice(0,i+1),...q.slice(j),...q.slice(0,j+1),...p.slice(i)]}
+    return p;
+  }
+  // 多邊形蓋到的取樣格
+  function polyMask(poly,r){const m=new Uint8Array(r.w*r.h),X=poly.map(q=>q[0]),Y=poly.map(q=>q[1]),lo=(v,o)=>Math.max(0,Math.floor(Math.min(...v)/S)-o),hi=(v,o,n)=>Math.min(n-1,Math.ceil(Math.max(...v)/S)-o);
+    for(let j=lo(Y,r.y0);j<=hi(Y,r.y0,r.h);j++)for(let i=lo(X,r.x0);i<=hi(X,r.x0,r.w);i++)if(inPoly(poly,(r.x0+i)*S+S/2,(r.y0+j)*S+S/2))m[j*r.w+i]=1;return m}
+
   /* ---------- 多邊形 ---------- */
   function inPoly(p,x,y){let yes=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)yes=!yes}return yes}
   function polyCells(p,res=MK,gw=MW,gh=MH){const out=[];const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);
@@ -217,7 +240,7 @@ const MuseumSceneCore=(()=>{
   }
   // 把玻璃圖的路徑與位置寫進房間資料（atlas 是 null 就清掉）
   function setGlass(r,atlas,src){delete r.glass;r.occ.forEach((q,i)=>{if(atlas?.at[i])q.glass=atlas.at[i];else delete q.glass});if(atlas)r.glass=src;return r}
-  // 自己描的一塊輪廓：接地線沿用它蓋到的那幾塊家具底部；完全沒蓋到家具時，用這塊自己的下緣
+  // 自己描的一塊輪廓：接地線沿用它蓋到的那幾塊家具底部；沒有的話用這塊自己的下緣
   function drawnPart(poly,parts){
     const xs=poly.map(p=>p[0]),l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...poly.map(p=>p[1])),b=Math.max(...poly.map(p=>p[1])),at=new Map();
     for(const p of parts){if(!p.poly)continue;const X=p.poly.map(q=>q[0]),Y=p.poly.map(q=>q[1]);
@@ -250,9 +273,9 @@ const MuseumSceneCore=(()=>{
   }
   function occluders(o,asset){
     const mode=o.occ||'auto';if(mode==='none'||o.hidden)return [];
-    const v=analyze(o,asset),out=[],drawn=o.occPoly?.length?o.occPoly.flatMap((n,pi)=>{if(n.length<3)return [];const p=n.map(q=>fromNorm(o,q).map(Math.round)),line=pieceLine(o,pi,p);return [line?{poly:p,bot:line,line}:drawnPart(p,v.parts)]}):null;
+    const v=analyze(o,asset),out=[],holes=!hasGlass(o,asset),drawn=o.occPoly?.length?o.occPoly.flatMap((n,pi)=>{if(n.length<3||!v.r)return [];const w=n.map(q=>fromNorm(o,q).map(Math.round)),p=ownShape(v.sil,v.r,{clip:polyMask(w,v.r),holes});if(!p)return [];const line=pieceLine(o,pi,p);return [line?{poly:p,bot:line,line}:{...drawnPart(w,v.parts),poly:p}]}):null;
     for(const p of drawn||v.parts){if(!p.poly)continue;
-      const occ={p:p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
+      const occ={p:drawn||!holes?p.poly:p.own??=ownShape(p.sil,v.r)||p.poly,y:Math.round(Math.max(...p.bot.map(q=>q[1]))),obj:o.id,name:o.name};
       if(hasGlass(o,asset))occ.glass=1;
       if(mode==='front')occ.front=true;
       else if(p.line)occ.depth=p.line;
