@@ -9,6 +9,8 @@
 
 ## 重建
 
+編輯器按「💾 存到網站」後會自動一路更新到主網站：這裡的「重建場景」跑完 → fifth_wheel_data 的 museum-sync 轉發 → fifth_wheel_v2 的 sync-museum 複製到 `/museum/`，編輯器上方會顯示進度。直接推 main（例如合併 PR）不會觸發，要等 6 小時一次的定時同步，或到 fifth_wheel_v2 手動跑 sync-museum。
+
 需要 Python 3、numpy、scipy、opencv-python、Pillow。房間原圖放在「museum game」素材資料夾，處理過的 raw 檔備份在專案檔案的 museum-v2/raw/。
 
 ```
