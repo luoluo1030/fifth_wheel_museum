@@ -104,7 +104,7 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .note a{color:inherit}
 kbd{border:1.5px solid var(--ink);border-radius:5px;padding:0 5px;background:#fff;font:700 12px monospace}
 @media (prefers-reduced-motion:reduce){.dlg .nx{animation:none}.fade{transition:none}.dice.roll span{animation:none}}
-body.emb{background:transparent}body.emb:not(.full) .stage{max-height:var(--mh,none)}body.emb .wrap{padding:0 6px 8px 0;max-width:none;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
+html:has(body.emb){overflow:hidden}/* 嵌在主網站時高度由外框給，裡面不要再有捲軸 */body.emb{background:transparent}body.emb:not(.full) .stage{max-height:var(--mh,none)}body.emb .wrap{padding:0 6px 8px 0;max-width:none;margin:0}body.emb h1,body.emb .sub,body.emb .note,body.emb .quick{display:none}
 
 /* 右下角工具列：地圖、護照、全螢幕 */
 .tools{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:8px}
@@ -1587,7 +1587,9 @@ function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeou
   if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
 const stampSrc=rid=>'img/stamps/'+rid+'.webp';// 每間展間一枚圓章，檔名就是房間代號
 function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();setTimeout(()=>MuseumAudio.sfx('stamp'),650);
-  setTimeout(()=>toast(`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`,{src:stampSrc(rid),cls:'st'}),700);
+  // 章的圖先下載好再跳通知，不然圓圈裡會先空一下；網路太慢最多等 2 秒
+  const pic=new Image();pic.src=stampSrc(rid);const got=pic.decode?pic.decode().catch(()=>{}):Promise.resolve(),msg=`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`;
+  setTimeout(()=>Promise.race([got,new Promise(r=>setTimeout(r,2000))]).then(()=>toast(msg,{src:stampSrc(rid),cls:'st'})),700);
   if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
   if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
   renderQuick()}
