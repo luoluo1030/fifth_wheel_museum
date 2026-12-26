@@ -802,7 +802,7 @@ const prev={act:null,dir:null,t0:0};
 function drawPreview(t){const c=$('actPreview');if(!c)return;const id=c.dataset.id,a=project.actors[id];if(!a)return;const x=c.getContext('2d'),ms=Math.max(0,t-prev.t0),y=prev.act!=null?a.actions[prev.act]:null;
   if(prev.act!=null&&(!y||ms>y.sec*1000+300)){prev.act=null;prev.t0=t}
   const dir=prev.dir||(y?'down':A.RING[Math.floor(ms/1100)%8]),m=y?A.motion(y.motion,ms/1000,y.sec):null;
-  const sp=poseImg(id,{dir:m?.dir||dir,side:/right/.test(dir)?'right':'left',moving:!y||!!(a.pet&&m?.dir),ms,speed:a.speed,act:y?{i:prev.act,ms}:null,sleep:m?.sleep});
+  const sp=poseImg(id,{dir:m?.dir||dir,side:/right/.test(dir)?'right':'left',moving:!y||!!(a.pet&&m?.dir),ms,speed:a.speed,act:y?{i:prev.act,ms,fms:y.ms}:null,sleep:m?.sleep});
   x.clearRect(0,0,c.width,c.height);if(!sp)return;const k=(a.pet?.8:.62),h=sp.h*k,w=sp.im.naturalWidth*h/sp.im.naturalHeight,ph=ms/110,free=!y&&!sp.frames;
   x.save();x.translate(90+(m?m.dx:0),222+(m?m.dy:free?-Math.abs(Math.sin(ph))*7:0));x.rotate(m?m.rot:free&&!a.pet?Math.sin(ph)*.05:0);x.scale((sp.flip?-1:1)*(m?m.sx:1),m?m.sy:1);x.drawImage(sp.im,-w/2,-h,w,h);x.restore();
   if(y?.icon){x.font='30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.fillText(y.icon,150,36)}}
@@ -834,7 +834,10 @@ function actionSection(id,a){const L=a.actions||[],me=id===A.PLAYER,s=section('�
     const n=y.frames?.length||0,r4=el('div',null,'row');r4.append(btn(n?'🖼 動作圖 '+n+' 張':'＋ 動作圖（選填）',()=>pickFrames(id,y.frames,A.MAX_FRAMES,ids=>{const x=a.actions[i];x.frames=ids;x.motion='none'},y.name),'tiny'+(n?' active':'')));
     if(n)r4.append(btn('清除圖',()=>E(x=>{delete x.frames;delete x.k}),'tiny'));
     r4.append(el('span',null,'grow'),btn('刪除',()=>mutate(()=>a.actions.splice(i,1)),'tiny'));row.append(r4);
-    if(n)row.append(range('動作圖大小',y.k||1,v=>E(x=>x.k=v),.5,1.6,.05));
+    if(n)row.append(range('動作圖大小',y.k||1,v=>E(x=>x.k=v),.5,1.6,.05),range('每張停幾秒',(y.ms||160)/1000,v=>E(x=>x.ms=Math.round(v*1000)),.1,2,.05));
+    if(!me&&!a.pet){const r5=el('div',null,'row');r5.append(lbl('走到定點做',!!y.at,v=>E(x=>{if(v){const q=a.slots?.[0]||{};x.at=[q.x||750,q.y||700,q.dir||'down']}else delete x.at})));
+      if(y.at){for(const [j,t] of [[0,'X'],[1,'Y']]){const q=el('input');q.type='number';q.step=5;q.value=y.at[j];q.style.width='62px';q.setAttribute('aria-label','定點 '+t);q.onchange=()=>E(x=>x.at[j]=C.clamp(+q.value||0,0,1500));r5.append(el('span',t,'sub'),q)}
+        const ds=el('select');ds.setAttribute('aria-label','定點方向');for(const [k,t] of A.DIRS){const o=el('option',t);o.value=k;ds.append(o)}ds.value=y.at[2]||'down';ds.onchange=()=>E(x=>x.at[2]=ds.value);r5.append(ds)}row.append(r5)}
     s.append(row)});
   const r=el('div',null,'row'),add=btn('＋ 新增動作',()=>mutate(()=>(a.actions??=[]).push({name:'新動作',motion:'sway',icon:'✨',sec:2,idle:true,touch:true})),'small primary');add.disabled=L.length>=A.MAX_ACTIONS;
   r.append(add,btn('還原預設動作',()=>mutate(()=>a.actions=A.defaultActions(id,a)),'small'));s.append(r,el('p','上傳動作圖後，「動態」會先改成「不動」，圖會輪流播放；想要邊播邊動可以再選。','sub'));return s}
