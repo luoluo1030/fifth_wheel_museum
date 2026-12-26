@@ -1454,7 +1454,7 @@ const pic=src=>PIC[src]||(PIC[src]=(async()=>{
   return m?pic(m[1]+'.webp'):im;
 })());
 // 角色圖同檔名換圖時，版本碼會跟著變，才不會站立是舊圖、走路是新圖
-const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp?v=da25356316`,plainSrc=s=>s.replace(/\?v=.*$/,'');
+const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp?v=0b24d01de9`,plainSrc=s=>s.replace(/\?v=.*$/,'');
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
 // 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
