@@ -484,11 +484,12 @@ const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.o
 // 房間圖：白天 scene-<房>.webp，傍晚／晚上／凌晨 scene-<房>_1／_2／_3.webp，只下載現在這個時段。
 // 時段圖抓不到（剛換版、舊檔）就先用白天那張，不讓房間變成全黑。
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{
-  if(PREVIEW?.img[src])return loadImg(PREVIEW.img[src]);
+  const own=PREVIEW?.img[src.replace(/\?v=.*$/,'')];if(own)return loadImg(own);
   const im=await loadImg(src),m=im?null:src.match(/^(img\/rooms\/scene-[a-z0-9-]+)_[123]\.webp$/);
   return m?pic(m[1]+'.webp'):im;
 })());
-const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp`;
+// 角色圖同檔名換圖時，版本碼會跟著變，才不會站立是舊圖、走路是新圖
+const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp?v=%%SPRV%%`,plainSrc=s=>s.replace(/\?v=.*$/,'');
 const SP={};// SP[name]=[img,...]
 async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await Promise.all(fr.map((_,i)=>pic(sprSrc(n,i))));return SP[n]}
 // 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
@@ -795,7 +796,7 @@ function setupTicketChoices(){
   if(ticketAvButtons.size)return;
   for(const [id,{name:label}] of Object.entries(TICKET_AVATARS)){
     const b=document.createElement('button');b.type='button';b.className='ticket-avatar';b.setAttribute('aria-label','頭像：'+label);
-    const img=document.createElement('img');const face=ticketFace(id);img.src=PREVIEW?.img[face]||face;img.alt='';
+    const img=document.createElement('img');const face=ticketFace(id);img.src=PREVIEW?.img[plainSrc(face)]||face;img.alt='';
     const name=document.createElement('span');name.textContent=label;b.append(img,name);
     b.onclick=()=>{if(ticket.hidden)return;ticketDraft.avatar=id;renderTicket()};
     ticketAvButtons.set(id,b);$('ticket-avatars').appendChild(b);

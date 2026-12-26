@@ -42,3 +42,7 @@ for(const [k] of A.MOTIONS){const m=A.motion(k,2,2);assert(Math.abs(m.dx)+Math.a
 const scene=JSON.parse(fs.readFileSync(root+'/scene.json')),cur=JSON.parse(fs.readFileSync(root+'/actors.json')),exp=A.normalize(scene.actors||old);
 assert.deepStrictEqual(Object.keys(cur),Object.keys(exp));for(const id in exp)assert.deepStrictEqual(cur[id].actions.map(x=>x.name),exp[id].actions.map(x=>x.name),id+'：actors.json 要重建');
 console.log('PASS: 八方向、防抖、預設動作、走路圖後備與輸出');
+// 角色圖網址要帶內容版本碼：同檔名換圖後，訪客不會看到「站立是舊圖、走路是新圖」
+{const fs=require('fs'),path=require('path'),crypto=require('crypto'),R=path.join(__dirname,'../../..'),d=path.join(R,'img/spr'),sha=b=>crypto.createHash('sha256').update(b);
+  const v=sha(Buffer.concat(fs.readdirSync(d).filter(f=>f.endsWith('.webp')).sort().map(f=>sha(fs.readFileSync(path.join(d,f))).digest()))).digest('hex').slice(0,10);
+  assert(fs.readFileSync(path.join(R,'index.html'),'utf8').includes('.webp?v='+v+'`'),'角色圖換了要重跑 build.py');console.log('PASS: 角色圖網址帶內容版本碼')}
