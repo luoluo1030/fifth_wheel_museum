@@ -98,7 +98,7 @@ async function main(){
   assert.ok(fw.guideOpen);events.keydown({target:{},code:'Escape',preventDefault(){}});
   assert.equal(fw.guideOpen,false);assert.equal(fw.RID,'hall2');
   for(const [from,r] of Object.entries(rooms))for(const [to,dest] of Object.entries(rooms)){
-    if(dest.reserved)continue;
+    if(dest.reserved||r.secret)continue;// 密室沒有門，只能從藏書閣書櫃傳送
     const path=fw.guidePath(from,to);assert.ok(path,from+' -> '+to);
     assert.equal(path[0],from);assert.equal(path.at(-1),to);
     for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];assert.ok(Object.values(rooms[a].doors).some(d=>d.to===b)||(['lobby','hall2'].includes(a)&&['lobby','hall2'].includes(b)),'guide uses real doors or elevator')}

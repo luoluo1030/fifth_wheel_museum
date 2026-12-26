@@ -11,7 +11,7 @@ const MuseumLayout=(()=>{
   const origin=c=>[c.col*EX[0]+c.row*SX[0]+(c.dx||0),c.col*EX[1]+c.row*SX[1]+(c.dy||0)];
   // 整理成合法的配置：同一層的格子只能互換，不合法的整層回到預設
   function cells(base,layout){
-    const out={};for(const [id,b] of Object.entries(base)){const l=layout?.[id]||{};out[id]={floor:b.floor,col:Number.isInteger(l.col)?l.col:b.col,row:Number.isInteger(l.row)?l.row:b.row,dx:lim(l.dx),dy:lim(l.dy)}}
+    const out={};for(const [id,b] of Object.entries(base)){const l=layout?.[id]||{};out[id]={floor:b.floor,secret:!!b.secret,col:Number.isInteger(l.col)?l.col:b.col,row:Number.isInteger(l.row)?l.row:b.row,dx:lim(l.dx),dy:lim(l.dy)}}
     for(const fl of new Set(Object.values(base).map(b=>b.floor))){const ids=Object.keys(base).filter(id=>base[id].floor===fl),k=c=>c.col+','+c.row;
       if(ids.map(id=>k(base[id])).sort().join('|')!==ids.map(id=>k(out[id])).sort().join('|'))for(const id of ids){out[id].col=base[id].col;out[id].row=base[id].row}}
     return out;
@@ -34,8 +34,8 @@ const MuseumLayout=(()=>{
       const ok=!!doors[id][d];pairs.push({far:id,near,dir:d,ok,added:ok&&!base[id].doors[d]});if(ok){links[id][d]=near;links[near][OPP[d]]=id}}
     return {cells:cs,links,doors,pairs,rooms};
   }
-  // 從大廳走得到哪些房間（電梯固定連大廳和 2F 電梯廊廳）
-  function unreachable(p){const seen=new Set(['lobby']),q=['lobby'];while(q.length){const id=q.pop(),nx=Object.values(p.links[id]||{});if(ELEVATOR.includes(id))nx.push(...ELEVATOR);for(const n of nx)if(p.cells[n]&&!seen.has(n)){seen.add(n);q.push(n)}}return Object.keys(p.cells).filter(id=>!seen.has(id))}
+  // 從大廳走得到哪些房間（電梯固定連大廳和 2F 電梯廊廳）；密室（secret）沒有門，靠互動點傳送，不算走不到
+  function unreachable(p){const seen=new Set(['lobby']),q=['lobby'];while(q.length){const id=q.pop(),nx=Object.values(p.links[id]||{});if(ELEVATOR.includes(id))nx.push(...ELEVATOR);for(const n of nx)if(p.cells[n]&&!seen.has(n)){seen.add(n);q.push(n)}}return Object.keys(p.cells).filter(id=>!seen.has(id)&&!p.cells[id].secret)}
   // 牆上畫了門，但那個方向現在沒有房間
   const deadDoors=(p,id)=>Object.keys(p.doors[id]).filter(d=>(d==='N'||d==='W')&&!p.links[id][d]);
   // 補出來的南／東出入口：對準鄰居的門，再吸附到走得到的地方
