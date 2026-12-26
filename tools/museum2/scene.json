@@ -63132,7 +63132,7 @@
    "name": "大梅",
    "builtin": true,
    "spr": "c_plum",
-   "scale": 1.1,
+   "scale": 0.98,
    "speed": 70,
    "talk": true,
    "slots": [
