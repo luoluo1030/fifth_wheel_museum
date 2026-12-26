@@ -107,7 +107,7 @@ async function main(){
   fs.writeFileSync(path.join(HERE,'scene_overrides.json'),'{}\n');
   if(changed)fs.writeFileSync(scenePath,JSON.stringify(scene,null,1));
 }
-// 玻璃展櫃的遮擋圖：img/rooms/scene-<房>-glass.webp；沒有玻璃家具就刪掉舊檔
+// 家具的遮擋圖：img/rooms/scene-<房>-glass.webp；沒有家具就刪掉舊檔
 function writeGlass(r,room,owner,assetOf){
   const src=r.img.replace(/\.webp$/,'-glass.webp'),file=path.join(ROOT,src),atlas=C.glassAtlas(N.env,room,r.occ,owner,assetOf);
   C.setGlass(r,atlas,src);if(atlas)fs.writeFileSync(file,atlas.canvas.toBuffer('image/webp',80));else fs.rmSync(file,{force:true});

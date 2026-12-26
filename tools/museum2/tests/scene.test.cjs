@@ -71,6 +71,12 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
     assert(Math.abs(t[0].y-560)<=4,'這塊的下緣是圖的下緣，不是框的下緣');
     assert(!IN(C.occluders({...ob,occPoly:[[[-.5,-.5],[0,-.5],[0,.5],[-.5,.5]]]},two)[0],560,500),'沒框到的部分不算');
     assert.strictEqual(C.occluders({...ob,occPoly:[[[-.1,-.1],[.1,-.1],[.1,.1],[-.1,.1]]]},two).length,0,'框裡完全沒有這件家具就不擋')}
+  // 遮擋圖：每件家具都照自己的圖一點一點擋，花葉間的細縫不能把後面的地板蓋到人物臉上
+  {const px=(w,h,f)=>{const cv=N.env.canvas(w,h),g=cv.getContext('2d'),d=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)d.data[(y*w+x)*4+3]=f(x,y);g.putImageData(d,0,0);return {rect:[0,0,w,h],image:cv,pixels:new Uint8ClampedArray(d.data),pixelWidth:w}},
+      comb=px(200,200,(x,y)=>y>150||x%20<14?255:0),ob={id:'c',name:'c',asset:'c',x:500,y:500,w:200,h:200,rotation:0,crop:[0,0,1,1],opacity:1},q=C.occluders(ob,comb)[0],m=C.glassMask(N.env,ob,comb,q.p),b=Depth.geometry(q).b;
+    const A=(m,x,y)=>m.getContext('2d').getImageData(x-b[0],y-b[1],1,1).data[3];assert(A(m,407,450)>250&&A(m,447,450)>250,'葉子會擋');assert.strictEqual(A(m,417,450),0,'細縫不擋');assert.strictEqual(A(m,457,450),0,'細縫不擋');
+    const so=C.glassMask(N.env,{...ob,glass:false},comb,C.occluders({...ob,glass:false},comb)[0].p);assert.strictEqual(A(so,417,450),0,'選「整件擋住」也只算自己的圖');
+    const at=C.glassAtlas(N.env,{layers:[ob,{...ob,id:'d',x:800}]},[q,C.occluders({...ob,x:800},comb)[0]],['c','d'],()=>comb);assert(at.at[0]&&at.at[1]&&at.at[0].join()!==at.at[1].join(),'不是玻璃的家具也要有遮擋圖')}
   // 玻璃展櫃：透明的地方擦得少、外框全擦；手動指定優先；盆栽葉縫不算玻璃
   {const cu=scene.rooms.curio,gl=cu.layers.filter(x=>C.hasGlass(x,assetOf(x.asset)));
     assert(!C.hasGlass({...scene.rooms.lobby.layers.find(x=>x.asset==='lobby-018')||{glass:false}},assetOf('lobby-018')),'盆栽不是玻璃');
@@ -112,7 +118,7 @@ const base=JSON.parse(fs.readFileSync(root+'/rooms_base.json')),scene=JSON.parse
       assert.strictEqual(at(pm,[0,0]),0,'框內完全透出');assert(full(pm)>1000,'框外擋住');
       const mv={...po,x:po.x+40,y:po.y-20},mq=C.occluders(mv,as)[0],mc=C.glassMask(N.env,mv,as,mq.p),mb=Depth.geometry(mq).b,md=mc.getContext('2d').getImageData(0,0,mc.width,mc.height).data;assert.strictEqual(at(md,[0,0],mv,mb,mb[2]-mb[0]),0,'框跟著家具移動')}
     for(const [id,r] of Object.entries(rooms)){const g=r.occ.filter(o=>o.glass);assert.strictEqual(!!g.length,!!r.glass,id+' 玻璃圖');if(!r.glass)continue;
-      const im=await N.loadImageFile(r.glass);assert(im,id+' 缺少 '+r.glass);for(const o of g){const b=Depth.geometry(o).b;assert(o.glass[0]+b[2]-b[0]<=im.width&&o.glass[1]+b[3]-b[1]<=im.height,id+' 玻璃圖範圍')}}}
+      const im=await N.loadImageFile(r.glass);assert(im,id+' 缺少 '+r.glass);for(const o of r.occ.filter((_,i)=>i<r.occ.length-(scene.rooms[id].add||[]).length))assert(o.glass,id+' 每件家具都要有遮擋圖');for(const o of g){const b=Depth.geometry(o).b;assert(o.glass[0]+b[2]-b[0]<=im.width&&o.glass[1]+b[3]-b[1]<=im.height,id+' 玻璃圖範圍')}}}
 
   // 綠幕去背
   const w=40,h=30,d=new Uint8ClampedArray(w*h*4);for(let k=0;k<w*h;k++){const x=k%w,y=(k/w)|0,inside=x>10&&x<30&&y>8&&y<22;d.set(inside?[200,60,50,255]:[0,255,0,255],k*4)}

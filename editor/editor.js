@@ -130,6 +130,9 @@ const legacyImg={};
 function poly(ctx,p,close=true){ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(close)ctx.closePath()}
 // 遮擋輪廓的邊線：接洞用的來回重疊線不畫
 function occEdge(ctx,p){const k=(a,b)=>a+'|'+b,seen=new Set(p.map((a,i)=>k(a,p[(i+1)%p.length])));ctx.beginPath();p.forEach((a,i)=>{const b=p[(i+1)%p.length];if(!seen.has(k(b,a))){ctx.moveTo(...a);ctx.lineTo(...b)}})}
+// 真正會擋人的地方塗金色：照家具自己的圖，縫隙不塗
+const tintCv=document.createElement('canvas');
+function occTint(ctx,o,q){const m=C.glassMask(env,{...o,glass:false},assetOf(o.asset),q.p),x=Math.min(...q.p.map(p=>p[0])),y=Math.min(...q.p.map(p=>p[1])),t=tintCv.getContext('2d');tintCv.width=m.width;tintCv.height=m.height;t.drawImage(m,0,0);t.globalCompositeOperation='source-in';t.fillStyle='#f4bd6d';t.fillRect(0,0,m.width,m.height);ctx.save();ctx.globalAlpha=.36;ctx.drawImage(tintCv,x,y);ctx.restore()}
 // 前後圖層選了一件時，只看這一件：別件的輪廓收起來、畫面變暗，這件整張畫在最上面（勾「顯示其他家具」就全部顯示）
 function solo(){return tab==='depth'&&!view.others&&(selObj()||sel?.type==='add')}
 function R(){return 5*W/(cv.getBoundingClientRect().width||W)}
@@ -154,7 +157,7 @@ function draw(){
   }
   if(solo()&&selObj()){const o=selObj();g.save();g.fillStyle='rgba(16,18,16,.6)';g.fillRect(0,-PAD,W,CH);g.restore();C.drawObject(g,o,assetOf(o.asset))}
   if(tab==='depth'||view.occ){
-    for(const [i,o] of derived.occ.entries()){const s=sel?.type==='obj'&&derived.baked.occ[i]&&occOwner(i)===sel.id||sel?.type==='add'&&addIndex(i)===sel.i;if(!s&&solo())continue;g.save();g.lineCap='round';poly(g,o.p);g.fillStyle=s?'rgba(244,189,109,.32)':'rgba(244,189,109,.10)';g.fill();occEdge(g,o.p);g.lineWidth=rr/(s?2:3.5);g.strokeStyle=o.front?'#c396ff':'#f4bd6d';g.stroke();
+    for(const [i,o] of derived.occ.entries()){const s=sel?.type==='obj'&&derived.baked.occ[i]&&occOwner(i)===sel.id||sel?.type==='add'&&addIndex(i)===sel.i;if(!s&&solo())continue;g.save();g.lineCap='round';poly(g,o.p);const own=s&&sel.type==='obj'&&selObj();if(own)occTint(g,own,o);else{g.fillStyle=s?'rgba(244,189,109,.32)':'rgba(244,189,109,.10)';g.fill()}occEdge(g,o.p);g.lineWidth=rr/(s?2:3.5);g.strokeStyle=o.front?'#c396ff':'#f4bd6d';g.stroke();
       if(o.depth&&!o.front){g.beginPath();o.depth.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.lineWidth=rr/(s?1.6:3);g.strokeStyle='#77d5f0';g.stroke();if(s)o.depth.forEach(q=>dot(g,q,rr*.8,'#77d5f0'))}
       g.restore()}
     if(tab==='depth'||sel?.type==='add'){const v=occSelV(),pc=occPiece();occLoops().forEach((p,pi)=>{if(selObj()){g.save();poly(g,p);g.setLineDash([rr*1.4,rr]);g.lineWidth=rr/3;g.strokeStyle='#fff';g.stroke();g.restore()}if(pi===pc&&selObj()?.occPoly.length>1){g.save();poly(g,p);g.lineWidth=rr/1.6;g.strokeStyle='#ff8f5c';g.stroke();g.restore()}if(occDots(pi))p.forEach((q,i)=>{const on=v?.pi===pi&&v.i===i;dot(g,q,on?rr*1.3:rr,on?'#ff8f5c':'#fff')})})}
@@ -248,7 +251,7 @@ function drawActor(){
   const occ=derived.occ.filter(o=>MuseumDepth.occludes(o,actor,b));
   g.save();g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(actor.x,actor.y,16,6,0,0,Math.PI*2);g.fill();g.restore();
   const bw=b[2]-b[0],bh=b[3]-b[1];actorCv.width=bw;actorCv.height=bh;ax.clearRect(0,0,bw,bh);ax.save();ax.translate(actor.x-b[0],actor.y-bob-b[1]);if(sp.flip)ax.scale(-1,1);ax.drawImage(sp.im,-w/2,-h+6,w,h);ax.restore();
-  if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){const own=o.glass&&(room().layers||[]).find(q=>q.id===occOwner(derived.occ.indexOf(o)));if(own){ax.drawImage(C.glassMask(env,own,assetOf(own.asset),o.p),o.b[0],o.b[1]);continue}ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
+  if(occ.length){ax.save();ax.translate(-b[0],-b[1]);ax.globalCompositeOperation='destination-out';for(const o of occ){const own=(room().layers||[]).find(q=>q.id===occOwner(derived.occ.indexOf(o)));if(own){ax.drawImage(C.glassMask(env,own,assetOf(own.asset),o.p),o.b[0],o.b[1]);continue}ax.beginPath();o.p.forEach(([x,y],i)=>i?ax.lineTo(x,y):ax.moveTo(x,y));ax.closePath();ax.fill()}ax.restore()}
   g.drawImage(actorCv,b[0],b[1]);
 }
 

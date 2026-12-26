@@ -215,30 +215,34 @@ const MuseumSceneCore=(()=>{
     let see=0,tint=0;for(let k=0;k<a.length;k++)if(!out[k]&&a[k]<TH){see++;if(a[k]>=8)tint++}
     return v.glass=tint>=400&&tint>=see*.6;
   }
-  // 玻璃家具的遮擋圖：黑色＋家具本身的透明度，只留 poly 這一塊。遊戲用它擦掉人物，玻璃越透明、人越清楚
+  // 家具的遮擋圖：黑色＋家具本身的透明度，只留 poly 這一塊。遊戲用它擦掉人物，所以只有家具自己畫到的點會擋人，
+  // 花葉間的細縫不會把後面的底圖蓋到人物身上。多邊形只用來判斷範圍，和圖還沒下載好時先頂著。
+  // 玻璃越透明、人越清楚；選「整件擋住」（glass:false）時半透明的地方也當實心。
   // （玻璃部分預設再打 4 折，隔著淡淡的反光也認得出是誰；外框和展品維持完全擋住）
-  // 自己框範圍時：框內不管素材實不實心都透出人物，框外整塊擋住
+  // 自己框範圍時：框內不管素材實不實心都透出人物，框外照家具的圖擋住
   const glassCache=new WeakMap();
   function glassMask(env,o,asset,poly){
-    const k0=1-clamp(o.glassSee??GLASS_SEE,0,1),own=o.glass==='poly',key=JSON.stringify([k0,own&&o.glassPoly]),hit=glassCache.get(poly);if(hit?.key===key)return hit.c;
+    const k0=1-clamp(o.glassSee??GLASS_SEE,0,1),own=o.glass==='poly',see=hasGlass(o,asset),solid=v=>Math.min(255,v*6),key=JSON.stringify([k0,o.glass,own&&o.glassPoly]),hit=glassCache.get(poly);if(hit?.key===key)return hit.c;
     const xs=poly.map(p=>p[0]),ys=poly.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
     const c=env.canvas(w,h),g=c.getContext('2d'),path=(q,ps)=>{q.translate(-x,-y);q.beginPath();for(const pp of ps){pp.forEach(([a,b],i)=>i?q.lineTo(a,b):q.moveTo(a,b));q.closePath()}};
-    g.save();path(g,[poly]);g.clip();drawObject(g,o,asset);g.restore();// 一定要還原：Node 的 putImageData 會跟著平移和裁切跑，改好的透明度會寫到畫面外
-    // 框起來的範圍（m）和整件輪廓（f）各畫一張，邊緣才會平滑
+    g.save();path(g,[poly]);g.clip();drawObject(g,o,asset);g.restore();if(!see&&o.glass!==false&&!own){glassCache.set(poly,{key,c});return c}// 一定要還原：Node 的 putImageData 會跟著平移和裁切跑，改好的透明度會寫到畫面外
+    // 框起來的範圍畫成一張（m），邊緣才會平滑
     const layer=ps=>{const n=env.canvas(w,h),q=n.getContext('2d');for(const pp of ps){q.save();path(q,[pp]);q.fill();q.restore()}return q.getImageData(0,0,w,h).data};
-    const m=own&&layer((o.glassPoly||[]).map(pp=>pp.map(n=>fromNorm(o,n)))),f=own&&layer([poly]);
-    const d=g.getImageData(0,0,w,h);for(let k=0;k<d.data.length;k+=4){d.data[k]=d.data[k+1]=d.data[k+2]=0;const v=d.data[k+3];if(own){const t=m[k+3]/255;d.data[k+3]=Math.round(v*k0*t+f[k+3]*(1-t));continue}const t=clamp((v-160)/56,0,1);d.data[k+3]=Math.round(v*k0*(1-t)+255*t)}
+    const m=own&&layer((o.glassPoly||[]).map(pp=>pp.map(n=>fromNorm(o,n))));
+    const d=g.getImageData(0,0,w,h);for(let k=0;k<d.data.length;k+=4){d.data[k]=d.data[k+1]=d.data[k+2]=0;const v=d.data[k+3];if(own){const t=m[k+3]/255;d.data[k+3]=Math.round(v*k0*t+solid(v)*(1-t));continue}if(!see){d.data[k+3]=solid(v);continue}const t=clamp((v-160)/56,0,1);d.data[k+3]=Math.round(v*k0*(1-t)+255*t)}
     g.putImageData(d,0,0);glassCache.set(poly,{key,c});return c;
   }
-  // 一間房的玻璃遮擋圖直向疊成一張；at[i]＝第 i 個遮擋在圖上的位置
+  // 一間房的遮擋圖排成一張（高的先放，一列一列排）；at[i]＝第 i 個遮擋在圖上的位置
   function glassAtlas(env,room,occ,owner,assetOf){
-    const by=new Map((room.layers||[]).map(o=>[o.id,o])),at={},list=[];let w=0,h=0;
-    occ.forEach((q,i)=>{const o=q.glass&&by.get(owner[i]);if(!o)return;const c=glassMask(env,o,assetOf(o.asset),q.p);at[i]=[0,h];list.push([c,h]);w=Math.max(w,c.width);h+=c.height+2});
+    const by=new Map((room.layers||[]).map(o=>[o.id,o])),at={},list=[],put=[];let w=0,h=0;
+    occ.forEach((q,i)=>{const o=by.get(owner[i]);if(!o)return;const c=glassMask(env,o,assetOf(o.asset),q.p);list.push([c,i]);w=Math.max(w,c.width)});
     if(!list.length)return null;
-    const canvas=env.canvas(w,h),g=canvas.getContext('2d');for(const [c,y] of list)g.drawImage(c,0,y);
+    w=Math.max(w,900);let x=0,row=0;
+    for(const [c,i] of list.sort((a,b)=>b[0].height-a[0].height||a[1]-b[1])){if(x&&x+c.width>w){h+=row+2;x=row=0}at[i]=[x,h];put.push([c,x,h]);x+=c.width+2;row=Math.max(row,c.height)}
+    const canvas=env.canvas(w,h+row),g=canvas.getContext('2d');for(const [c,cx,cy] of put)g.drawImage(c,cx,cy);
     return {canvas,at};
   }
-  // 把玻璃圖的路徑與位置寫進房間資料（atlas 是 null 就清掉）
+  // 把遮擋圖的路徑與位置寫進房間資料（欄位叫 glass 是因為最早只給玻璃用；atlas 是 null 就清掉）
   function setGlass(r,atlas,src){delete r.glass;r.occ.forEach((q,i)=>{if(atlas?.at[i])q.glass=atlas.at[i];else delete q.glass});if(atlas)r.glass=src;return r}
   // 自己描的一塊輪廓：接地線沿用它蓋到的那幾塊家具底部；沒有的話用這塊自己的下緣
   function drawnPart(poly,parts){
