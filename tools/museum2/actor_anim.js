@@ -134,5 +134,22 @@
     for(const [k,f] of Object.entries(a.anim?.walk||{}))V.walk[k]=f.map(X);
     V.acts=(a.actions||[]).map(y=>(y.fr||[]).map(X));return V;
   }
-  return {PLAYER,MAX_ACTIONS,MAX_WALK,MAX_FRAMES,RING,DIRS,DIAG,MAIN,MOTIONS,dirOf,normalize,defaultActions,motion,pose,uploads,sources,bake,visual,mainKeys};
+  /* 角色圖縮到畫面實際的像素大小（Lanczos＋輕度銳化）。瀏覽器自己縮會糊掉細線，和背景的清晰度對不上。
+     src：RGBA，回傳同格式的新陣列。只用來縮小；縮得越多銳化越強。 */
+  function shrink(src,w,h,W,H){
+    const lz=x=>{x=Math.abs(x);if(x<1e-6)return 1;if(x>=3)return 0;const p=Math.PI*x;return 3*Math.sin(p)*Math.sin(p/3)/(p*p)};
+    const taps=(n,N)=>{const q=n/N,s=Math.max(1,q),out=[];for(let i=0;i<N;i++){const c=(i+.5)*q-.5,a=Math.max(0,Math.ceil(c-3*s)),b=Math.min(n-1,Math.floor(c+3*s)),k=[];let t=0;
+      for(let j=a;j<=b;j++){const v=lz((j-c)/s);k.push(v);t+=v}out.push([a,k.map(v=>v/t)])}return out};
+    const X=taps(w,W),Y=taps(h,H),mid=new Float32Array(W*h*4),pre=new Float32Array(W*H*4),out=new Uint8ClampedArray(W*H*4);
+    for(let y=0;y<h;y++)for(let x=0;x<W;x++){const [a,k]=X[x];let r=0,g=0,b=0,o=0;
+      for(let j=0;j<k.length;j++){const i=(y*w+a+j)*4,al=src[i+3]/255*k[j];r+=src[i]*al;g+=src[i+1]*al;b+=src[i+2]*al;o+=al}
+      const i=(y*W+x)*4;mid[i]=r;mid[i+1]=g;mid[i+2]=b;mid[i+3]=o}
+    for(let y=0;y<H;y++){const [a,k]=Y[y];for(let x=0;x<W;x++){const d=(y*W+x)*4;for(let j=0;j<k.length;j++){const i=((a+j)*W+x)*4;for(let c=0;c<4;c++)pre[d+c]+=mid[i+c]*k[j]}}}
+    const amt=.7*Math.max(0,Math.min(1,h/H-1));// 銳化只看顏色，不動透明度，邊緣才不會長白邊
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=(y*W+x)*4,al=pre[d+3];if(al<.004)continue;
+      const s=[0,0,0,0];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=x+i,v=y+j;if(u<0||v<0||u>=W||v>=H)continue;const q=(2-Math.abs(i))*(2-Math.abs(j)),e=(v*W+u)*4;for(let c=0;c<4;c++)s[c]+=pre[e+c]*q}
+      for(let c=0;c<3;c++){const v=pre[d+c]/al;out[d+c]=s[3]>.01?v+amt*(v-s[c]/s[3]):v}out[d+3]=al*255}
+    return out;
+  }
+  return {shrink,PLAYER,MAX_ACTIONS,MAX_WALK,MAX_FRAMES,RING,DIRS,DIAG,MAIN,MOTIONS,dirOf,normalize,defaultActions,motion,pose,uploads,sources,bake,visual,mainKeys};
 });

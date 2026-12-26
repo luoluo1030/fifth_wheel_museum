@@ -736,7 +736,24 @@ if(typeof module!=='undefined'&&module.exports)module.exports=MuseumDepth;
     for(const [k,f] of Object.entries(a.anim?.walk||{}))V.walk[k]=f.map(X);
     V.acts=(a.actions||[]).map(y=>(y.fr||[]).map(X));return V;
   }
-  return {PLAYER,MAX_ACTIONS,MAX_WALK,MAX_FRAMES,RING,DIRS,DIAG,MAIN,MOTIONS,dirOf,normalize,defaultActions,motion,pose,uploads,sources,bake,visual,mainKeys};
+  /* 角色圖縮到畫面實際的像素大小（Lanczos＋輕度銳化）。瀏覽器自己縮會糊掉細線，和背景的清晰度對不上。
+     src：RGBA，回傳同格式的新陣列。只用來縮小；縮得越多銳化越強。 */
+  function shrink(src,w,h,W,H){
+    const lz=x=>{x=Math.abs(x);if(x<1e-6)return 1;if(x>=3)return 0;const p=Math.PI*x;return 3*Math.sin(p)*Math.sin(p/3)/(p*p)};
+    const taps=(n,N)=>{const q=n/N,s=Math.max(1,q),out=[];for(let i=0;i<N;i++){const c=(i+.5)*q-.5,a=Math.max(0,Math.ceil(c-3*s)),b=Math.min(n-1,Math.floor(c+3*s)),k=[];let t=0;
+      for(let j=a;j<=b;j++){const v=lz((j-c)/s);k.push(v);t+=v}out.push([a,k.map(v=>v/t)])}return out};
+    const X=taps(w,W),Y=taps(h,H),mid=new Float32Array(W*h*4),pre=new Float32Array(W*H*4),out=new Uint8ClampedArray(W*H*4);
+    for(let y=0;y<h;y++)for(let x=0;x<W;x++){const [a,k]=X[x];let r=0,g=0,b=0,o=0;
+      for(let j=0;j<k.length;j++){const i=(y*w+a+j)*4,al=src[i+3]/255*k[j];r+=src[i]*al;g+=src[i+1]*al;b+=src[i+2]*al;o+=al}
+      const i=(y*W+x)*4;mid[i]=r;mid[i+1]=g;mid[i+2]=b;mid[i+3]=o}
+    for(let y=0;y<H;y++){const [a,k]=Y[y];for(let x=0;x<W;x++){const d=(y*W+x)*4;for(let j=0;j<k.length;j++){const i=((a+j)*W+x)*4;for(let c=0;c<4;c++)pre[d+c]+=mid[i+c]*k[j]}}}
+    const amt=.7*Math.max(0,Math.min(1,h/H-1));// 銳化只看顏色，不動透明度，邊緣才不會長白邊
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=(y*W+x)*4,al=pre[d+3];if(al<.004)continue;
+      const s=[0,0,0,0];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=x+i,v=y+j;if(u<0||v<0||u>=W||v>=H)continue;const q=(2-Math.abs(i))*(2-Math.abs(j)),e=(v*W+u)*4;for(let c=0;c<4;c++)s[c]+=pre[e+c]*q}
+      for(let c=0;c<3;c++){const v=pre[d+c]/al;out[d+c]=s[3]>.01?v+amt*(v-s[c]/s[3]):v}out[d+3]=al*255}
+    return out;
+  }
+  return {shrink,PLAYER,MAX_ACTIONS,MAX_WALK,MAX_FRAMES,RING,DIRS,DIAG,MAIN,MOTIONS,dirOf,normalize,defaultActions,motion,pose,uploads,sources,bake,visual,mainKeys};
 });
 
 /* 博物館的聲音：每間房一首 BGM＋音效，全部用 Web Audio 即時合成（沒有任何外部音檔）。
@@ -2694,6 +2711,14 @@ function drawFX(t,dt){if(RM)return;const L=R.fx||[];
     const gx=x0+p*w;const g=cx.createLinearGradient(gx-40,y0,gx+40,y1);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(x0,y0,w,h);cx.restore();break}
   }});cx.globalAlpha=1}
 /* ---------- 繪製 ---------- */
+// 角色圖先縮成畫面實際的像素大小再貼（MuseumActors.shrink），才會和背景一樣清楚。放大時、讀不到像素時用原圖
+const CRISP=new WeakMap();
+function crisp(im,W,H){
+  if(H>=im.height||W<1||H<1)return im;
+  let m=CRISP.get(im);if(!m)CRISP.set(im,m=new Map());const key=W+'x'+H;if(m.has(key))return m.get(key);
+  let c=im;try{const s=document.createElement('canvas');s.width=im.width;s.height=im.height;const g=s.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+    const px=MuseumActors.shrink(g.getImageData(0,0,im.width,im.height).data,im.width,im.height,W,H);c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(new ImageData(px,W,H),0,0)}catch{c=im}
+  if(m.size>=16)m.clear();m.set(key,c);return c}
 function drawActor(a,t,g=cx){
   g.fillStyle='rgba(27,20,16,.25)';g.beginPath();g.ellipse(a.x,a.y,a.pet?20:24,a.pet?6:8,0,0,Math.PI*2);g.fill();
   const AS=a.scale||1,V=visualOf(a),x=a.act&&actsOf(a)[a.act.i],ms=x?t-a.act.t0:0,K=(a.pet?PK:CK)*AS;
@@ -2703,7 +2728,12 @@ function drawActor(a,t,g=cx){
   const im=sprPic(a,p);if(!im)return;
   const k=K*(p.act&&x.k||1),w=im.width*k,h=im.height*k;let bob=0,rot=0,sq=1;
   if(!RM&&!m){if(a.moving){if(!p.frames){if(a.pet)bob=Math.abs(Math.sin(a.walkT/90))*4;else{const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}}}else if(!a.pet)sq=1+Math.sin(t/500+a.x)*.012}
-  g.save();g.translate(a.x+(m?m.dx*AS:0),a.y-bob+(m?m.dy*AS:0));g.rotate(m?m.rot:rot);g.scale((p.flip?-1:1)*(m?m.sx:1),m?m.sy:sq);g.drawImage(im,-w/2,-h+(a.pet?4:6),w,h);g.restore()}
+  const W=Math.max(1,Math.round(w*scale));
+  // 沒有旋轉變形時對齊整數像素；手機鏡頭跟著走的時候不對齊，才不會抖
+  if(!m&&!rot){const H=Math.max(1,Math.round(h*sq*scale)),snap=!narrow||!P.moving,ox=(R.ox-camX)*scale,oy=(R.oy-camY)*scale,fit=v=>snap?Math.round(v):v;
+    const x0=(fit(ox+a.x*scale-W/2)-ox)/scale,y0=(fit(oy+(a.y-bob+(a.pet?4:6))*scale)-H-oy)/scale,pw=W/scale;
+    g.save();if(p.flip){g.translate(2*x0+pw,0);g.scale(-1,1)}g.drawImage(crisp(im,W,H),x0,y0,pw,H/scale);g.restore();return}
+  g.save();g.translate(a.x+(m?m.dx*AS:0),a.y-bob+(m?m.dy*AS:0));g.rotate(m?m.rot:rot);g.scale((p.flip?-1:1)*(m?m.sx:1),m?m.sy:sq);g.drawImage(crisp(im,W,Math.max(1,Math.round(h*scale))),-w/2,-h+(a.pet?4:6),w,h);g.restore()}
 const VIS=new Map();
 function visualOf(a){const id=a.id||a.kind;let v=VIS.get(id);if(!v)VIS.set(id,v=MuseumActors.visual(ACTORS[id]||a));return v}
 function sprPic(a,p){const [set,i]=p.src,b=SP[a.spr||'c_'+a.kind]||[];return (set==='x'?(SP[ACTORS[a.id]?.xspr]||[])[i]:b[i])||b[0]}
@@ -2730,15 +2760,16 @@ function roomDepth(r){
 function drawDepthActor(a,t){
   const b=actorBounds(a),occ=roomDepth(R).filter(o=>MuseumDepth.occludes(o,a,b));
   if(!occ.length){drawActor(a,t);return}
-  const [x,y,X,Y]=b,w=X-x,h=Y-y;
+  // 暫存畫布用畫面實際的像素大小、對齊整數像素，被家具擋到時才不會變糊
+  const ox=(R.ox-camX)*scale,oy=(R.oy-camY)*scale,x=Math.floor(ox+b[0]*scale),y=Math.floor(oy+b[1]*scale),w=Math.max(1,Math.ceil(ox+b[2]*scale)-x),h=Math.max(1,Math.ceil(oy+b[3]*scale)-y);
   if(actorCanvas.width!==w||actorCanvas.height!==h){actorCanvas.width=w;actorCanvas.height=h}
   actorCtx.setTransform(1,0,0,1,0,0);actorCtx.clearRect(0,0,w,h);
-  actorCtx.save();actorCtx.translate(-x,-y);drawActor(a,t,actorCtx);
+  actorCtx.save();actorCtx.imageSmoothingEnabled=true;actorCtx.imageSmoothingQuality='high';actorCtx.setTransform(scale,0,0,scale,ox-x,oy-y);drawActor(a,t,actorCtx);
   actorCtx.globalCompositeOperation='destination-out';actorCtx.fillStyle='#000';
   const glass=glassIm.get(R);
   for(const o of occ){if(glass&&o.glass){const gw=o.b[2]-o.b[0],gh=o.b[3]-o.b[1];actorCtx.drawImage(glass,o.glass[0],o.glass[1],gw,gh,o.b[0],o.b[1],gw,gh);continue}
     actorCtx.beginPath();o.p.forEach(([x,y],i)=>i?actorCtx.lineTo(x,y):actorCtx.moveTo(x,y));actorCtx.closePath();actorCtx.fill()}
-  actorCtx.restore();cx.drawImage(actorCanvas,x,y);
+  actorCtx.restore();cx.setTransform(1,0,0,1,0,0);cx.drawImage(actorCanvas,x,y);
 }
 const DARR={N:[1,-.55],W:[-1,-.55],E:[1,.55],S:[-1,.55]};
 function drawDoor(d,o,t){const [ux,uy]=DARR[d];const n=Math.hypot(ux,uy),vx=ux/n,vy=uy/n;const pulse=RM?0:Math.sin(t/300)*.5+.5;
