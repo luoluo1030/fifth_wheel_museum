@@ -5325,6 +5325,10 @@
       "y": 552,
       "ax": 1206,
       "ay": 553
+     },
+     "desk": {
+      "ax": 640,
+      "ay": 585
      }
     }
    }
@@ -67364,6 +67368,30 @@
    "w": 157,
    "h": 300,
    "src": "editor/assets/uploads/upload-41d155ce-74e5-5f93-b6b7-87b5aacafe7a.webp"
+  },
+  "upload-91668055-58f6-5e9d-93c8-e63aad6a0b66": {
+   "name": "館員_正面",
+   "w": 206,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-91668055-58f6-5e9d-93c8-e63aad6a0b66.webp"
+  },
+  "upload-36079a4a-c1ff-5f99-b927-604e80d87b31": {
+   "name": "館員_左前方",
+   "w": 237,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-36079a4a-c1ff-5f99-b927-604e80d87b31.webp"
+  },
+  "upload-d3bd40bc-b145-53da-84ed-353da65df848": {
+   "name": "館員_左前方揮手",
+   "w": 263,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-d3bd40bc-b145-53da-84ed-353da65df848.webp"
+  },
+  "upload-518c3319-e6d9-5389-9330-b776c36ea44b": {
+   "name": "館員_背面",
+   "w": 203,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-518c3319-e6d9-5389-9330-b776c36ea44b.webp"
   }
  },
  "texts": {},
@@ -68105,6 +68133,51 @@
      "motion": "sway",
      "icon": "💭",
      "sec": 4,
+     "idle": true,
+     "touch": true
+    }
+   ]
+  },
+  "staff": {
+   "name": "館員",
+   "scale": 1.03,
+   "speed": 70,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "lobby",
+     "mode": "stand",
+     "x": 785,
+     "y": 418,
+     "dir": "down_left"
+    }
+   ],
+   "sprites": {
+    "down": "upload-91668055-58f6-5e9d-93c8-e63aad6a0b66",
+    "left": "upload-36079a4a-c1ff-5f99-b927-604e80d87b31",
+    "up": "upload-518c3319-e6d9-5389-9330-b776c36ea44b",
+    "down_left": "upload-36079a4a-c1ff-5f99-b927-604e80d87b31"
+   },
+   "actions": [
+    {
+     "name": "歡迎光臨",
+     "motion": "none",
+     "icon": "👋",
+     "sec": 2.4,
+     "idle": true,
+     "touch": true,
+     "frames": [
+      "upload-d3bd40bc-b145-53da-84ed-353da65df848"
+     ]
+    },
+    {
+     "name": "點頭",
+     "motion": "nod",
+     "icon": "😊",
+     "sec": 2.2,
      "idle": true,
      "touch": true
     }
