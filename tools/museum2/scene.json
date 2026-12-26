@@ -61771,101 +61771,773 @@
    "h": 1350,
    "src": "editor/assets/uploads/upload-c0029ed7-5c0a-49a5-88fe-b382f86ae078.webp"
   },
-  "upload-4c50a1bc-234a-5174-b2bf-ea2e6a61585b": {
+  "upload-db956424-6f97-5dac-bd10-90bd36af4f07": {
+   "name": "CC走路_正面2",
+   "w": 174,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-db956424-6f97-5dac-bd10-90bd36af4f07.webp"
+  },
+  "upload-3be229b5-85d9-5782-8017-fd5b015450b0": {
+   "name": "CC走路_正面3",
+   "w": 174,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3be229b5-85d9-5782-8017-fd5b015450b0.webp"
+  },
+  "upload-661c35ff-6291-52e5-8699-8a5e4fbde33c": {
+   "name": "CC走路_正面4",
+   "w": 174,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-661c35ff-6291-52e5-8699-8a5e4fbde33c.webp"
+  },
+  "upload-92d4834e-6cf3-5b20-9ced-450a9ae153a4": {
+   "name": "CC走路_正面1",
+   "w": 174,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-92d4834e-6cf3-5b20-9ced-450a9ae153a4.webp"
+  },
+  "upload-6ca51506-f9d8-5ecb-8976-e5d51ab02e2c": {
+   "name": "CC走路_左2",
+   "w": 214,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-6ca51506-f9d8-5ecb-8976-e5d51ab02e2c.webp"
+  },
+  "upload-5ed8b093-93dc-5edf-858b-4ae0b74e22dd": {
+   "name": "CC走路_左3",
+   "w": 214,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-5ed8b093-93dc-5edf-858b-4ae0b74e22dd.webp"
+  },
+  "upload-353aeb79-dbfb-5d55-91db-768b9e886a3a": {
+   "name": "CC走路_左4",
+   "w": 214,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-353aeb79-dbfb-5d55-91db-768b9e886a3a.webp"
+  },
+  "upload-d38aa0ce-0b83-522f-b870-d6eae932c949": {
+   "name": "CC走路_左1",
+   "w": 214,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-d38aa0ce-0b83-522f-b870-d6eae932c949.webp"
+  },
+  "upload-4709077e-7ba5-5428-b62d-e9253033630b": {
+   "name": "CC走路_右2",
+   "w": 221,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-4709077e-7ba5-5428-b62d-e9253033630b.webp"
+  },
+  "upload-f3b3fc9e-8fa4-58db-84af-e845393df74f": {
+   "name": "CC走路_右3",
+   "w": 221,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f3b3fc9e-8fa4-58db-84af-e845393df74f.webp"
+  },
+  "upload-dec8ee91-1d7b-5abe-a413-7914ec07fc83": {
+   "name": "CC走路_右4",
+   "w": 221,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-dec8ee91-1d7b-5abe-a413-7914ec07fc83.webp"
+  },
+  "upload-7b62f98f-3891-5a8b-a20c-ab2e2799036a": {
+   "name": "CC走路_右1",
+   "w": 221,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-7b62f98f-3891-5a8b-a20c-ab2e2799036a.webp"
+  },
+  "upload-b28f6e38-7956-5ae0-b587-60ff87bd616a": {
+   "name": "CC走路_背面2",
+   "w": 170,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b28f6e38-7956-5ae0-b587-60ff87bd616a.webp"
+  },
+  "upload-b9bf3ccd-67a4-5366-8796-f34646183fa1": {
+   "name": "CC走路_背面3",
+   "w": 170,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b9bf3ccd-67a4-5366-8796-f34646183fa1.webp"
+  },
+  "upload-8e3bcd05-74f1-5f66-b05c-e0385521b67d": {
+   "name": "CC走路_背面4",
+   "w": 170,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8e3bcd05-74f1-5f66-b05c-e0385521b67d.webp"
+  },
+  "upload-9649b8ec-ef17-575e-9829-2520edfc0df0": {
+   "name": "CC走路_背面1",
+   "w": 170,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9649b8ec-ef17-575e-9829-2520edfc0df0.webp"
+  },
+  "upload-f7bcc34b-899b-56ce-9290-29f876a663ac": {
+   "name": "諾琳走路_正面2",
+   "w": 144,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f7bcc34b-899b-56ce-9290-29f876a663ac.webp"
+  },
+  "upload-1c0083dd-9ac4-59a7-8d2d-2f273950e9ca": {
+   "name": "諾琳走路_正面3",
+   "w": 144,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-1c0083dd-9ac4-59a7-8d2d-2f273950e9ca.webp"
+  },
+  "upload-35ed3c1d-7679-5f15-8491-64877efab71f": {
+   "name": "諾琳走路_正面4",
+   "w": 144,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-35ed3c1d-7679-5f15-8491-64877efab71f.webp"
+  },
+  "upload-309441df-cb4f-5538-a594-02eccbb0d7a4": {
+   "name": "諾琳走路_正面1",
+   "w": 144,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-309441df-cb4f-5538-a594-02eccbb0d7a4.webp"
+  },
+  "upload-09f136d4-c0c0-5982-9360-dba41586d115": {
+   "name": "諾琳走路_左2",
+   "w": 186,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-09f136d4-c0c0-5982-9360-dba41586d115.webp"
+  },
+  "upload-e4a8fcdf-bb6c-53cc-8eff-3af7984b8a49": {
+   "name": "諾琳走路_左3",
+   "w": 186,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-e4a8fcdf-bb6c-53cc-8eff-3af7984b8a49.webp"
+  },
+  "upload-e9184d9e-3ac2-5f27-812c-fac6ce0590cd": {
+   "name": "諾琳走路_左4",
+   "w": 186,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-e9184d9e-3ac2-5f27-812c-fac6ce0590cd.webp"
+  },
+  "upload-6c5722ca-a1a7-507f-a8c9-b1d1d26fd27f": {
+   "name": "諾琳走路_左1",
+   "w": 186,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-6c5722ca-a1a7-507f-a8c9-b1d1d26fd27f.webp"
+  },
+  "upload-93d8245d-8671-5026-a731-07115df30771": {
+   "name": "諾琳走路_右2",
+   "w": 181,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-93d8245d-8671-5026-a731-07115df30771.webp"
+  },
+  "upload-b53dbc0f-7e01-5bc9-808d-aa2c3967edcf": {
+   "name": "諾琳走路_右3",
+   "w": 181,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b53dbc0f-7e01-5bc9-808d-aa2c3967edcf.webp"
+  },
+  "upload-4337fe92-893f-5e3c-8a12-3b1b97041efc": {
+   "name": "諾琳走路_右4",
+   "w": 181,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-4337fe92-893f-5e3c-8a12-3b1b97041efc.webp"
+  },
+  "upload-58ccebd3-df46-52e9-83db-a15baeba1619": {
+   "name": "諾琳走路_右1",
+   "w": 181,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-58ccebd3-df46-52e9-83db-a15baeba1619.webp"
+  },
+  "upload-11c13a63-56e7-5a82-b24a-db04d1e427b4": {
+   "name": "諾琳走路_背面2",
+   "w": 141,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-11c13a63-56e7-5a82-b24a-db04d1e427b4.webp"
+  },
+  "upload-d50de2f0-426b-5594-a557-9f001cd73790": {
+   "name": "諾琳走路_背面3",
+   "w": 141,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-d50de2f0-426b-5594-a557-9f001cd73790.webp"
+  },
+  "upload-04a8995e-db47-55e8-9b18-587fe25c6ac7": {
+   "name": "諾琳走路_背面4",
+   "w": 141,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-04a8995e-db47-55e8-9b18-587fe25c6ac7.webp"
+  },
+  "upload-8b5e3729-a803-5b14-b1cf-c64890b42548": {
+   "name": "諾琳走路_背面1",
+   "w": 141,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8b5e3729-a803-5b14-b1cf-c64890b42548.webp"
+  },
+  "upload-1938b40a-8de1-59bd-b021-1984e3553dc1": {
    "name": "珞珞走路_正面2",
-   "w": 137,
+   "w": 134,
    "h": 300,
-   "src": "editor/assets/uploads/upload-4c50a1bc-234a-5174-b2bf-ea2e6a61585b.webp"
+   "src": "editor/assets/uploads/upload-1938b40a-8de1-59bd-b021-1984e3553dc1.webp"
   },
-  "upload-3febb749-b4b7-52f4-90c5-dc6b24ef6e3a": {
+  "upload-d3e16148-778c-55ca-8144-1207ffbacd52": {
    "name": "珞珞走路_正面3",
-   "w": 137,
+   "w": 134,
    "h": 300,
-   "src": "editor/assets/uploads/upload-3febb749-b4b7-52f4-90c5-dc6b24ef6e3a.webp"
+   "src": "editor/assets/uploads/upload-d3e16148-778c-55ca-8144-1207ffbacd52.webp"
   },
-  "upload-3181035d-46f6-5e1d-9575-ad32f4438bae": {
+  "upload-c7500da8-4b21-507f-8741-80068d834a62": {
    "name": "珞珞走路_正面4",
-   "w": 137,
+   "w": 134,
    "h": 300,
-   "src": "editor/assets/uploads/upload-3181035d-46f6-5e1d-9575-ad32f4438bae.webp"
+   "src": "editor/assets/uploads/upload-c7500da8-4b21-507f-8741-80068d834a62.webp"
   },
-  "upload-82a6708e-75aa-537b-920f-15975775cfb0": {
+  "upload-6d37fe77-fd4f-5acc-8dff-adad17601518": {
    "name": "珞珞走路_正面1",
+   "w": 134,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-6d37fe77-fd4f-5acc-8dff-adad17601518.webp"
+  },
+  "upload-a7b79ddb-efde-5deb-adf7-0558132822c0": {
+   "name": "珞珞走路_左2",
+   "w": 155,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-a7b79ddb-efde-5deb-adf7-0558132822c0.webp"
+  },
+  "upload-8cd28731-b3df-598d-8272-6135e0789248": {
+   "name": "珞珞走路_左3",
+   "w": 155,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8cd28731-b3df-598d-8272-6135e0789248.webp"
+  },
+  "upload-9b7c1af0-6c5b-513d-bedc-a79373eac65f": {
+   "name": "珞珞走路_左4",
+   "w": 155,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9b7c1af0-6c5b-513d-bedc-a79373eac65f.webp"
+  },
+  "upload-3eb92e3b-cfc6-5397-8863-848d3de38b21": {
+   "name": "珞珞走路_左1",
+   "w": 155,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3eb92e3b-cfc6-5397-8863-848d3de38b21.webp"
+  },
+  "upload-c2310b82-563a-525c-a7cb-0cafdb72f8c3": {
+   "name": "珞珞走路_右2",
+   "w": 154,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-c2310b82-563a-525c-a7cb-0cafdb72f8c3.webp"
+  },
+  "upload-ab8aeafb-6053-5826-9264-3ee72a912c53": {
+   "name": "珞珞走路_右3",
+   "w": 154,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-ab8aeafb-6053-5826-9264-3ee72a912c53.webp"
+  },
+  "upload-fa8083af-90a6-5851-ac1a-8acbafb6023d": {
+   "name": "珞珞走路_右4",
+   "w": 154,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-fa8083af-90a6-5851-ac1a-8acbafb6023d.webp"
+  },
+  "upload-3c34247e-c022-5f05-ac22-049779554ca1": {
+   "name": "珞珞走路_右1",
+   "w": 154,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3c34247e-c022-5f05-ac22-049779554ca1.webp"
+  },
+  "upload-eec70792-470a-5cef-8aa3-0190391dae69": {
+   "name": "珞珞走路_背面2",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-eec70792-470a-5cef-8aa3-0190391dae69.webp"
+  },
+  "upload-3c4f2862-5739-5ce8-b8a1-56c394092325": {
+   "name": "珞珞走路_背面3",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3c4f2862-5739-5ce8-b8a1-56c394092325.webp"
+  },
+  "upload-b9c112d1-00b9-5ece-b78c-ce0be1903952": {
+   "name": "珞珞走路_背面4",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b9c112d1-00b9-5ece-b78c-ce0be1903952.webp"
+  },
+  "upload-b9da1378-3f08-5cd5-8f95-e6127c27342a": {
+   "name": "珞珞走路_背面1",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b9da1378-3f08-5cd5-8f95-e6127c27342a.webp"
+  },
+  "upload-802bda04-0a59-5230-99e9-f4ecd174bcd7": {
+   "name": "大梅走路_正面2",
    "w": 137,
    "h": 300,
-   "src": "editor/assets/uploads/upload-82a6708e-75aa-537b-920f-15975775cfb0.webp"
+   "src": "editor/assets/uploads/upload-802bda04-0a59-5230-99e9-f4ecd174bcd7.webp"
   },
-  "upload-3987f822-3ace-53a0-a595-6080e79ea7ec": {
-   "name": "珞珞走路_左2",
+  "upload-26ce7fad-8b3d-5926-8b57-38b7bdb27d22": {
+   "name": "大梅走路_正面3",
+   "w": 137,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-26ce7fad-8b3d-5926-8b57-38b7bdb27d22.webp"
+  },
+  "upload-dcc04c0b-1cf1-5412-aa1e-3f67b967be46": {
+   "name": "大梅走路_正面4",
+   "w": 137,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-dcc04c0b-1cf1-5412-aa1e-3f67b967be46.webp"
+  },
+  "upload-2ada6d6d-8475-50b9-b02e-b91537094e16": {
+   "name": "大梅走路_正面1",
+   "w": 137,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-2ada6d6d-8475-50b9-b02e-b91537094e16.webp"
+  },
+  "upload-eeb2647c-b9c2-58d4-88df-dfd5a9f6393f": {
+   "name": "大梅走路_左2",
+   "w": 163,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-eeb2647c-b9c2-58d4-88df-dfd5a9f6393f.webp"
+  },
+  "upload-c223cb0a-e6f4-5ed2-a6dc-be09c9a47c08": {
+   "name": "大梅走路_左3",
+   "w": 163,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-c223cb0a-e6f4-5ed2-a6dc-be09c9a47c08.webp"
+  },
+  "upload-9e2e5c40-18e9-5e22-8412-f3e8d4025f63": {
+   "name": "大梅走路_左4",
+   "w": 163,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9e2e5c40-18e9-5e22-8412-f3e8d4025f63.webp"
+  },
+  "upload-4a05c7bb-1565-5eda-93a6-a4cdf171789c": {
+   "name": "大梅走路_左1",
+   "w": 163,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-4a05c7bb-1565-5eda-93a6-a4cdf171789c.webp"
+  },
+  "upload-f0f4c632-029e-554e-bf7d-f5de34a15323": {
+   "name": "大梅走路_右2",
+   "w": 150,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f0f4c632-029e-554e-bf7d-f5de34a15323.webp"
+  },
+  "upload-9ea3ee3e-6f59-5c4d-ad5c-6ed5cc914aef": {
+   "name": "大梅走路_右3",
+   "w": 150,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9ea3ee3e-6f59-5c4d-ad5c-6ed5cc914aef.webp"
+  },
+  "upload-f89e2063-a10f-598b-a5a4-1fea328dcdfd": {
+   "name": "大梅走路_右4",
+   "w": 150,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f89e2063-a10f-598b-a5a4-1fea328dcdfd.webp"
+  },
+  "upload-25311636-4f4f-5420-a73d-a8ec7146f1a3": {
+   "name": "大梅走路_右1",
+   "w": 150,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-25311636-4f4f-5420-a73d-a8ec7146f1a3.webp"
+  },
+  "upload-0379f33a-f7cf-50cf-a569-70f541740df6": {
+   "name": "大梅走路_背面2",
+   "w": 142,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-0379f33a-f7cf-50cf-a569-70f541740df6.webp"
+  },
+  "upload-d1c2ef72-e218-5649-8a96-3ecb7283e452": {
+   "name": "大梅走路_背面3",
+   "w": 142,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-d1c2ef72-e218-5649-8a96-3ecb7283e452.webp"
+  },
+  "upload-cf1060bf-cfd9-5ba5-9f77-ecdf5794347e": {
+   "name": "大梅走路_背面4",
+   "w": 142,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-cf1060bf-cfd9-5ba5-9f77-ecdf5794347e.webp"
+  },
+  "upload-8271e68f-2752-5f05-997f-6924a0abd412": {
+   "name": "大梅走路_背面1",
+   "w": 142,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8271e68f-2752-5f05-997f-6924a0abd412.webp"
+  },
+  "upload-54529a96-1317-5b31-a6e5-2ba998d2455a": {
+   "name": "大梅走路_左前2",
+   "w": 167,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-54529a96-1317-5b31-a6e5-2ba998d2455a.webp"
+  },
+  "upload-daca4734-e042-5634-9618-17fa3f262cb7": {
+   "name": "大梅走路_左前3",
+   "w": 167,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-daca4734-e042-5634-9618-17fa3f262cb7.webp"
+  },
+  "upload-a8240ee8-bbdc-5df2-aa06-49d6ca8db665": {
+   "name": "大梅走路_左前4",
+   "w": 167,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-a8240ee8-bbdc-5df2-aa06-49d6ca8db665.webp"
+  },
+  "upload-c0a98d21-513f-5fb9-aed6-93057dfa8db2": {
+   "name": "大梅走路_左前1",
+   "w": 167,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-c0a98d21-513f-5fb9-aed6-93057dfa8db2.webp"
+  },
+  "upload-590374cc-197d-5781-bb72-985bdb06fbc0": {
+   "name": "大梅走路_右前2",
    "w": 154,
    "h": 300,
-   "src": "editor/assets/uploads/upload-3987f822-3ace-53a0-a595-6080e79ea7ec.webp"
+   "src": "editor/assets/uploads/upload-590374cc-197d-5781-bb72-985bdb06fbc0.webp"
   },
-  "upload-587f352d-6abd-5a8a-b770-821802645e78": {
-   "name": "珞珞走路_左3",
+  "upload-f0da5a79-adb5-546b-949a-3a12cfbf7972": {
+   "name": "大梅走路_右前3",
    "w": 154,
    "h": 300,
-   "src": "editor/assets/uploads/upload-587f352d-6abd-5a8a-b770-821802645e78.webp"
+   "src": "editor/assets/uploads/upload-f0da5a79-adb5-546b-949a-3a12cfbf7972.webp"
   },
-  "upload-f860b979-e7e3-5717-a994-24cab04e3eb4": {
-   "name": "珞珞走路_左4",
+  "upload-e2ba714e-e536-566d-bdfd-919deb85b865": {
+   "name": "大梅走路_右前4",
    "w": 154,
    "h": 300,
-   "src": "editor/assets/uploads/upload-f860b979-e7e3-5717-a994-24cab04e3eb4.webp"
+   "src": "editor/assets/uploads/upload-e2ba714e-e536-566d-bdfd-919deb85b865.webp"
   },
-  "upload-0f182130-e8e9-550a-87a6-78c2e18877f0": {
-   "name": "珞珞走路_左1",
+  "upload-e2e7b95d-9071-54c7-8ae8-0e92eacaa434": {
+   "name": "大梅走路_右前1",
    "w": 154,
    "h": 300,
-   "src": "editor/assets/uploads/upload-0f182130-e8e9-550a-87a6-78c2e18877f0.webp"
+   "src": "editor/assets/uploads/upload-e2e7b95d-9071-54c7-8ae8-0e92eacaa434.webp"
   },
-  "upload-43c50241-1b5f-5d25-8579-fd6be574553f": {
-   "name": "珞珞走路_右2",
+  "upload-ea40b0d0-33af-535c-854d-5938122ab504": {
+   "name": "大梅走路_左後2",
+   "w": 147,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-ea40b0d0-33af-535c-854d-5938122ab504.webp"
+  },
+  "upload-9424860f-2627-5992-a5c3-1650bd2d783e": {
+   "name": "大梅走路_左後3",
+   "w": 147,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9424860f-2627-5992-a5c3-1650bd2d783e.webp"
+  },
+  "upload-c02fa27f-5e80-5041-9bc9-aec5185b0926": {
+   "name": "大梅走路_左後4",
+   "w": 147,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-c02fa27f-5e80-5041-9bc9-aec5185b0926.webp"
+  },
+  "upload-bdb26b30-651f-57ce-8110-c314ce4feab8": {
+   "name": "大梅走路_左後1",
+   "w": 147,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-bdb26b30-651f-57ce-8110-c314ce4feab8.webp"
+  },
+  "upload-5aa12a52-d76c-58ff-9231-83bb38c830f6": {
+   "name": "大梅走路_右後2",
    "w": 162,
    "h": 300,
-   "src": "editor/assets/uploads/upload-43c50241-1b5f-5d25-8579-fd6be574553f.webp"
+   "src": "editor/assets/uploads/upload-5aa12a52-d76c-58ff-9231-83bb38c830f6.webp"
   },
-  "upload-7856953d-66c7-57df-9841-701566c395f4": {
-   "name": "珞珞走路_右3",
+  "upload-5e6e3cc2-c8fd-50f3-a4a0-d60fb7587df7": {
+   "name": "大梅走路_右後3",
    "w": 162,
    "h": 300,
-   "src": "editor/assets/uploads/upload-7856953d-66c7-57df-9841-701566c395f4.webp"
+   "src": "editor/assets/uploads/upload-5e6e3cc2-c8fd-50f3-a4a0-d60fb7587df7.webp"
   },
-  "upload-2ccc5dc1-5917-5a38-8806-78838cfd4e85": {
-   "name": "珞珞走路_右4",
+  "upload-72787871-be39-57b1-8bed-22530c866dd4": {
+   "name": "大梅走路_右後4",
    "w": 162,
    "h": 300,
-   "src": "editor/assets/uploads/upload-2ccc5dc1-5917-5a38-8806-78838cfd4e85.webp"
+   "src": "editor/assets/uploads/upload-72787871-be39-57b1-8bed-22530c866dd4.webp"
   },
-  "upload-339c30e3-fb9a-5dc4-a065-6c81d4c29848": {
-   "name": "珞珞走路_右1",
+  "upload-baadaec0-82c8-55cf-a7a3-15eae5bfa1c8": {
+   "name": "大梅走路_右後1",
    "w": 162,
    "h": 300,
-   "src": "editor/assets/uploads/upload-339c30e3-fb9a-5dc4-a065-6c81d4c29848.webp"
+   "src": "editor/assets/uploads/upload-baadaec0-82c8-55cf-a7a3-15eae5bfa1c8.webp"
   },
-  "upload-b97889ab-da1c-565c-8ab5-b85fd80b36f7": {
-   "name": "珞珞走路_背面2",
-   "w": 146,
+  "upload-fe641b0e-5989-54c6-9718-97a3ff9543e2": {
+   "name": "珞珞走路_左前2",
+   "w": 145,
    "h": 300,
-   "src": "editor/assets/uploads/upload-b97889ab-da1c-565c-8ab5-b85fd80b36f7.webp"
+   "src": "editor/assets/uploads/upload-fe641b0e-5989-54c6-9718-97a3ff9543e2.webp"
   },
-  "upload-d4e5fa03-b53a-53ce-b58d-10b5c4b634f1": {
-   "name": "珞珞走路_背面3",
-   "w": 146,
+  "upload-eaa9d0ae-c060-5c20-b404-a908ba739eb3": {
+   "name": "珞珞走路_左前3",
+   "w": 145,
    "h": 300,
-   "src": "editor/assets/uploads/upload-d4e5fa03-b53a-53ce-b58d-10b5c4b634f1.webp"
+   "src": "editor/assets/uploads/upload-eaa9d0ae-c060-5c20-b404-a908ba739eb3.webp"
   },
-  "upload-3ca33e48-6dc3-512c-9a6a-1e190b9819c2": {
-   "name": "珞珞走路_背面4",
-   "w": 146,
+  "upload-9737ede7-e6d4-55eb-a01e-d16f8f7f4814": {
+   "name": "珞珞走路_左前4",
+   "w": 145,
    "h": 300,
-   "src": "editor/assets/uploads/upload-3ca33e48-6dc3-512c-9a6a-1e190b9819c2.webp"
+   "src": "editor/assets/uploads/upload-9737ede7-e6d4-55eb-a01e-d16f8f7f4814.webp"
   },
-  "upload-1f47d2f8-220f-5f32-a657-6f5b1e394218": {
-   "name": "珞珞走路_背面1",
-   "w": 146,
+  "upload-808b88f5-82ab-5ec5-9102-0314cee4ede7": {
+   "name": "珞珞走路_左前1",
+   "w": 145,
    "h": 300,
-   "src": "editor/assets/uploads/upload-1f47d2f8-220f-5f32-a657-6f5b1e394218.webp"
+   "src": "editor/assets/uploads/upload-808b88f5-82ab-5ec5-9102-0314cee4ede7.webp"
+  },
+  "upload-e527947f-254c-5ced-ba42-391097d2ce32": {
+   "name": "珞珞走路_右前2",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-e527947f-254c-5ced-ba42-391097d2ce32.webp"
+  },
+  "upload-998e501f-de03-570e-bbc1-f506f18415fc": {
+   "name": "珞珞走路_右前3",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-998e501f-de03-570e-bbc1-f506f18415fc.webp"
+  },
+  "upload-40b7aadc-454e-598a-a81f-d7b475ddfe30": {
+   "name": "珞珞走路_右前4",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-40b7aadc-454e-598a-a81f-d7b475ddfe30.webp"
+  },
+  "upload-eac25adf-c300-5f5f-9f8f-2f5474de3939": {
+   "name": "珞珞走路_右前1",
+   "w": 145,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-eac25adf-c300-5f5f-9f8f-2f5474de3939.webp"
+  },
+  "upload-42af329e-b844-585b-b494-8ea422e8c53d": {
+   "name": "珞珞走路_左後2",
+   "w": 169,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-42af329e-b844-585b-b494-8ea422e8c53d.webp"
+  },
+  "upload-bfa2c1e8-d4bf-5be2-b598-bd3fc09f95bd": {
+   "name": "珞珞走路_左後3",
+   "w": 169,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-bfa2c1e8-d4bf-5be2-b598-bd3fc09f95bd.webp"
+  },
+  "upload-895f7fed-2024-5145-8cd8-5edcaee6973d": {
+   "name": "珞珞走路_左後4",
+   "w": 169,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-895f7fed-2024-5145-8cd8-5edcaee6973d.webp"
+  },
+  "upload-cded26ad-bff8-5e0a-8271-bf31c106512d": {
+   "name": "珞珞走路_左後1",
+   "w": 169,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-cded26ad-bff8-5e0a-8271-bf31c106512d.webp"
+  },
+  "upload-af209bca-014a-5fc6-8a58-b43ccb65097e": {
+   "name": "珞珞走路_右後2",
+   "w": 173,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-af209bca-014a-5fc6-8a58-b43ccb65097e.webp"
+  },
+  "upload-72c32867-a213-570b-9f2c-11def4379e65": {
+   "name": "珞珞走路_右後3",
+   "w": 173,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-72c32867-a213-570b-9f2c-11def4379e65.webp"
+  },
+  "upload-37e9c2a4-ffaf-54af-aa12-67324d26b8df": {
+   "name": "珞珞走路_右後4",
+   "w": 173,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-37e9c2a4-ffaf-54af-aa12-67324d26b8df.webp"
+  },
+  "upload-44890006-36d4-5e7f-b4b4-7fee8903c0c6": {
+   "name": "珞珞走路_右後1",
+   "w": 173,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-44890006-36d4-5e7f-b4b4-7fee8903c0c6.webp"
+  },
+  "upload-8070ab28-6105-5485-82d8-d6844d576eb7": {
+   "name": "諾琳走路_左前2",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8070ab28-6105-5485-82d8-d6844d576eb7.webp"
+  },
+  "upload-2392a894-cb6c-5b52-bcb3-b2b6c5e5f2e0": {
+   "name": "諾琳走路_左前3",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-2392a894-cb6c-5b52-bcb3-b2b6c5e5f2e0.webp"
+  },
+  "upload-29ab5960-518b-56d7-aa0f-3d980f3d9103": {
+   "name": "諾琳走路_左前4",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-29ab5960-518b-56d7-aa0f-3d980f3d9103.webp"
+  },
+  "upload-3865f700-d06e-54c1-a4c9-e5ec790300a7": {
+   "name": "諾琳走路_左前1",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3865f700-d06e-54c1-a4c9-e5ec790300a7.webp"
+  },
+  "upload-ae84da8e-73b8-5328-bb4b-bbf2d1738110": {
+   "name": "諾琳走路_右前2",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-ae84da8e-73b8-5328-bb4b-bbf2d1738110.webp"
+  },
+  "upload-800d3a35-a280-51b5-bb99-d491c6079947": {
+   "name": "諾琳走路_右前3",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-800d3a35-a280-51b5-bb99-d491c6079947.webp"
+  },
+  "upload-cec0c3d0-71c3-5ed8-ad77-81457bd0c13e": {
+   "name": "諾琳走路_右前4",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-cec0c3d0-71c3-5ed8-ad77-81457bd0c13e.webp"
+  },
+  "upload-a69ddc77-8437-529c-abf7-38651536d20f": {
+   "name": "諾琳走路_右前1",
+   "w": 164,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-a69ddc77-8437-529c-abf7-38651536d20f.webp"
+  },
+  "upload-f398885e-1046-5181-9ef9-1b7503611c10": {
+   "name": "諾琳走路_左後2",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f398885e-1046-5181-9ef9-1b7503611c10.webp"
+  },
+  "upload-4ec81590-3b11-57de-a854-88e536af1464": {
+   "name": "諾琳走路_左後3",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-4ec81590-3b11-57de-a854-88e536af1464.webp"
+  },
+  "upload-9c18478c-0cb7-57a9-9f55-83037760d2d2": {
+   "name": "諾琳走路_左後4",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-9c18478c-0cb7-57a9-9f55-83037760d2d2.webp"
+  },
+  "upload-f3692ac1-9c27-58a7-94eb-172d53193bc5": {
+   "name": "諾琳走路_左後1",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-f3692ac1-9c27-58a7-94eb-172d53193bc5.webp"
+  },
+  "upload-023045d1-f47c-5601-af0e-27651dbc95e7": {
+   "name": "諾琳走路_右後2",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-023045d1-f47c-5601-af0e-27651dbc95e7.webp"
+  },
+  "upload-320d0d87-590b-596b-bce8-176bb09446d1": {
+   "name": "諾琳走路_右後3",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-320d0d87-590b-596b-bce8-176bb09446d1.webp"
+  },
+  "upload-81257561-7eb8-580c-b831-792b107a7019": {
+   "name": "諾琳走路_右後4",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-81257561-7eb8-580c-b831-792b107a7019.webp"
+  },
+  "upload-3c1c8578-d0ac-5cf8-995d-1ab6b68d9a4b": {
+   "name": "諾琳走路_右後1",
+   "w": 156,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-3c1c8578-d0ac-5cf8-995d-1ab6b68d9a4b.webp"
+  },
+  "upload-a6d4683c-7e46-5cd8-b618-32dfc1e9b77a": {
+   "name": "CC走路_左前2",
+   "w": 198,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-a6d4683c-7e46-5cd8-b618-32dfc1e9b77a.webp"
+  },
+  "upload-bfdd4f8c-5d2c-5d86-9541-c7762350e5e1": {
+   "name": "CC走路_左前3",
+   "w": 198,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-bfdd4f8c-5d2c-5d86-9541-c7762350e5e1.webp"
+  },
+  "upload-6a0652e1-63e1-5b1b-9ca7-11cf6fc6e26a": {
+   "name": "CC走路_左前4",
+   "w": 198,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-6a0652e1-63e1-5b1b-9ca7-11cf6fc6e26a.webp"
+  },
+  "upload-7ce904a1-52b0-5208-8d95-97537c034fee": {
+   "name": "CC走路_左前1",
+   "w": 198,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-7ce904a1-52b0-5208-8d95-97537c034fee.webp"
+  },
+  "upload-b82ea432-c147-5c03-914a-93b5fd5de718": {
+   "name": "CC走路_右前2",
+   "w": 200,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b82ea432-c147-5c03-914a-93b5fd5de718.webp"
+  },
+  "upload-8e65a462-19ef-5948-9c15-817e89891c9f": {
+   "name": "CC走路_右前3",
+   "w": 200,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-8e65a462-19ef-5948-9c15-817e89891c9f.webp"
+  },
+  "upload-5250d494-0838-55ea-8025-cd48082a627f": {
+   "name": "CC走路_右前4",
+   "w": 200,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-5250d494-0838-55ea-8025-cd48082a627f.webp"
+  },
+  "upload-39b54171-cba0-5df1-a7e6-64ac1c5f80da": {
+   "name": "CC走路_右前1",
+   "w": 200,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-39b54171-cba0-5df1-a7e6-64ac1c5f80da.webp"
+  },
+  "upload-de45dade-cd62-56ba-a507-c1466c777dff": {
+   "name": "CC走路_左後2",
+   "w": 206,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-de45dade-cd62-56ba-a507-c1466c777dff.webp"
+  },
+  "upload-bba0e318-e201-575c-b0ff-6da2c587d38c": {
+   "name": "CC走路_左後3",
+   "w": 206,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-bba0e318-e201-575c-b0ff-6da2c587d38c.webp"
+  },
+  "upload-70454e19-3793-5ebe-a051-3760a4488bf3": {
+   "name": "CC走路_左後4",
+   "w": 206,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-70454e19-3793-5ebe-a051-3760a4488bf3.webp"
+  },
+  "upload-b764e7f0-635a-53e9-93f2-7d73c9b9d166": {
+   "name": "CC走路_左後1",
+   "w": 206,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-b764e7f0-635a-53e9-93f2-7d73c9b9d166.webp"
+  },
+  "upload-282aadca-2d77-51f8-8735-9204fd860e25": {
+   "name": "CC走路_右後2",
+   "w": 185,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-282aadca-2d77-51f8-8735-9204fd860e25.webp"
+  },
+  "upload-620dd51f-f856-5c1f-b8f0-7d780ae4dfa3": {
+   "name": "CC走路_右後3",
+   "w": 185,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-620dd51f-f856-5c1f-b8f0-7d780ae4dfa3.webp"
+  },
+  "upload-d5270201-4af0-530a-b305-003cb87ca664": {
+   "name": "CC走路_右後4",
+   "w": 185,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-d5270201-4af0-530a-b305-003cb87ca664.webp"
+  },
+  "upload-34d33141-881b-5877-bea9-7c027b052ea3": {
+   "name": "CC走路_右後1",
+   "w": 185,
+   "h": 300,
+   "src": "editor/assets/uploads/upload-34d33141-881b-5877-bea9-7c027b052ea3.webp"
   }
  },
  "texts": {},
@@ -61948,29 +62620,59 @@
    ],
    "walk": {
     "down": [
-     "upload-4c50a1bc-234a-5174-b2bf-ea2e6a61585b",
-     "upload-3febb749-b4b7-52f4-90c5-dc6b24ef6e3a",
-     "upload-3181035d-46f6-5e1d-9575-ad32f4438bae",
-     "upload-82a6708e-75aa-537b-920f-15975775cfb0"
+     "upload-1938b40a-8de1-59bd-b021-1984e3553dc1",
+     "upload-d3e16148-778c-55ca-8144-1207ffbacd52",
+     "upload-c7500da8-4b21-507f-8741-80068d834a62",
+     "upload-6d37fe77-fd4f-5acc-8dff-adad17601518"
     ],
     "left": [
-     "upload-3987f822-3ace-53a0-a595-6080e79ea7ec",
-     "upload-587f352d-6abd-5a8a-b770-821802645e78",
-     "upload-f860b979-e7e3-5717-a994-24cab04e3eb4",
-     "upload-0f182130-e8e9-550a-87a6-78c2e18877f0"
+     "upload-a7b79ddb-efde-5deb-adf7-0558132822c0",
+     "upload-8cd28731-b3df-598d-8272-6135e0789248",
+     "upload-9b7c1af0-6c5b-513d-bedc-a79373eac65f",
+     "upload-3eb92e3b-cfc6-5397-8863-848d3de38b21"
     ],
     "right": [
-     "upload-43c50241-1b5f-5d25-8579-fd6be574553f",
-     "upload-7856953d-66c7-57df-9841-701566c395f4",
-     "upload-2ccc5dc1-5917-5a38-8806-78838cfd4e85",
-     "upload-339c30e3-fb9a-5dc4-a065-6c81d4c29848"
+     "upload-c2310b82-563a-525c-a7cb-0cafdb72f8c3",
+     "upload-ab8aeafb-6053-5826-9264-3ee72a912c53",
+     "upload-fa8083af-90a6-5851-ac1a-8acbafb6023d",
+     "upload-3c34247e-c022-5f05-ac22-049779554ca1"
     ],
     "up": [
-     "upload-b97889ab-da1c-565c-8ab5-b85fd80b36f7",
-     "upload-d4e5fa03-b53a-53ce-b58d-10b5c4b634f1",
-     "upload-3ca33e48-6dc3-512c-9a6a-1e190b9819c2",
-     "upload-1f47d2f8-220f-5f32-a657-6f5b1e394218"
+     "upload-eec70792-470a-5cef-8aa3-0190391dae69",
+     "upload-3c4f2862-5739-5ce8-b8a1-56c394092325",
+     "upload-b9c112d1-00b9-5ece-b78c-ce0be1903952",
+     "upload-b9da1378-3f08-5cd5-8f95-e6127c27342a"
+    ],
+    "down_left": [
+     "upload-fe641b0e-5989-54c6-9718-97a3ff9543e2",
+     "upload-eaa9d0ae-c060-5c20-b404-a908ba739eb3",
+     "upload-9737ede7-e6d4-55eb-a01e-d16f8f7f4814",
+     "upload-808b88f5-82ab-5ec5-9102-0314cee4ede7"
+    ],
+    "down_right": [
+     "upload-e527947f-254c-5ced-ba42-391097d2ce32",
+     "upload-998e501f-de03-570e-bbc1-f506f18415fc",
+     "upload-40b7aadc-454e-598a-a81f-d7b475ddfe30",
+     "upload-eac25adf-c300-5f5f-9f8f-2f5474de3939"
+    ],
+    "up_left": [
+     "upload-42af329e-b844-585b-b494-8ea422e8c53d",
+     "upload-bfa2c1e8-d4bf-5be2-b598-bd3fc09f95bd",
+     "upload-895f7fed-2024-5145-8cd8-5edcaee6973d",
+     "upload-cded26ad-bff8-5e0a-8271-bf31c106512d"
+    ],
+    "up_right": [
+     "upload-af209bca-014a-5fc6-8a58-b43ccb65097e",
+     "upload-72c32867-a213-570b-9f2c-11def4379e65",
+     "upload-37e9c2a4-ffaf-54af-aa12-67324d26b8df",
+     "upload-44890006-36d4-5e7f-b4b4-7fee8903c0c6"
     ]
+   },
+   "sprites": {
+    "down_left": "upload-808b88f5-82ab-5ec5-9102-0314cee4ede7",
+    "down_right": "upload-eac25adf-c300-5f5f-9f8f-2f5474de3939",
+    "up_left": "upload-cded26ad-bff8-5e0a-8271-bf31c106512d",
+    "up_right": "upload-44890006-36d4-5e7f-b4b4-7fee8903c0c6"
    }
   },
   "guest2": {
@@ -62069,7 +62771,7 @@
    "name": "諾琳",
    "builtin": true,
    "spr": "c_noreen",
-   "scale": 1,
+   "scale": 1.09,
    "speed": 70,
    "talk": true,
    "slots": [
@@ -62117,7 +62819,63 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-f7bcc34b-899b-56ce-9290-29f876a663ac",
+     "upload-1c0083dd-9ac4-59a7-8d2d-2f273950e9ca",
+     "upload-35ed3c1d-7679-5f15-8491-64877efab71f",
+     "upload-309441df-cb4f-5538-a594-02eccbb0d7a4"
+    ],
+    "left": [
+     "upload-09f136d4-c0c0-5982-9360-dba41586d115",
+     "upload-e4a8fcdf-bb6c-53cc-8eff-3af7984b8a49",
+     "upload-e9184d9e-3ac2-5f27-812c-fac6ce0590cd",
+     "upload-6c5722ca-a1a7-507f-a8c9-b1d1d26fd27f"
+    ],
+    "right": [
+     "upload-93d8245d-8671-5026-a731-07115df30771",
+     "upload-b53dbc0f-7e01-5bc9-808d-aa2c3967edcf",
+     "upload-4337fe92-893f-5e3c-8a12-3b1b97041efc",
+     "upload-58ccebd3-df46-52e9-83db-a15baeba1619"
+    ],
+    "up": [
+     "upload-11c13a63-56e7-5a82-b24a-db04d1e427b4",
+     "upload-d50de2f0-426b-5594-a557-9f001cd73790",
+     "upload-04a8995e-db47-55e8-9b18-587fe25c6ac7",
+     "upload-8b5e3729-a803-5b14-b1cf-c64890b42548"
+    ],
+    "down_left": [
+     "upload-8070ab28-6105-5485-82d8-d6844d576eb7",
+     "upload-2392a894-cb6c-5b52-bcb3-b2b6c5e5f2e0",
+     "upload-29ab5960-518b-56d7-aa0f-3d980f3d9103",
+     "upload-3865f700-d06e-54c1-a4c9-e5ec790300a7"
+    ],
+    "down_right": [
+     "upload-ae84da8e-73b8-5328-bb4b-bbf2d1738110",
+     "upload-800d3a35-a280-51b5-bb99-d491c6079947",
+     "upload-cec0c3d0-71c3-5ed8-ad77-81457bd0c13e",
+     "upload-a69ddc77-8437-529c-abf7-38651536d20f"
+    ],
+    "up_left": [
+     "upload-f398885e-1046-5181-9ef9-1b7503611c10",
+     "upload-4ec81590-3b11-57de-a854-88e536af1464",
+     "upload-9c18478c-0cb7-57a9-9f55-83037760d2d2",
+     "upload-f3692ac1-9c27-58a7-94eb-172d53193bc5"
+    ],
+    "up_right": [
+     "upload-023045d1-f47c-5601-af0e-27651dbc95e7",
+     "upload-320d0d87-590b-596b-bce8-176bb09446d1",
+     "upload-81257561-7eb8-580c-b831-792b107a7019",
+     "upload-3c1c8578-d0ac-5cf8-995d-1ab6b68d9a4b"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-3865f700-d06e-54c1-a4c9-e5ec790300a7",
+    "down_right": "upload-a69ddc77-8437-529c-abf7-38651536d20f",
+    "up_left": "upload-f3692ac1-9c27-58a7-94eb-172d53193bc5",
+    "up_right": "upload-3c1c8578-d0ac-5cf8-995d-1ab6b68d9a4b"
+   }
   },
   "pet_beast": {
    "name": "小野獸",
@@ -62312,13 +63070,69 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-db956424-6f97-5dac-bd10-90bd36af4f07",
+     "upload-3be229b5-85d9-5782-8017-fd5b015450b0",
+     "upload-661c35ff-6291-52e5-8699-8a5e4fbde33c",
+     "upload-92d4834e-6cf3-5b20-9ced-450a9ae153a4"
+    ],
+    "left": [
+     "upload-6ca51506-f9d8-5ecb-8976-e5d51ab02e2c",
+     "upload-5ed8b093-93dc-5edf-858b-4ae0b74e22dd",
+     "upload-353aeb79-dbfb-5d55-91db-768b9e886a3a",
+     "upload-d38aa0ce-0b83-522f-b870-d6eae932c949"
+    ],
+    "right": [
+     "upload-4709077e-7ba5-5428-b62d-e9253033630b",
+     "upload-f3b3fc9e-8fa4-58db-84af-e845393df74f",
+     "upload-dec8ee91-1d7b-5abe-a413-7914ec07fc83",
+     "upload-7b62f98f-3891-5a8b-a20c-ab2e2799036a"
+    ],
+    "up": [
+     "upload-b28f6e38-7956-5ae0-b587-60ff87bd616a",
+     "upload-b9bf3ccd-67a4-5366-8796-f34646183fa1",
+     "upload-8e3bcd05-74f1-5f66-b05c-e0385521b67d",
+     "upload-9649b8ec-ef17-575e-9829-2520edfc0df0"
+    ],
+    "down_left": [
+     "upload-a6d4683c-7e46-5cd8-b618-32dfc1e9b77a",
+     "upload-bfdd4f8c-5d2c-5d86-9541-c7762350e5e1",
+     "upload-6a0652e1-63e1-5b1b-9ca7-11cf6fc6e26a",
+     "upload-7ce904a1-52b0-5208-8d95-97537c034fee"
+    ],
+    "down_right": [
+     "upload-b82ea432-c147-5c03-914a-93b5fd5de718",
+     "upload-8e65a462-19ef-5948-9c15-817e89891c9f",
+     "upload-5250d494-0838-55ea-8025-cd48082a627f",
+     "upload-39b54171-cba0-5df1-a7e6-64ac1c5f80da"
+    ],
+    "up_left": [
+     "upload-de45dade-cd62-56ba-a507-c1466c777dff",
+     "upload-bba0e318-e201-575c-b0ff-6da2c587d38c",
+     "upload-70454e19-3793-5ebe-a051-3760a4488bf3",
+     "upload-b764e7f0-635a-53e9-93f2-7d73c9b9d166"
+    ],
+    "up_right": [
+     "upload-282aadca-2d77-51f8-8735-9204fd860e25",
+     "upload-620dd51f-f856-5c1f-b8f0-7d780ae4dfa3",
+     "upload-d5270201-4af0-530a-b305-003cb87ca664",
+     "upload-34d33141-881b-5877-bea9-7c027b052ea3"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-7ce904a1-52b0-5208-8d95-97537c034fee",
+    "down_right": "upload-39b54171-cba0-5df1-a7e6-64ac1c5f80da",
+    "up_left": "upload-b764e7f0-635a-53e9-93f2-7d73c9b9d166",
+    "up_right": "upload-34d33141-881b-5877-bea9-7c027b052ea3"
+   }
   },
   "plum": {
    "name": "大梅",
    "builtin": true,
    "spr": "c_plum",
-   "scale": 1,
+   "scale": 1.1,
    "speed": 70,
    "talk": true,
    "slots": [
@@ -62366,7 +63180,63 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-802bda04-0a59-5230-99e9-f4ecd174bcd7",
+     "upload-26ce7fad-8b3d-5926-8b57-38b7bdb27d22",
+     "upload-dcc04c0b-1cf1-5412-aa1e-3f67b967be46",
+     "upload-2ada6d6d-8475-50b9-b02e-b91537094e16"
+    ],
+    "left": [
+     "upload-eeb2647c-b9c2-58d4-88df-dfd5a9f6393f",
+     "upload-c223cb0a-e6f4-5ed2-a6dc-be09c9a47c08",
+     "upload-9e2e5c40-18e9-5e22-8412-f3e8d4025f63",
+     "upload-4a05c7bb-1565-5eda-93a6-a4cdf171789c"
+    ],
+    "right": [
+     "upload-f0f4c632-029e-554e-bf7d-f5de34a15323",
+     "upload-9ea3ee3e-6f59-5c4d-ad5c-6ed5cc914aef",
+     "upload-f89e2063-a10f-598b-a5a4-1fea328dcdfd",
+     "upload-25311636-4f4f-5420-a73d-a8ec7146f1a3"
+    ],
+    "up": [
+     "upload-0379f33a-f7cf-50cf-a569-70f541740df6",
+     "upload-d1c2ef72-e218-5649-8a96-3ecb7283e452",
+     "upload-cf1060bf-cfd9-5ba5-9f77-ecdf5794347e",
+     "upload-8271e68f-2752-5f05-997f-6924a0abd412"
+    ],
+    "down_left": [
+     "upload-54529a96-1317-5b31-a6e5-2ba998d2455a",
+     "upload-daca4734-e042-5634-9618-17fa3f262cb7",
+     "upload-a8240ee8-bbdc-5df2-aa06-49d6ca8db665",
+     "upload-c0a98d21-513f-5fb9-aed6-93057dfa8db2"
+    ],
+    "down_right": [
+     "upload-590374cc-197d-5781-bb72-985bdb06fbc0",
+     "upload-f0da5a79-adb5-546b-949a-3a12cfbf7972",
+     "upload-e2ba714e-e536-566d-bdfd-919deb85b865",
+     "upload-e2e7b95d-9071-54c7-8ae8-0e92eacaa434"
+    ],
+    "up_left": [
+     "upload-ea40b0d0-33af-535c-854d-5938122ab504",
+     "upload-9424860f-2627-5992-a5c3-1650bd2d783e",
+     "upload-c02fa27f-5e80-5041-9bc9-aec5185b0926",
+     "upload-bdb26b30-651f-57ce-8110-c314ce4feab8"
+    ],
+    "up_right": [
+     "upload-5aa12a52-d76c-58ff-9231-83bb38c830f6",
+     "upload-5e6e3cc2-c8fd-50f3-a4a0-d60fb7587df7",
+     "upload-72787871-be39-57b1-8bed-22530c866dd4",
+     "upload-baadaec0-82c8-55cf-a7a3-15eae5bfa1c8"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-c0a98d21-513f-5fb9-aed6-93057dfa8db2",
+    "down_right": "upload-e2e7b95d-9071-54c7-8ae8-0e92eacaa434",
+    "up_left": "upload-bdb26b30-651f-57ce-8110-c314ce4feab8",
+    "up_right": "upload-baadaec0-82c8-55cf-a7a3-15eae5bfa1c8"
+   }
   },
   "guest3": {
    "name": "參觀者",
