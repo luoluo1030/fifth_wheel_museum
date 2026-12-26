@@ -62357,7 +62357,7 @@
    "name": "諾琳",
    "builtin": true,
    "spr": "c_noreen",
-   "scale": 1,
+   "scale": 1.09,
    "speed": 70,
    "talk": true,
    "slots": [
