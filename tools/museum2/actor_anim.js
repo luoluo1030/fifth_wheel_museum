@@ -115,9 +115,9 @@
   /* 輸出計畫：{actor（寫進 actors.json）, files:[{name,src,flip,w,h}]}。size(id)＝[寬,高]，圖不在就回傳 null。
      同一組走路圖／動作圖用同一個比例，最高的那張等於角色高度，換張時才不會忽大忽小。 */
   function bake(id,a0,size){
-    const a=copy(a0),V=sources(a,x=>!!size(x)),H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,''),files=[],x=[];
+    const a=copy(a0),V=sources(a,x=>!!size(x)),H=a.pet?200:300,name='u_'+id.replace(/[^\w-]/g,''),files=[],x=[],seen=new Map();
     const put=(n,r,k)=>{const [w,h]=size(r.src),q=k||H/h,W=Math.max(1,Math.round(w*q)),Hh=k?Math.max(1,Math.round(h*q)):H;files.push({name:n,src:r.src,flip:!!r.flip,w:W,h:Hh});return [W,Hh]};
-    const extra=group=>{const k=H/Math.max(...group.map(r=>size(r.src)[1]));return group.map(r=>{x.push(put(name+'_x_'+x.length,r,k));return x.length-1})};
+    const extra=group=>{const k=H/Math.max(...group.map(r=>size(r.src)[1]));return group.map(r=>{const id=[r.src,!!r.flip,Math.round(size(r.src)[1]*k)].join('|');if(!seen.has(id)){seen.set(id,x.length);x.push(put(name+'_x_'+x.length,r,k))}return seen.get(id)})};
     if(V.own){a.sizes=mainKeys(a).map((k,i)=>put(name+'_'+i,V.base[k]));a.spr=name}
     const dirs={},walk={};
     for(const [k,r] of Object.entries(V.dirs))dirs[k]=extra([r])[0];

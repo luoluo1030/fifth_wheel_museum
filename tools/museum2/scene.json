@@ -5325,6 +5325,10 @@
       "y": 552,
       "ax": 1206,
       "ay": 553
+     },
+     "desk": {
+      "ax": 640,
+      "ay": 585
      }
     }
    }
@@ -67364,6 +67368,894 @@
    "w": 157,
    "h": 300,
    "src": "editor/assets/uploads/upload-41d155ce-74e5-5f93-b6b7-87b5aacafe7a.webp"
+  },
+  "upload-91668055-58f6-5e9d-93c8-e63aad6a0b66": {
+   "name": "館員_正面",
+   "w": 206,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-91668055-58f6-5e9d-93c8-e63aad6a0b66.webp"
+  },
+  "upload-36079a4a-c1ff-5f99-b927-604e80d87b31": {
+   "name": "館員_左前方",
+   "w": 237,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-36079a4a-c1ff-5f99-b927-604e80d87b31.webp"
+  },
+  "upload-d3bd40bc-b145-53da-84ed-353da65df848": {
+   "name": "館員_左前方揮手",
+   "w": 263,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-d3bd40bc-b145-53da-84ed-353da65df848.webp"
+  },
+  "upload-518c3319-e6d9-5389-9330-b776c36ea44b": {
+   "name": "館員_背面",
+   "w": 203,
+   "h": 600,
+   "src": "editor/assets/uploads/upload-518c3319-e6d9-5389-9330-b776c36ea44b.webp"
+  },
+  "upload-6060f9a4-108f-5365-bdfe-2b06b9ecd80d": {
+   "name": "主角_集章旅人_down_1",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-6060f9a4-108f-5365-bdfe-2b06b9ecd80d.webp"
+  },
+  "upload-eefc82c1-1a13-57d0-ad9b-59ed0a1f28b4": {
+   "name": "主角_集章旅人_down_2",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-eefc82c1-1a13-57d0-ad9b-59ed0a1f28b4.webp"
+  },
+  "upload-17036c0e-30c8-5480-be4e-facacbcf3508": {
+   "name": "主角_集章旅人_down_3",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-17036c0e-30c8-5480-be4e-facacbcf3508.webp"
+  },
+  "upload-6d6c9628-dd4c-5ac8-a280-71a3ebcdc2c5": {
+   "name": "主角_集章旅人_left_1",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-6d6c9628-dd4c-5ac8-a280-71a3ebcdc2c5.webp"
+  },
+  "upload-588ebf37-0528-5d4b-bcb3-21e2ea4da549": {
+   "name": "主角_集章旅人_left_2",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-588ebf37-0528-5d4b-bcb3-21e2ea4da549.webp"
+  },
+  "upload-f97ebdd6-2db0-51c7-adc8-3039640bcbde": {
+   "name": "主角_集章旅人_left_3",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f97ebdd6-2db0-51c7-adc8-3039640bcbde.webp"
+  },
+  "upload-5d723442-a571-5d09-a9e1-fee62855cb48": {
+   "name": "主角_集章旅人_up_1",
+   "w": 171,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-5d723442-a571-5d09-a9e1-fee62855cb48.webp"
+  },
+  "upload-60ca78a1-2209-5230-94e2-13e880213093": {
+   "name": "主角_集章旅人_up_2",
+   "w": 171,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-60ca78a1-2209-5230-94e2-13e880213093.webp"
+  },
+  "upload-7fdfc5a2-0f76-5224-99db-6940c1a38a09": {
+   "name": "主角_集章旅人_up_3",
+   "w": 171,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7fdfc5a2-0f76-5224-99db-6940c1a38a09.webp"
+  },
+  "upload-0b306b77-dbee-542c-8cb8-ff5676bb1c04": {
+   "name": "主角_集章旅人_right_1",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-0b306b77-dbee-542c-8cb8-ff5676bb1c04.webp"
+  },
+  "upload-1ecbb528-1c80-5560-bd1a-a487c4db3ed8": {
+   "name": "主角_集章旅人_right_2",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-1ecbb528-1c80-5560-bd1a-a487c4db3ed8.webp"
+  },
+  "upload-208ab968-ca1a-5c0b-b80e-5b84cebe39e6": {
+   "name": "主角_集章旅人_right_3",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-208ab968-ca1a-5c0b-b80e-5b84cebe39e6.webp"
+  },
+  "upload-ead54b02-7016-5b9b-b06c-1e2b7dab59e3": {
+   "name": "主角_集章旅人_down_left_1",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ead54b02-7016-5b9b-b06c-1e2b7dab59e3.webp"
+  },
+  "upload-20b83a8d-3d30-586f-a8ce-d6027ee63f98": {
+   "name": "主角_集章旅人_down_left_2",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-20b83a8d-3d30-586f-a8ce-d6027ee63f98.webp"
+  },
+  "upload-64662c96-5abd-5bfa-9b5c-3d4e802e4c08": {
+   "name": "主角_集章旅人_down_left_3",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-64662c96-5abd-5bfa-9b5c-3d4e802e4c08.webp"
+  },
+  "upload-6f82c04e-e2d1-55d6-b29b-c649cc93d781": {
+   "name": "主角_集章旅人_down_right_1",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-6f82c04e-e2d1-55d6-b29b-c649cc93d781.webp"
+  },
+  "upload-cc8e02fa-f86e-5545-a7e1-6350417688ed": {
+   "name": "主角_集章旅人_down_right_2",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-cc8e02fa-f86e-5545-a7e1-6350417688ed.webp"
+  },
+  "upload-79b93773-75e4-5a40-8159-647c71d68f32": {
+   "name": "主角_集章旅人_down_right_3",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-79b93773-75e4-5a40-8159-647c71d68f32.webp"
+  },
+  "upload-4560794f-8b21-5951-b011-16ebb73db0b9": {
+   "name": "主角_集章旅人_up_left_1",
+   "w": 174,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4560794f-8b21-5951-b011-16ebb73db0b9.webp"
+  },
+  "upload-27b6d0dd-fe27-50ff-b7c1-3295d6e41c30": {
+   "name": "主角_集章旅人_up_left_2",
+   "w": 174,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-27b6d0dd-fe27-50ff-b7c1-3295d6e41c30.webp"
+  },
+  "upload-2469c7c7-cf06-5f8b-91ed-dcab05bf6d4d": {
+   "name": "主角_集章旅人_up_left_3",
+   "w": 174,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-2469c7c7-cf06-5f8b-91ed-dcab05bf6d4d.webp"
+  },
+  "upload-b38b1a2e-6f22-5634-a8f1-df57158a5ff3": {
+   "name": "主角_集章旅人_up_right_1",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-b38b1a2e-6f22-5634-a8f1-df57158a5ff3.webp"
+  },
+  "upload-5c864345-49a5-500c-b147-3cfcc7a8a2c6": {
+   "name": "主角_集章旅人_up_right_2",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-5c864345-49a5-500c-b147-3cfcc7a8a2c6.webp"
+  },
+  "upload-73ae4eaf-d16e-5ced-b000-925dfdfd1f2c": {
+   "name": "主角_集章旅人_up_right_3",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-73ae4eaf-d16e-5ced-b000-925dfdfd1f2c.webp"
+  },
+  "upload-bd7fa5ac-f461-5095-8555-3167584a6868": {
+   "name": "路人_掌機少年_down_1",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-bd7fa5ac-f461-5095-8555-3167584a6868.webp"
+  },
+  "upload-90aed192-6417-543f-a44f-b5a04eb2323e": {
+   "name": "路人_掌機少年_down_2",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-90aed192-6417-543f-a44f-b5a04eb2323e.webp"
+  },
+  "upload-16c9cf7c-263c-5bea-8795-b274c4a70382": {
+   "name": "路人_掌機少年_down_3",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-16c9cf7c-263c-5bea-8795-b274c4a70382.webp"
+  },
+  "upload-40e21dc4-7759-5091-810e-4ec1d0cf9033": {
+   "name": "路人_掌機少年_left_1",
+   "w": 199,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-40e21dc4-7759-5091-810e-4ec1d0cf9033.webp"
+  },
+  "upload-3a9db3cb-f2a2-58f8-9a8d-fa9a4204721f": {
+   "name": "路人_掌機少年_left_2",
+   "w": 199,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-3a9db3cb-f2a2-58f8-9a8d-fa9a4204721f.webp"
+  },
+  "upload-bd54badd-76be-5c15-8640-cebfa19b154a": {
+   "name": "路人_掌機少年_left_3",
+   "w": 199,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-bd54badd-76be-5c15-8640-cebfa19b154a.webp"
+  },
+  "upload-b7134f97-7f53-5a96-a5ac-224156d8f3d7": {
+   "name": "路人_掌機少年_up_1",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-b7134f97-7f53-5a96-a5ac-224156d8f3d7.webp"
+  },
+  "upload-4da27c9a-8347-5829-b1f2-d9da5efe91cf": {
+   "name": "路人_掌機少年_up_2",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4da27c9a-8347-5829-b1f2-d9da5efe91cf.webp"
+  },
+  "upload-82e5946e-4a35-5a2f-855c-f63bb14c4905": {
+   "name": "路人_掌機少年_up_3",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-82e5946e-4a35-5a2f-855c-f63bb14c4905.webp"
+  },
+  "upload-4c9de2ef-bdf2-56b1-8dd7-cd56077f9931": {
+   "name": "路人_掌機少年_down_left_1",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4c9de2ef-bdf2-56b1-8dd7-cd56077f9931.webp"
+  },
+  "upload-7676252e-aa36-5744-ada9-ea974d48a3d7": {
+   "name": "路人_掌機少年_down_left_2",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7676252e-aa36-5744-ada9-ea974d48a3d7.webp"
+  },
+  "upload-e90de12b-5850-5e2b-973b-a104f0417622": {
+   "name": "路人_掌機少年_down_left_3",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-e90de12b-5850-5e2b-973b-a104f0417622.webp"
+  },
+  "upload-8820d800-33f7-5950-984a-17c0c9690a5d": {
+   "name": "路人_掌機少年_up_left_1",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-8820d800-33f7-5950-984a-17c0c9690a5d.webp"
+  },
+  "upload-ba806ceb-7e3f-51a6-896c-e9e36dc1a6ea": {
+   "name": "路人_掌機少年_up_left_2",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ba806ceb-7e3f-51a6-896c-e9e36dc1a6ea.webp"
+  },
+  "upload-1f3ef4ac-0930-5cae-8443-de266b476f15": {
+   "name": "路人_掌機少年_up_left_3",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-1f3ef4ac-0930-5cae-8443-de266b476f15.webp"
+  },
+  "upload-5be35d24-3e2d-529b-af1a-0b290c38bd82": {
+   "name": "路人_導覽手冊女學生_down_1",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-5be35d24-3e2d-529b-af1a-0b290c38bd82.webp"
+  },
+  "upload-c1664845-004d-59d3-9d36-3e47f4a55335": {
+   "name": "路人_導覽手冊女學生_down_2",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-c1664845-004d-59d3-9d36-3e47f4a55335.webp"
+  },
+  "upload-023d8c31-dd10-5f0e-acc1-b0d65fe26820": {
+   "name": "路人_導覽手冊女學生_down_3",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-023d8c31-dd10-5f0e-acc1-b0d65fe26820.webp"
+  },
+  "upload-66da2b66-6560-5879-a473-3c90ad063aa7": {
+   "name": "路人_導覽手冊女學生_left_1",
+   "w": 207,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-66da2b66-6560-5879-a473-3c90ad063aa7.webp"
+  },
+  "upload-6a47297d-a7be-5e3d-a85d-abb23a46c593": {
+   "name": "路人_導覽手冊女學生_left_2",
+   "w": 207,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-6a47297d-a7be-5e3d-a85d-abb23a46c593.webp"
+  },
+  "upload-8a9e3486-e8d2-5921-b02d-5686c3080cab": {
+   "name": "路人_導覽手冊女學生_left_3",
+   "w": 207,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-8a9e3486-e8d2-5921-b02d-5686c3080cab.webp"
+  },
+  "upload-0e1b6d3d-f7e8-5c07-8914-81619af8bce8": {
+   "name": "路人_導覽手冊女學生_up_1",
+   "w": 153,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-0e1b6d3d-f7e8-5c07-8914-81619af8bce8.webp"
+  },
+  "upload-477fcb72-7b7d-57a2-a3fd-b83f8f7ba961": {
+   "name": "路人_導覽手冊女學生_up_2",
+   "w": 153,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-477fcb72-7b7d-57a2-a3fd-b83f8f7ba961.webp"
+  },
+  "upload-4e020661-40f0-56bb-9991-f51da37fbed7": {
+   "name": "路人_導覽手冊女學生_up_3",
+   "w": 153,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4e020661-40f0-56bb-9991-f51da37fbed7.webp"
+  },
+  "upload-09d48db4-4a56-5c4b-a80d-e68e4f771ead": {
+   "name": "路人_導覽手冊女學生_down_left_1",
+   "w": 201,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-09d48db4-4a56-5c4b-a80d-e68e4f771ead.webp"
+  },
+  "upload-7b59dce3-67b2-596a-b22a-915274e007d8": {
+   "name": "路人_導覽手冊女學生_down_left_2",
+   "w": 201,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7b59dce3-67b2-596a-b22a-915274e007d8.webp"
+  },
+  "upload-589326b6-7c0f-5ddc-8ccc-041420480512": {
+   "name": "路人_導覽手冊女學生_down_left_3",
+   "w": 201,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-589326b6-7c0f-5ddc-8ccc-041420480512.webp"
+  },
+  "upload-873e479a-83ef-5541-876c-e57e9cb13683": {
+   "name": "路人_導覽手冊女學生_up_left_1",
+   "w": 179,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-873e479a-83ef-5541-876c-e57e9cb13683.webp"
+  },
+  "upload-ef9e82c8-8f37-55ef-9f6a-6b4131269f99": {
+   "name": "路人_導覽手冊女學生_up_left_2",
+   "w": 179,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ef9e82c8-8f37-55ef-9f6a-6b4131269f99.webp"
+  },
+  "upload-9742abe7-04ad-58d7-9584-441925048059": {
+   "name": "路人_導覽手冊女學生_up_left_3",
+   "w": 179,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-9742abe7-04ad-58d7-9584-441925048059.webp"
+  },
+  "upload-cf7feedc-b51d-5870-b01d-40e7e03eb2b0": {
+   "name": "路人_探險帽老爺爺_down_1",
+   "w": 208,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-cf7feedc-b51d-5870-b01d-40e7e03eb2b0.webp"
+  },
+  "upload-3689e480-4a5a-51a1-900e-dd6bd163e58d": {
+   "name": "路人_探險帽老爺爺_down_2",
+   "w": 208,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-3689e480-4a5a-51a1-900e-dd6bd163e58d.webp"
+  },
+  "upload-702925a0-9845-518e-8a60-750f8edb871b": {
+   "name": "路人_探險帽老爺爺_down_3",
+   "w": 208,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-702925a0-9845-518e-8a60-750f8edb871b.webp"
+  },
+  "upload-03db0c29-28f5-55c4-9dfa-1fa06c1e93e4": {
+   "name": "路人_探險帽老爺爺_left_1",
+   "w": 195,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-03db0c29-28f5-55c4-9dfa-1fa06c1e93e4.webp"
+  },
+  "upload-e6bda7ff-9743-5989-b3f7-65c203227cbe": {
+   "name": "路人_探險帽老爺爺_left_2",
+   "w": 195,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-e6bda7ff-9743-5989-b3f7-65c203227cbe.webp"
+  },
+  "upload-7628284a-1a06-56b7-90b8-67692c1d45d8": {
+   "name": "路人_探險帽老爺爺_left_3",
+   "w": 195,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7628284a-1a06-56b7-90b8-67692c1d45d8.webp"
+  },
+  "upload-5ff0ba94-b4f9-556e-9068-80c733dff7bf": {
+   "name": "路人_探險帽老爺爺_up_1",
+   "w": 205,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-5ff0ba94-b4f9-556e-9068-80c733dff7bf.webp"
+  },
+  "upload-4ad4d419-89d3-5ec2-8cea-173acc158097": {
+   "name": "路人_探險帽老爺爺_up_2",
+   "w": 205,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4ad4d419-89d3-5ec2-8cea-173acc158097.webp"
+  },
+  "upload-3c53116e-1cfb-5736-9aa6-71e0218e2f20": {
+   "name": "路人_探險帽老爺爺_up_3",
+   "w": 205,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-3c53116e-1cfb-5736-9aa6-71e0218e2f20.webp"
+  },
+  "upload-9813b7f2-56bf-5c2d-af05-fae9f2526ba4": {
+   "name": "路人_探險帽老爺爺_down_left_1",
+   "w": 209,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-9813b7f2-56bf-5c2d-af05-fae9f2526ba4.webp"
+  },
+  "upload-da353c34-aa90-54c7-b26b-36b9b6e7a60e": {
+   "name": "路人_探險帽老爺爺_down_left_2",
+   "w": 209,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-da353c34-aa90-54c7-b26b-36b9b6e7a60e.webp"
+  },
+  "upload-48e3c6f4-165e-5fbd-9fdc-d78796089c40": {
+   "name": "路人_探險帽老爺爺_down_left_3",
+   "w": 209,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-48e3c6f4-165e-5fbd-9fdc-d78796089c40.webp"
+  },
+  "upload-3b87e33a-9429-5cab-9006-b2a850fefcfe": {
+   "name": "路人_探險帽老爺爺_up_left_1",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-3b87e33a-9429-5cab-9006-b2a850fefcfe.webp"
+  },
+  "upload-4614215f-e0bc-59bb-a595-a80b1c672611": {
+   "name": "路人_探險帽老爺爺_up_left_2",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4614215f-e0bc-59bb-a595-a80b1c672611.webp"
+  },
+  "upload-66689028-8a6d-5a43-8dc5-5c13964103e9": {
+   "name": "路人_探險帽老爺爺_up_left_3",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-66689028-8a6d-5a43-8dc5-5c13964103e9.webp"
+  },
+  "upload-80b68728-1ce9-5909-99e2-e2917a9d5e0c": {
+   "name": "路人_紫帽老奶奶_down_1",
+   "w": 168,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-80b68728-1ce9-5909-99e2-e2917a9d5e0c.webp"
+  },
+  "upload-d9f31154-488a-5933-b5ae-73952b422037": {
+   "name": "路人_紫帽老奶奶_down_2",
+   "w": 168,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d9f31154-488a-5933-b5ae-73952b422037.webp"
+  },
+  "upload-df447262-0082-506c-8baf-83eccf59040e": {
+   "name": "路人_紫帽老奶奶_down_3",
+   "w": 168,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-df447262-0082-506c-8baf-83eccf59040e.webp"
+  },
+  "upload-47718059-6019-50c1-8e81-394f9e4c2ac1": {
+   "name": "路人_紫帽老奶奶_left_1",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-47718059-6019-50c1-8e81-394f9e4c2ac1.webp"
+  },
+  "upload-a5984d35-7ea4-5d7a-9499-6ffc75f8c423": {
+   "name": "路人_紫帽老奶奶_left_2",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a5984d35-7ea4-5d7a-9499-6ffc75f8c423.webp"
+  },
+  "upload-04c806d7-e8af-5aae-a7d4-d98ff2597af9": {
+   "name": "路人_紫帽老奶奶_left_3",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-04c806d7-e8af-5aae-a7d4-d98ff2597af9.webp"
+  },
+  "upload-525b71a1-6beb-5166-ae11-beb2b173a9c7": {
+   "name": "路人_紫帽老奶奶_up_1",
+   "w": 177,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-525b71a1-6beb-5166-ae11-beb2b173a9c7.webp"
+  },
+  "upload-b91594fa-b767-5d51-8417-56196a546971": {
+   "name": "路人_紫帽老奶奶_up_2",
+   "w": 177,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-b91594fa-b767-5d51-8417-56196a546971.webp"
+  },
+  "upload-d07a115f-2f60-5393-b9fa-cb14082d3de3": {
+   "name": "路人_紫帽老奶奶_up_3",
+   "w": 177,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d07a115f-2f60-5393-b9fa-cb14082d3de3.webp"
+  },
+  "upload-fd332210-5262-593b-95f1-f5751385ab15": {
+   "name": "路人_紫帽老奶奶_down_left_1",
+   "w": 163,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-fd332210-5262-593b-95f1-f5751385ab15.webp"
+  },
+  "upload-a792b6c4-d2b0-5c71-8a61-650edf537aae": {
+   "name": "路人_紫帽老奶奶_down_left_2",
+   "w": 163,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a792b6c4-d2b0-5c71-8a61-650edf537aae.webp"
+  },
+  "upload-81d6902d-a631-5c8f-8485-73077a4c2db7": {
+   "name": "路人_紫帽老奶奶_down_left_3",
+   "w": 163,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-81d6902d-a631-5c8f-8485-73077a4c2db7.webp"
+  },
+  "upload-828f5ad5-a8a0-5113-99db-20472809aecb": {
+   "name": "路人_紫帽老奶奶_up_left_1",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-828f5ad5-a8a0-5113-99db-20472809aecb.webp"
+  },
+  "upload-ad5bddd9-f432-5adc-953e-99bec67ca863": {
+   "name": "路人_紫帽老奶奶_up_left_2",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ad5bddd9-f432-5adc-953e-99bec67ca863.webp"
+  },
+  "upload-69115e1b-8591-5a5a-8eea-c0406e78aae8": {
+   "name": "路人_紫帽老奶奶_up_left_3",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-69115e1b-8591-5a5a-8eea-c0406e78aae8.webp"
+  },
+  "upload-e1da1ef2-2e59-5ce4-a688-22eaf645174d": {
+   "name": "路人_攝影師_down_1",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-e1da1ef2-2e59-5ce4-a688-22eaf645174d.webp"
+  },
+  "upload-05874751-c575-5350-87db-9c79b284fc7c": {
+   "name": "路人_攝影師_down_2",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-05874751-c575-5350-87db-9c79b284fc7c.webp"
+  },
+  "upload-d1c0f602-6ced-52b2-9f39-558bbdb632c4": {
+   "name": "路人_攝影師_down_3",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d1c0f602-6ced-52b2-9f39-558bbdb632c4.webp"
+  },
+  "upload-f2cff1dc-6264-5568-ae88-e88506e3c272": {
+   "name": "路人_攝影師_left_1",
+   "w": 188,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f2cff1dc-6264-5568-ae88-e88506e3c272.webp"
+  },
+  "upload-22f505e9-4da4-5697-a4e5-7b7d2a12db59": {
+   "name": "路人_攝影師_left_2",
+   "w": 188,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-22f505e9-4da4-5697-a4e5-7b7d2a12db59.webp"
+  },
+  "upload-edea48b6-9864-535f-ae1b-30a244137104": {
+   "name": "路人_攝影師_left_3",
+   "w": 188,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-edea48b6-9864-535f-ae1b-30a244137104.webp"
+  },
+  "upload-237564a2-07b0-54d4-a949-f6379995a000": {
+   "name": "路人_攝影師_up_1",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-237564a2-07b0-54d4-a949-f6379995a000.webp"
+  },
+  "upload-ae60e6eb-c1c1-51d4-b86e-e75748817dd4": {
+   "name": "路人_攝影師_up_2",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ae60e6eb-c1c1-51d4-b86e-e75748817dd4.webp"
+  },
+  "upload-3c80bcb7-3c91-5e2d-bc72-e9e3cc43fd09": {
+   "name": "路人_攝影師_up_3",
+   "w": 182,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-3c80bcb7-3c91-5e2d-bc72-e9e3cc43fd09.webp"
+  },
+  "upload-7624527b-47b2-507c-8b1c-ab54d1b09721": {
+   "name": "路人_攝影師_down_left_1",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7624527b-47b2-507c-8b1c-ab54d1b09721.webp"
+  },
+  "upload-871e07e6-f05b-5b73-b8b9-281610219561": {
+   "name": "路人_攝影師_down_left_2",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-871e07e6-f05b-5b73-b8b9-281610219561.webp"
+  },
+  "upload-ece6a570-f208-5858-ab09-bb16534f6b56": {
+   "name": "路人_攝影師_down_left_3",
+   "w": 197,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ece6a570-f208-5858-ab09-bb16534f6b56.webp"
+  },
+  "upload-ba88f501-caab-5716-85d3-905fb7bf9f23": {
+   "name": "路人_攝影師_up_left_1",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ba88f501-caab-5716-85d3-905fb7bf9f23.webp"
+  },
+  "upload-7023b70f-ff5b-54a4-b003-61b11227e679": {
+   "name": "路人_攝影師_up_left_2",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7023b70f-ff5b-54a4-b003-61b11227e679.webp"
+  },
+  "upload-f309d2df-e853-52fe-8b0f-f8ea293734c1": {
+   "name": "路人_攝影師_up_left_3",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f309d2df-e853-52fe-8b0f-f8ea293734c1.webp"
+  },
+  "upload-a768a4ab-f830-536b-af87-049b1a3d7345": {
+   "name": "路人_恐龍小朋友_down_1",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a768a4ab-f830-536b-af87-049b1a3d7345.webp"
+  },
+  "upload-cc80eb6f-d017-52ec-bec0-210115c5a8a9": {
+   "name": "路人_恐龍小朋友_down_2",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-cc80eb6f-d017-52ec-bec0-210115c5a8a9.webp"
+  },
+  "upload-635dc9fa-4878-5127-80f0-1191780283d8": {
+   "name": "路人_恐龍小朋友_down_3",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-635dc9fa-4878-5127-80f0-1191780283d8.webp"
+  },
+  "upload-adcad450-d9bb-51ff-899d-cf9dbfe77850": {
+   "name": "路人_恐龍小朋友_left_1",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-adcad450-d9bb-51ff-899d-cf9dbfe77850.webp"
+  },
+  "upload-0b4e18f3-4133-57f1-9500-70a9bbce892f": {
+   "name": "路人_恐龍小朋友_left_2",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-0b4e18f3-4133-57f1-9500-70a9bbce892f.webp"
+  },
+  "upload-7d4c8316-2d20-5d3e-9f1e-f2716a1eb8ce": {
+   "name": "路人_恐龍小朋友_left_3",
+   "w": 202,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-7d4c8316-2d20-5d3e-9f1e-f2716a1eb8ce.webp"
+  },
+  "upload-ca487448-cde3-5f0c-90c1-58f93aae6979": {
+   "name": "路人_恐龍小朋友_up_1",
+   "w": 191,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ca487448-cde3-5f0c-90c1-58f93aae6979.webp"
+  },
+  "upload-9d8c7a7d-45ef-5e9d-933e-d9f8f72bd0ea": {
+   "name": "路人_恐龍小朋友_up_2",
+   "w": 191,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-9d8c7a7d-45ef-5e9d-933e-d9f8f72bd0ea.webp"
+  },
+  "upload-d3f9f976-1972-5b90-bca5-14addbd57bb0": {
+   "name": "路人_恐龍小朋友_up_3",
+   "w": 191,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d3f9f976-1972-5b90-bca5-14addbd57bb0.webp"
+  },
+  "upload-75362a1b-a686-5350-9d2b-30e0aa9695f6": {
+   "name": "路人_恐龍小朋友_down_left_1",
+   "w": 187,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-75362a1b-a686-5350-9d2b-30e0aa9695f6.webp"
+  },
+  "upload-1c44f7f2-fb69-5dcd-8ab6-9dc00cde5c8c": {
+   "name": "路人_恐龍小朋友_down_left_2",
+   "w": 187,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-1c44f7f2-fb69-5dcd-8ab6-9dc00cde5c8c.webp"
+  },
+  "upload-f91dcf30-44c4-5201-b718-ac67ef584f0a": {
+   "name": "路人_恐龍小朋友_down_left_3",
+   "w": 187,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f91dcf30-44c4-5201-b718-ac67ef584f0a.webp"
+  },
+  "upload-f783f1cd-588f-51ed-bf13-2947f68f6976": {
+   "name": "路人_恐龍小朋友_up_left_1",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f783f1cd-588f-51ed-bf13-2947f68f6976.webp"
+  },
+  "upload-af5b0a20-35c2-5205-be7f-bd2908a6d45a": {
+   "name": "路人_恐龍小朋友_up_left_2",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-af5b0a20-35c2-5205-be7f-bd2908a6d45a.webp"
+  },
+  "upload-855adc57-0092-53e4-b7e8-e95a4bc00723": {
+   "name": "路人_恐龍小朋友_up_left_3",
+   "w": 185,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-855adc57-0092-53e4-b7e8-e95a4bc00723.webp"
+  },
+  "upload-cba8a942-8ba9-5ce4-9563-5c8bcdeb023f": {
+   "name": "路人_美術生_down_1",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-cba8a942-8ba9-5ce4-9563-5c8bcdeb023f.webp"
+  },
+  "upload-035d39db-52e9-5289-b179-cebe584d37aa": {
+   "name": "路人_美術生_down_2",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-035d39db-52e9-5289-b179-cebe584d37aa.webp"
+  },
+  "upload-d09b79db-2789-5707-866f-64c6129be587": {
+   "name": "路人_美術生_down_3",
+   "w": 178,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d09b79db-2789-5707-866f-64c6129be587.webp"
+  },
+  "upload-069160c2-2b77-514b-b383-911e20e9df4a": {
+   "name": "路人_美術生_left_1",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-069160c2-2b77-514b-b383-911e20e9df4a.webp"
+  },
+  "upload-324c747f-564a-56f5-b2ad-66f87558fe90": {
+   "name": "路人_美術生_left_2",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-324c747f-564a-56f5-b2ad-66f87558fe90.webp"
+  },
+  "upload-8a8e2a6c-1e51-567c-be34-b5abcf30a212": {
+   "name": "路人_美術生_left_3",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-8a8e2a6c-1e51-567c-be34-b5abcf30a212.webp"
+  },
+  "upload-dc387412-4b2c-5399-a732-38332d789273": {
+   "name": "路人_美術生_up_1",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-dc387412-4b2c-5399-a732-38332d789273.webp"
+  },
+  "upload-4e141f5a-4dfc-5367-84a6-34d3857da1cf": {
+   "name": "路人_美術生_up_2",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-4e141f5a-4dfc-5367-84a6-34d3857da1cf.webp"
+  },
+  "upload-dff64bf4-ff1e-5bb2-8513-c6c21e6ae157": {
+   "name": "路人_美術生_up_3",
+   "w": 181,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-dff64bf4-ff1e-5bb2-8513-c6c21e6ae157.webp"
+  },
+  "upload-e739d572-df4a-5a39-b04b-1c72d4826109": {
+   "name": "路人_美術生_down_left_1",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-e739d572-df4a-5a39-b04b-1c72d4826109.webp"
+  },
+  "upload-b842cd7b-a8ee-5280-a674-226298f47c77": {
+   "name": "路人_美術生_down_left_2",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-b842cd7b-a8ee-5280-a674-226298f47c77.webp"
+  },
+  "upload-83607c29-224d-52ee-98d2-21f4f79af9df": {
+   "name": "路人_美術生_down_left_3",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-83607c29-224d-52ee-98d2-21f4f79af9df.webp"
+  },
+  "upload-085a4ca3-7cbc-5d81-becf-7893eef18cdb": {
+   "name": "路人_美術生_up_left_1",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-085a4ca3-7cbc-5d81-becf-7893eef18cdb.webp"
+  },
+  "upload-f3df8d0f-6f76-5814-9837-1ae06d42b223": {
+   "name": "路人_美術生_up_left_2",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-f3df8d0f-6f76-5814-9837-1ae06d42b223.webp"
+  },
+  "upload-bdedfe13-be2b-569e-b4bb-09079caf7b29": {
+   "name": "路人_美術生_up_left_3",
+   "w": 186,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-bdedfe13-be2b-569e-b4bb-09079caf7b29.webp"
+  },
+  "upload-a534a155-cf94-5bfe-9eb6-0a5e90808db7": {
+   "name": "路人_唱片迷_down_1",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a534a155-cf94-5bfe-9eb6-0a5e90808db7.webp"
+  },
+  "upload-ab22dda3-9b5c-5f63-a140-bb4a307672cb": {
+   "name": "路人_唱片迷_down_2",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-ab22dda3-9b5c-5f63-a140-bb4a307672cb.webp"
+  },
+  "upload-dac3a5a5-9c3f-5a62-9267-212bbdc71c0a": {
+   "name": "路人_唱片迷_down_3",
+   "w": 180,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-dac3a5a5-9c3f-5a62-9267-212bbdc71c0a.webp"
+  },
+  "upload-9c28deb1-e8ce-5fa4-992b-2433333270a2": {
+   "name": "路人_唱片迷_left_1",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-9c28deb1-e8ce-5fa4-992b-2433333270a2.webp"
+  },
+  "upload-b55db462-540c-5527-9b51-e003f17a736e": {
+   "name": "路人_唱片迷_left_2",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-b55db462-540c-5527-9b51-e003f17a736e.webp"
+  },
+  "upload-6f243e74-ef5c-53c2-90af-697444d3b8f2": {
+   "name": "路人_唱片迷_left_3",
+   "w": 189,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-6f243e74-ef5c-53c2-90af-697444d3b8f2.webp"
+  },
+  "upload-a7b21d35-76ae-5829-9025-0ffcc16d680d": {
+   "name": "路人_唱片迷_up_1",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a7b21d35-76ae-5829-9025-0ffcc16d680d.webp"
+  },
+  "upload-49220a62-452c-5808-adf5-edc8a2ed7a90": {
+   "name": "路人_唱片迷_up_2",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-49220a62-452c-5808-adf5-edc8a2ed7a90.webp"
+  },
+  "upload-093b41e3-9fd6-51a8-93ab-0229153d6ddb": {
+   "name": "路人_唱片迷_up_3",
+   "w": 184,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-093b41e3-9fd6-51a8-93ab-0229153d6ddb.webp"
+  },
+  "upload-a327ac11-f5e8-5582-adb1-513b9d8a3d79": {
+   "name": "路人_唱片迷_down_left_1",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a327ac11-f5e8-5582-adb1-513b9d8a3d79.webp"
+  },
+  "upload-542e0c8d-36b5-5ec9-8f46-f90a8357f615": {
+   "name": "路人_唱片迷_down_left_2",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-542e0c8d-36b5-5ec9-8f46-f90a8357f615.webp"
+  },
+  "upload-d7f65b05-f967-555a-b366-91b52d035202": {
+   "name": "路人_唱片迷_down_left_3",
+   "w": 190,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-d7f65b05-f967-555a-b366-91b52d035202.webp"
+  },
+  "upload-22af0946-b9c6-5757-a52b-dd5856112593": {
+   "name": "路人_唱片迷_up_left_1",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-22af0946-b9c6-5757-a52b-dd5856112593.webp"
+  },
+  "upload-a5c3a54a-6f34-5071-b246-6c219fa18f05": {
+   "name": "路人_唱片迷_up_left_2",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-a5c3a54a-6f34-5071-b246-6c219fa18f05.webp"
+  },
+  "upload-479d4d8c-9882-5a35-a33b-a44dcf64cf17": {
+   "name": "路人_唱片迷_up_left_3",
+   "w": 173,
+   "h": 360,
+   "src": "editor/assets/uploads/upload-479d4d8c-9882-5a35-a33b-a44dcf64cf17.webp"
   }
  },
  "texts": {},
@@ -67545,7 +68437,43 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-5be35d24-3e2d-529b-af1a-0b290c38bd82",
+     "upload-c1664845-004d-59d3-9d36-3e47f4a55335",
+     "upload-023d8c31-dd10-5f0e-acc1-b0d65fe26820",
+     "upload-c1664845-004d-59d3-9d36-3e47f4a55335"
+    ],
+    "left": [
+     "upload-66da2b66-6560-5879-a473-3c90ad063aa7",
+     "upload-6a47297d-a7be-5e3d-a85d-abb23a46c593",
+     "upload-8a9e3486-e8d2-5921-b02d-5686c3080cab",
+     "upload-6a47297d-a7be-5e3d-a85d-abb23a46c593"
+    ],
+    "up": [
+     "upload-0e1b6d3d-f7e8-5c07-8914-81619af8bce8",
+     "upload-477fcb72-7b7d-57a2-a3fd-b83f8f7ba961",
+     "upload-4e020661-40f0-56bb-9991-f51da37fbed7",
+     "upload-477fcb72-7b7d-57a2-a3fd-b83f8f7ba961"
+    ],
+    "down_left": [
+     "upload-09d48db4-4a56-5c4b-a80d-e68e4f771ead",
+     "upload-7b59dce3-67b2-596a-b22a-915274e007d8",
+     "upload-589326b6-7c0f-5ddc-8ccc-041420480512",
+     "upload-7b59dce3-67b2-596a-b22a-915274e007d8"
+    ],
+    "up_left": [
+     "upload-873e479a-83ef-5541-876c-e57e9cb13683",
+     "upload-ef9e82c8-8f37-55ef-9f6a-6b4131269f99",
+     "upload-9742abe7-04ad-58d7-9584-441925048059",
+     "upload-ef9e82c8-8f37-55ef-9f6a-6b4131269f99"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-7b59dce3-67b2-596a-b22a-915274e007d8",
+    "up_left": "upload-ef9e82c8-8f37-55ef-9f6a-6b4131269f99"
+   }
   },
   "guest1": {
    "name": "參觀者",
@@ -67591,7 +68519,43 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-bd7fa5ac-f461-5095-8555-3167584a6868",
+     "upload-90aed192-6417-543f-a44f-b5a04eb2323e",
+     "upload-16c9cf7c-263c-5bea-8795-b274c4a70382",
+     "upload-90aed192-6417-543f-a44f-b5a04eb2323e"
+    ],
+    "left": [
+     "upload-40e21dc4-7759-5091-810e-4ec1d0cf9033",
+     "upload-3a9db3cb-f2a2-58f8-9a8d-fa9a4204721f",
+     "upload-bd54badd-76be-5c15-8640-cebfa19b154a",
+     "upload-3a9db3cb-f2a2-58f8-9a8d-fa9a4204721f"
+    ],
+    "up": [
+     "upload-b7134f97-7f53-5a96-a5ac-224156d8f3d7",
+     "upload-4da27c9a-8347-5829-b1f2-d9da5efe91cf",
+     "upload-82e5946e-4a35-5a2f-855c-f63bb14c4905",
+     "upload-4da27c9a-8347-5829-b1f2-d9da5efe91cf"
+    ],
+    "down_left": [
+     "upload-4c9de2ef-bdf2-56b1-8dd7-cd56077f9931",
+     "upload-7676252e-aa36-5744-ada9-ea974d48a3d7",
+     "upload-e90de12b-5850-5e2b-973b-a104f0417622",
+     "upload-7676252e-aa36-5744-ada9-ea974d48a3d7"
+    ],
+    "up_left": [
+     "upload-8820d800-33f7-5950-984a-17c0c9690a5d",
+     "upload-ba806ceb-7e3f-51a6-896c-e9e36dc1a6ea",
+     "upload-1f3ef4ac-0930-5cae-8443-de266b476f15",
+     "upload-ba806ceb-7e3f-51a6-896c-e9e36dc1a6ea"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-7676252e-aa36-5744-ada9-ea974d48a3d7",
+    "up_left": "upload-ba806ceb-7e3f-51a6-896c-e9e36dc1a6ea"
+   }
   },
   "noreen": {
    "name": "諾琳",
@@ -68108,6 +69072,570 @@
      "idle": true,
      "touch": true
     }
+   ],
+   "walk": {
+    "down": [
+     "upload-cf7feedc-b51d-5870-b01d-40e7e03eb2b0",
+     "upload-3689e480-4a5a-51a1-900e-dd6bd163e58d",
+     "upload-702925a0-9845-518e-8a60-750f8edb871b",
+     "upload-3689e480-4a5a-51a1-900e-dd6bd163e58d"
+    ],
+    "left": [
+     "upload-03db0c29-28f5-55c4-9dfa-1fa06c1e93e4",
+     "upload-e6bda7ff-9743-5989-b3f7-65c203227cbe",
+     "upload-7628284a-1a06-56b7-90b8-67692c1d45d8",
+     "upload-e6bda7ff-9743-5989-b3f7-65c203227cbe"
+    ],
+    "up": [
+     "upload-5ff0ba94-b4f9-556e-9068-80c733dff7bf",
+     "upload-4ad4d419-89d3-5ec2-8cea-173acc158097",
+     "upload-3c53116e-1cfb-5736-9aa6-71e0218e2f20",
+     "upload-4ad4d419-89d3-5ec2-8cea-173acc158097"
+    ],
+    "down_left": [
+     "upload-9813b7f2-56bf-5c2d-af05-fae9f2526ba4",
+     "upload-da353c34-aa90-54c7-b26b-36b9b6e7a60e",
+     "upload-48e3c6f4-165e-5fbd-9fdc-d78796089c40",
+     "upload-da353c34-aa90-54c7-b26b-36b9b6e7a60e"
+    ],
+    "up_left": [
+     "upload-3b87e33a-9429-5cab-9006-b2a850fefcfe",
+     "upload-4614215f-e0bc-59bb-a595-a80b1c672611",
+     "upload-66689028-8a6d-5a43-8dc5-5c13964103e9",
+     "upload-4614215f-e0bc-59bb-a595-a80b1c672611"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-da353c34-aa90-54c7-b26b-36b9b6e7a60e",
+    "up_left": "upload-4614215f-e0bc-59bb-a595-a80b1c672611"
+   }
+  },
+  "staff": {
+   "name": "館員",
+   "scale": 1.03,
+   "speed": 70,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "lobby",
+     "mode": "stand",
+     "x": 785,
+     "y": 418,
+     "dir": "down_left"
+    }
+   ],
+   "sprites": {
+    "down": "upload-91668055-58f6-5e9d-93c8-e63aad6a0b66",
+    "left": "upload-36079a4a-c1ff-5f99-b927-604e80d87b31",
+    "up": "upload-518c3319-e6d9-5389-9330-b776c36ea44b",
+    "down_left": "upload-36079a4a-c1ff-5f99-b927-604e80d87b31"
+   },
+   "actions": [
+    {
+     "name": "歡迎光臨",
+     "motion": "none",
+     "icon": "👋",
+     "sec": 2.4,
+     "idle": true,
+     "touch": true,
+     "frames": [
+      "upload-d3bd40bc-b145-53da-84ed-353da65df848"
+     ]
+    },
+    {
+     "name": "點頭",
+     "motion": "nod",
+     "icon": "😊",
+     "sec": 2.2,
+     "idle": true,
+     "touch": true
+    }
+   ]
+  },
+  "guest4": {
+   "name": "紫帽奶奶",
+   "scale": 1,
+   "speed": 60,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "curio",
+     "mode": "wander",
+     "x": 758,
+     "y": 822,
+     "dir": "down_left",
+     "area": [
+      [
+       640,
+       720
+      ],
+      [
+       760,
+       700
+      ],
+      [
+       900,
+       840
+      ],
+      [
+       1020,
+       850
+      ],
+      [
+       750,
+       980
+      ],
+      [
+       480,
+       840
+      ]
+     ]
+    }
+   ],
+   "sprites": {
+    "down": "upload-d9f31154-488a-5933-b5ae-73952b422037",
+    "left": "upload-a5984d35-7ea4-5d7a-9499-6ffc75f8c423",
+    "up": "upload-b91594fa-b767-5d51-8417-56196a546971",
+    "down_left": "upload-a792b6c4-d2b0-5c71-8a61-650edf537aae",
+    "up_left": "upload-ad5bddd9-f432-5adc-953e-99bec67ca863"
+   },
+   "walk": {
+    "down": [
+     "upload-80b68728-1ce9-5909-99e2-e2917a9d5e0c",
+     "upload-d9f31154-488a-5933-b5ae-73952b422037",
+     "upload-df447262-0082-506c-8baf-83eccf59040e",
+     "upload-d9f31154-488a-5933-b5ae-73952b422037"
+    ],
+    "left": [
+     "upload-47718059-6019-50c1-8e81-394f9e4c2ac1",
+     "upload-a5984d35-7ea4-5d7a-9499-6ffc75f8c423",
+     "upload-04c806d7-e8af-5aae-a7d4-d98ff2597af9",
+     "upload-a5984d35-7ea4-5d7a-9499-6ffc75f8c423"
+    ],
+    "up": [
+     "upload-525b71a1-6beb-5166-ae11-beb2b173a9c7",
+     "upload-b91594fa-b767-5d51-8417-56196a546971",
+     "upload-d07a115f-2f60-5393-b9fa-cb14082d3de3",
+     "upload-b91594fa-b767-5d51-8417-56196a546971"
+    ],
+    "down_left": [
+     "upload-fd332210-5262-593b-95f1-f5751385ab15",
+     "upload-a792b6c4-d2b0-5c71-8a61-650edf537aae",
+     "upload-81d6902d-a631-5c8f-8485-73077a4c2db7",
+     "upload-a792b6c4-d2b0-5c71-8a61-650edf537aae"
+    ],
+    "up_left": [
+     "upload-828f5ad5-a8a0-5113-99db-20472809aecb",
+     "upload-ad5bddd9-f432-5adc-953e-99bec67ca863",
+     "upload-69115e1b-8591-5a5a-8eea-c0406e78aae8",
+     "upload-ad5bddd9-f432-5adc-953e-99bec67ca863"
+    ]
+   },
+   "actions": [
+    {
+     "name": "整理帽子",
+     "motion": "nod",
+     "icon": "🪶",
+     "sec": 2,
+     "idle": true,
+     "touch": true
+    },
+    {
+     "name": "欣賞展品",
+     "motion": "lean",
+     "icon": "✨",
+     "sec": 3,
+     "idle": true,
+     "touch": true
+    }
+   ],
+   "lines": [
+    [
+     "這裡的收藏，讓我想起年輕時逛過的百貨公司。",
+     "那時候的包裝紙，我到現在都還留著。"
+    ],
+    [
+     "慢慢看，別急。",
+     "好東西都值得多看兩眼。"
+    ]
+   ]
+  },
+  "guest5": {
+   "name": "攝影師",
+   "scale": 1,
+   "speed": 75,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "travel",
+     "mode": "wander",
+     "x": 638,
+     "y": 865,
+     "dir": "down_right",
+     "area": [
+      [
+       300,
+       720
+      ],
+      [
+       620,
+       850
+      ],
+      [
+       880,
+       900
+      ],
+      [
+       750,
+       990
+      ]
+     ]
+    }
+   ],
+   "sprites": {
+    "down": "upload-05874751-c575-5350-87db-9c79b284fc7c",
+    "left": "upload-22f505e9-4da4-5697-a4e5-7b7d2a12db59",
+    "up": "upload-ae60e6eb-c1c1-51d4-b86e-e75748817dd4",
+    "down_left": "upload-871e07e6-f05b-5b73-b8b9-281610219561",
+    "up_left": "upload-7023b70f-ff5b-54a4-b003-61b11227e679"
+   },
+   "walk": {
+    "down": [
+     "upload-e1da1ef2-2e59-5ce4-a688-22eaf645174d",
+     "upload-05874751-c575-5350-87db-9c79b284fc7c",
+     "upload-d1c0f602-6ced-52b2-9f39-558bbdb632c4",
+     "upload-05874751-c575-5350-87db-9c79b284fc7c"
+    ],
+    "left": [
+     "upload-f2cff1dc-6264-5568-ae88-e88506e3c272",
+     "upload-22f505e9-4da4-5697-a4e5-7b7d2a12db59",
+     "upload-edea48b6-9864-535f-ae1b-30a244137104",
+     "upload-22f505e9-4da4-5697-a4e5-7b7d2a12db59"
+    ],
+    "up": [
+     "upload-237564a2-07b0-54d4-a949-f6379995a000",
+     "upload-ae60e6eb-c1c1-51d4-b86e-e75748817dd4",
+     "upload-3c80bcb7-3c91-5e2d-bc72-e9e3cc43fd09",
+     "upload-ae60e6eb-c1c1-51d4-b86e-e75748817dd4"
+    ],
+    "down_left": [
+     "upload-7624527b-47b2-507c-8b1c-ab54d1b09721",
+     "upload-871e07e6-f05b-5b73-b8b9-281610219561",
+     "upload-ece6a570-f208-5858-ab09-bb16534f6b56",
+     "upload-871e07e6-f05b-5b73-b8b9-281610219561"
+    ],
+    "up_left": [
+     "upload-ba88f501-caab-5716-85d3-905fb7bf9f23",
+     "upload-7023b70f-ff5b-54a4-b003-61b11227e679",
+     "upload-f309d2df-e853-52fe-8b0f-f8ea293734c1",
+     "upload-7023b70f-ff5b-54a4-b003-61b11227e679"
+    ]
+   },
+   "actions": [
+    {
+     "name": "拍照",
+     "motion": "lean",
+     "icon": "📸",
+     "sec": 2,
+     "idle": true,
+     "touch": true
+    },
+    {
+     "name": "找角度",
+     "motion": "crouch",
+     "icon": "🔍",
+     "sec": 2.4,
+     "idle": true,
+     "touch": true
+    }
+   ],
+   "lines": [
+    [
+     "別動，光線正好……好了，謝謝。"
+    ],
+    [
+     "我想拍下每一個展間。",
+     "目前卡在底片不夠。"
+    ]
+   ]
+  },
+  "guest6": {
+   "name": "恐龍小朋友",
+   "scale": 0.74,
+   "speed": 80,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "cinema",
+     "mode": "wander",
+     "x": 932,
+     "y": 765,
+     "dir": "down",
+     "area": [
+      [
+       810,
+       760
+      ],
+      [
+       980,
+       620
+      ],
+      [
+       1180,
+       710
+      ],
+      [
+       760,
+       970
+      ]
+     ]
+    }
+   ],
+   "sprites": {
+    "down": "upload-cc80eb6f-d017-52ec-bec0-210115c5a8a9",
+    "left": "upload-0b4e18f3-4133-57f1-9500-70a9bbce892f",
+    "up": "upload-9d8c7a7d-45ef-5e9d-933e-d9f8f72bd0ea",
+    "down_left": "upload-1c44f7f2-fb69-5dcd-8ab6-9dc00cde5c8c",
+    "up_left": "upload-af5b0a20-35c2-5205-be7f-bd2908a6d45a"
+   },
+   "walk": {
+    "down": [
+     "upload-a768a4ab-f830-536b-af87-049b1a3d7345",
+     "upload-cc80eb6f-d017-52ec-bec0-210115c5a8a9",
+     "upload-635dc9fa-4878-5127-80f0-1191780283d8",
+     "upload-cc80eb6f-d017-52ec-bec0-210115c5a8a9"
+    ],
+    "left": [
+     "upload-adcad450-d9bb-51ff-899d-cf9dbfe77850",
+     "upload-0b4e18f3-4133-57f1-9500-70a9bbce892f",
+     "upload-7d4c8316-2d20-5d3e-9f1e-f2716a1eb8ce",
+     "upload-0b4e18f3-4133-57f1-9500-70a9bbce892f"
+    ],
+    "up": [
+     "upload-ca487448-cde3-5f0c-90c1-58f93aae6979",
+     "upload-9d8c7a7d-45ef-5e9d-933e-d9f8f72bd0ea",
+     "upload-d3f9f976-1972-5b90-bca5-14addbd57bb0",
+     "upload-9d8c7a7d-45ef-5e9d-933e-d9f8f72bd0ea"
+    ],
+    "down_left": [
+     "upload-75362a1b-a686-5350-9d2b-30e0aa9695f6",
+     "upload-1c44f7f2-fb69-5dcd-8ab6-9dc00cde5c8c",
+     "upload-f91dcf30-44c4-5201-b718-ac67ef584f0a",
+     "upload-1c44f7f2-fb69-5dcd-8ab6-9dc00cde5c8c"
+    ],
+    "up_left": [
+     "upload-f783f1cd-588f-51ed-bf13-2947f68f6976",
+     "upload-af5b0a20-35c2-5205-be7f-bd2908a6d45a",
+     "upload-855adc57-0092-53e4-b7e8-e95a4bc00723",
+     "upload-af5b0a20-35c2-5205-be7f-bd2908a6d45a"
+    ]
+   },
+   "actions": [
+    {
+     "name": "抱緊恐龍",
+     "motion": "shake",
+     "icon": "🦕",
+     "sec": 2,
+     "idle": true,
+     "touch": true
+    },
+    {
+     "name": "跳跳",
+     "motion": "jump",
+     "icon": "💫",
+     "sec": 1.6,
+     "idle": true,
+     "touch": true
+    }
+   ],
+   "lines": [
+    [
+     "牠叫小長。",
+     "因為牠脖子很長。"
+    ],
+    [
+     "這裡有恐龍電影嗎？",
+     "小長說牠想看。"
+    ]
+   ]
+  },
+  "guest7": {
+   "name": "美術生",
+   "scale": 1,
+   "speed": 70,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "studio",
+     "mode": "wander",
+     "x": 800,
+     "y": 600,
+     "dir": "down_left"
+    }
+   ],
+   "sprites": {
+    "down": "upload-035d39db-52e9-5289-b179-cebe584d37aa",
+    "left": "upload-324c747f-564a-56f5-b2ad-66f87558fe90",
+    "up": "upload-4e141f5a-4dfc-5367-84a6-34d3857da1cf",
+    "down_left": "upload-b842cd7b-a8ee-5280-a674-226298f47c77",
+    "up_left": "upload-f3df8d0f-6f76-5814-9837-1ae06d42b223"
+   },
+   "walk": {
+    "down": [
+     "upload-cba8a942-8ba9-5ce4-9563-5c8bcdeb023f",
+     "upload-035d39db-52e9-5289-b179-cebe584d37aa",
+     "upload-d09b79db-2789-5707-866f-64c6129be587",
+     "upload-035d39db-52e9-5289-b179-cebe584d37aa"
+    ],
+    "left": [
+     "upload-069160c2-2b77-514b-b383-911e20e9df4a",
+     "upload-324c747f-564a-56f5-b2ad-66f87558fe90",
+     "upload-8a8e2a6c-1e51-567c-be34-b5abcf30a212",
+     "upload-324c747f-564a-56f5-b2ad-66f87558fe90"
+    ],
+    "up": [
+     "upload-dc387412-4b2c-5399-a732-38332d789273",
+     "upload-4e141f5a-4dfc-5367-84a6-34d3857da1cf",
+     "upload-dff64bf4-ff1e-5bb2-8513-c6c21e6ae157",
+     "upload-4e141f5a-4dfc-5367-84a6-34d3857da1cf"
+    ],
+    "down_left": [
+     "upload-e739d572-df4a-5a39-b04b-1c72d4826109",
+     "upload-b842cd7b-a8ee-5280-a674-226298f47c77",
+     "upload-83607c29-224d-52ee-98d2-21f4f79af9df",
+     "upload-b842cd7b-a8ee-5280-a674-226298f47c77"
+    ],
+    "up_left": [
+     "upload-085a4ca3-7cbc-5d81-becf-7893eef18cdb",
+     "upload-f3df8d0f-6f76-5814-9837-1ae06d42b223",
+     "upload-bdedfe13-be2b-569e-b4bb-09079caf7b29",
+     "upload-f3df8d0f-6f76-5814-9837-1ae06d42b223"
+    ]
+   },
+   "actions": [
+    {
+     "name": "素描",
+     "motion": "lean",
+     "icon": "✏️",
+     "sec": 4,
+     "idle": true,
+     "touch": true
+    },
+    {
+     "name": "想靈感",
+     "motion": "sway",
+     "icon": "💡",
+     "sec": 2.4,
+     "idle": true,
+     "touch": true
+    }
+   ],
+   "lines": [
+    [
+     "我在練習畫人物，可以請你站著不要動嗎？",
+     "……開玩笑的，請自便。"
+    ],
+    [
+     "這間工坊的顏料味道好好聞。"
+    ]
+   ]
+  },
+  "guest8": {
+   "name": "唱片迷",
+   "scale": 1,
+   "speed": 70,
+   "talk": true,
+   "slots": [
+    {
+     "days": "all",
+     "from": 0,
+     "to": 24,
+     "room": "music",
+     "mode": "wander",
+     "x": 760,
+     "y": 700,
+     "dir": "left"
+    }
+   ],
+   "sprites": {
+    "down": "upload-ab22dda3-9b5c-5f63-a140-bb4a307672cb",
+    "left": "upload-b55db462-540c-5527-9b51-e003f17a736e",
+    "up": "upload-49220a62-452c-5808-adf5-edc8a2ed7a90",
+    "down_left": "upload-542e0c8d-36b5-5ec9-8f46-f90a8357f615",
+    "up_left": "upload-a5c3a54a-6f34-5071-b246-6c219fa18f05"
+   },
+   "walk": {
+    "down": [
+     "upload-a534a155-cf94-5bfe-9eb6-0a5e90808db7",
+     "upload-ab22dda3-9b5c-5f63-a140-bb4a307672cb",
+     "upload-dac3a5a5-9c3f-5a62-9267-212bbdc71c0a",
+     "upload-ab22dda3-9b5c-5f63-a140-bb4a307672cb"
+    ],
+    "left": [
+     "upload-9c28deb1-e8ce-5fa4-992b-2433333270a2",
+     "upload-b55db462-540c-5527-9b51-e003f17a736e",
+     "upload-6f243e74-ef5c-53c2-90af-697444d3b8f2",
+     "upload-b55db462-540c-5527-9b51-e003f17a736e"
+    ],
+    "up": [
+     "upload-a7b21d35-76ae-5829-9025-0ffcc16d680d",
+     "upload-49220a62-452c-5808-adf5-edc8a2ed7a90",
+     "upload-093b41e3-9fd6-51a8-93ab-0229153d6ddb",
+     "upload-49220a62-452c-5808-adf5-edc8a2ed7a90"
+    ],
+    "down_left": [
+     "upload-a327ac11-f5e8-5582-adb1-513b9d8a3d79",
+     "upload-542e0c8d-36b5-5ec9-8f46-f90a8357f615",
+     "upload-d7f65b05-f967-555a-b366-91b52d035202",
+     "upload-542e0c8d-36b5-5ec9-8f46-f90a8357f615"
+    ],
+    "up_left": [
+     "upload-22af0946-b9c6-5757-a52b-dd5856112593",
+     "upload-a5c3a54a-6f34-5071-b246-6c219fa18f05",
+     "upload-479d4d8c-9882-5a35-a33b-a44dcf64cf17",
+     "upload-a5c3a54a-6f34-5071-b246-6c219fa18f05"
+    ]
+   },
+   "actions": [
+    {
+     "name": "跟著節奏",
+     "motion": "sway",
+     "icon": "🎶",
+     "sec": 3,
+     "idle": true,
+     "touch": true
+    },
+    {
+     "name": "翻唱片",
+     "motion": "nod",
+     "icon": "💿",
+     "sec": 2.4,
+     "idle": true,
+     "touch": true
+    }
+   ],
+   "lines": [
+    [
+     "黑膠的雜音才是靈魂。"
+    ],
+    [
+     "我只是進來看看……結果又想買唱片了。"
+    ]
    ]
   },
   "visitor": {
@@ -68152,7 +69680,63 @@
      "idle": true,
      "touch": true
     }
-   ]
+   ],
+   "walk": {
+    "down": [
+     "upload-6060f9a4-108f-5365-bdfe-2b06b9ecd80d",
+     "upload-eefc82c1-1a13-57d0-ad9b-59ed0a1f28b4",
+     "upload-17036c0e-30c8-5480-be4e-facacbcf3508",
+     "upload-eefc82c1-1a13-57d0-ad9b-59ed0a1f28b4"
+    ],
+    "left": [
+     "upload-6d6c9628-dd4c-5ac8-a280-71a3ebcdc2c5",
+     "upload-588ebf37-0528-5d4b-bcb3-21e2ea4da549",
+     "upload-f97ebdd6-2db0-51c7-adc8-3039640bcbde",
+     "upload-588ebf37-0528-5d4b-bcb3-21e2ea4da549"
+    ],
+    "up": [
+     "upload-5d723442-a571-5d09-a9e1-fee62855cb48",
+     "upload-60ca78a1-2209-5230-94e2-13e880213093",
+     "upload-7fdfc5a2-0f76-5224-99db-6940c1a38a09",
+     "upload-60ca78a1-2209-5230-94e2-13e880213093"
+    ],
+    "right": [
+     "upload-0b306b77-dbee-542c-8cb8-ff5676bb1c04",
+     "upload-1ecbb528-1c80-5560-bd1a-a487c4db3ed8",
+     "upload-208ab968-ca1a-5c0b-b80e-5b84cebe39e6",
+     "upload-1ecbb528-1c80-5560-bd1a-a487c4db3ed8"
+    ],
+    "down_left": [
+     "upload-ead54b02-7016-5b9b-b06c-1e2b7dab59e3",
+     "upload-20b83a8d-3d30-586f-a8ce-d6027ee63f98",
+     "upload-64662c96-5abd-5bfa-9b5c-3d4e802e4c08",
+     "upload-20b83a8d-3d30-586f-a8ce-d6027ee63f98"
+    ],
+    "down_right": [
+     "upload-6f82c04e-e2d1-55d6-b29b-c649cc93d781",
+     "upload-cc8e02fa-f86e-5545-a7e1-6350417688ed",
+     "upload-79b93773-75e4-5a40-8159-647c71d68f32",
+     "upload-cc8e02fa-f86e-5545-a7e1-6350417688ed"
+    ],
+    "up_left": [
+     "upload-4560794f-8b21-5951-b011-16ebb73db0b9",
+     "upload-27b6d0dd-fe27-50ff-b7c1-3295d6e41c30",
+     "upload-2469c7c7-cf06-5f8b-91ed-dcab05bf6d4d",
+     "upload-27b6d0dd-fe27-50ff-b7c1-3295d6e41c30"
+    ],
+    "up_right": [
+     "upload-b38b1a2e-6f22-5634-a8f1-df57158a5ff3",
+     "upload-5c864345-49a5-500c-b147-3cfcc7a8a2c6",
+     "upload-73ae4eaf-d16e-5ced-b000-925dfdfd1f2c",
+     "upload-5c864345-49a5-500c-b147-3cfcc7a8a2c6"
+    ]
+   },
+   "sprites": {
+    "down_left": "upload-20b83a8d-3d30-586f-a8ce-d6027ee63f98",
+    "down_right": "upload-cc8e02fa-f86e-5545-a7e1-6350417688ed",
+    "up_left": "upload-27b6d0dd-fe27-50ff-b7c1-3295d6e41c30",
+    "up_right": "upload-5c864345-49a5-500c-b147-3cfcc7a8a2c6"
+   }
   }
  },
  "music": {
