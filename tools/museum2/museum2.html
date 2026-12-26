@@ -437,9 +437,9 @@ const FEST=FEST_ID?FESTIVALS[FEST_ID]:null;
 if(PREVIEW&&PREVIEW.layout)for(const [id,v] of Object.entries(PREVIEW.layout))if(ROOMS[id]&&!PREVIEW.rooms[id]){delete ROOMS[id].dx;delete ROOMS[id].dy;Object.assign(ROOMS[id],v)}
 if(FEST)for(const [id,r] of Object.entries(FEST.rooms||{}))if(ROOMS[id]&&!(PREVIEW&&PREVIEW.rooms[id]))ROOMS[id]=r;
 const festMusic=m=>{if(!FEST||!FEST.music)return m;m=JSON.parse(JSON.stringify(m||{}));m.rooms=m.rooms||{};for(const id of Object.keys(ROOMS)){const s=FEST.music[id]||FEST.music['*'];if(s)m.rooms[id]={...(m.rooms[id]||{}),song:s,periods:[]}}return m};
-/* 日夜：依台北時間換房間圖（.webp＝白天 6–16 點，_1 傍晚 16–19、_2 晚上 19–24、_3 凌晨 0–6） */
+/* 日夜：依台北時間換房間圖（.webp＝早上 7–15 點，_1 傍晚 15–19、_2 晚上 19–隔天 3、_3 凌晨 3–7；和主網站 fw-room.js 的 FWper 一樣，要一起改） */
 const taipeiHour=()=>+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date())%24;
-const periodNow=()=>{const h=taipeiHour();return h>=6&&h<16?0:h<19&&h>=16?1:h>=19?2:3};
+const periodNow=()=>{const h=taipeiHour();return h<3||h>=19?2:h<7?3:h<15?0:1};
 let PERIOD=periodNow();
 for(const r of Object.values(ROOMS)){r.img0=r.img;r.img=PERIOD?r.img0.replace('.webp',`_${PERIOD}.webp`):r.img0}
 const SPR=%%SPR%%;
@@ -512,7 +512,7 @@ async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await 
 let ROOF=null;const roofLoad=loadImg('img/rooms/roof.webp').then(i=>ROOF=i);
 const drawRoof=(r,x,y,g=cx)=>{if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
 await Promise.all([roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
-[...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,a.xspr].filter(Boolean))])].forEach(loadSpr);
+[...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,id==='visitor'&&a.xspr].filter(Boolean))])].forEach(loadSpr);
 $('load').remove();
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
 function sprFoot(g,name,f,x,y,k=1){const a=IMG[name];if(!a)return;const c=f%a.cols,r=Math.floor(f/a.cols),w=a.fw*k,h=a.fh*k;g.drawImage(a.img,c*a.fw,r*a.fh,a.fw,a.fh,x-w/2,y-h,w,h)}
@@ -577,7 +577,7 @@ const nearestPt=(x,y)=>NAV.safePoint(x,y);
 const los=(x,y,X,Y)=>NAV.clear(x,y,X,Y);
 const findPath=(x,y,X,Y)=>NAV.path(x,y,X,Y);
 /* ---------- 角色 ---------- */
-const NAME={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'參觀者',guest2:'參觀者',guest3:'參觀者',visitor:'你',staff:'館員'};
+const NAME={luoluo:'珞珞',noreen:'諾琳',cc:'CC',plum:'大梅',guest1:'掌機少年',guest2:'看導覽的學生',guest3:'探險帽爺爺',visitor:'你',staff:'館員'};
 const LOGIN={cc:'kitoseshiria',plum:'plumulq'};
 const CK=.5,PK=.36;// 角色、寵物的縮放
 function mkActor(kind,x,y,dir,o={}){return {kind,x,y,dir,path:[],moving:false,walkT:0,speed:o.speed||230,...o}}
@@ -649,7 +649,7 @@ function drawFace(who){const fr=SP[sprOf(who)];const g=$('face').getContext('2d'
   g.fillStyle='#fff3c4';g.fillRect(8,8,192,192);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const s=Math.min(im.width,im.height*.5);g.drawImage(im,(im.width-s)/2,4,s,s,14,18,180,180);
   if(IMG.ui_face_frame){g.imageSmoothingEnabled=false;g.drawImage(IMG.ui_face_frame.img,0,0,IMG.ui_face_frame.fw,IMG.ui_face_frame.fh,0,0,208,208)}return true}
 function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}cur=it;dlg.hidden=false;held.clear();JOY=null;if(!pendingAct)P.path=[];
-  const hasFace=NAME[it.who]&&it.who!=='staff'&&drawFace(it.who);dlg.classList.toggle('nf',!hasFace);
+  const hasFace=NAME[it.who]&&drawFace(it.who);dlg.classList.toggle('nf',!hasFace);
   $('dnm').firstChild.textContent=NAME[it.who]||(it.who==='sys'?'告示':it.who);
   $('dch').innerHTML='';$('dnx').hidden=true;full=it.l;const tx=$('dtx');
   const fin=()=>{if(it.extra)tx.appendChild(it.extra);if(it.choices){it.choices.forEach(([lab,fn],j)=>{const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=lab;b.onclick=e=>{e.stopPropagation();closeDlg();fn&&fn()};$('dch').appendChild(b);if(j===0)setTimeout(()=>b.focus(),0)})}else $('dnx').hidden=false};
@@ -1043,7 +1043,7 @@ const ACT={
   /* 大廳 */
   elev:elevator,elev2:elevator,
   exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
-  desk(){say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
+  desk(){const s=NPC.find(a=>a.id==='staff'&&!a.leaving);if(s){s.react=performance.now()+5000;reactAct(s)}say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
   chest,
   redeem(){const n=SV.st.length;say('staff',['歡迎來到印章兌換台！\n'+`你有 ${n} 個章、${SV.ach.length} 個成就。`+(SV.chest?'\n寶箱的鑰匙已經換給你了。':n>=NEED?'\n章夠了，可以去打開右邊牆旁的寶箱！':`\n再蓋 ${NEED-n} 個章，就能打開右邊牆旁的寶箱。`)],{extra:passport()})},
   notice(){say('sys',['布告欄上釘著幾張便條紙。','「本館禁止餵食館長」「豆包很怕生，請不要追牠」「2F 後排三間施工中」'])},
@@ -1152,7 +1152,8 @@ function badgeTalk(n,lines,ch){const w=BADGE.npc(n);say(n,lines,{choices:w?[['�
 function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');const first=SV.talks===1;first?say('luoluo',GL[0]):badgeTalk('luoluo',pickRnd(GL.slice(1)))}
 const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
-  plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']]};
+  plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']],
+  staff:[['歡迎光臨伍輪奇物博物館！','需要門票或參觀護照的話，請到大廳的服務台。']]};
 const LIVE={};
 function talkNpc(a){const n=a.pet?a.id:a.kind;a.react=performance.now()+5000;a.path=[];a.dir=dirOf(P.x-a.x,P.y-a.y);reactAct(a);
   if(n==='luoluo')return talkLuoluo();
@@ -1172,7 +1173,9 @@ function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎
   say('sys',[`你摸了摸${a.pname}。`,pickRnd(PETLINE)])}
 /* ---------- 互動目標 ---------- */
 const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
-function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
+// 站在服務台後面的館員：找她說話就等於用服務台
+const deskOf=a=>a.id==='staff'?R.hot.find(h=>h.id==='desk'):null;
+function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving&&!deskOf(a)).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
 function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const w=BADGE.hot(RID,t.id);if(w)return BADGE.open(w);const f=ACT[actId(t)];f&&f()}
 /* ---------- 隨機傳送門 ---------- */
@@ -1222,8 +1225,10 @@ function neighborLayer(list){
   let cur=c;for(const k of [2,4,2,1]){const [d,e]=nbCanvas(w/k,h/k);e.drawImage(cur,0,0,w/k,h/k);cur=d}
   return NB={key,c:cur,x,y,w:w*NB_Q,h:h*NB_Q}}
 // 預先載入：先抓門口隔壁（含電梯另一頭）的房間，抓完才輪到同樓層其他房間；換了房間就改從新房間重排。省流量模式只抓隔壁
+// 走路圖等到快遇到那個人（這間或隔壁）才下載，一開始不用等全部的人
+function loadWalkers(rids){for(const id of Object.keys(ACTORS)){const x=ACTORS[id].xspr,s=x&&slotOf(id);if(s&&rids.includes(s.room))loadSpr(x)}}
 async function preload(rid){
-  const near=Object.values(ROOMS[rid].doors).map(o=>o.to);if(rid==='lobby')near.push('hall2');if(rid==='hall2')near.push('lobby');
+  const near=Object.values(ROOMS[rid].doors).map(o=>o.to);if(rid==='lobby')near.push('hall2');if(rid==='hall2')near.push('lobby');loadWalkers([rid,...near]);
   const get=id=>IM[ROOMS[id].img]||pic(ROOMS[id].img).then(i=>{IM[ROOMS[id].img]=i});
   await Promise.all(near.filter(id=>ROOMS[id]).map(get));
   if(navigator.connection?.saveData)return;
@@ -1243,7 +1248,7 @@ function slotPos(s){if(s.mode==='route'&&s.route&&s.route.length)return s.route[
   if(s.mode==='wander'&&s.area&&s.area.length>2)return [s.area.reduce((t,p)=>t+p[0],0)/s.area.length,s.area.reduce((t,p)=>t+p[1],0)/s.area.length];return [s.x,s.y]}
 function setMode(a,s,walk){a.slot=s;a.fixed=s.mode==='stand';a.route=s.mode==='route'&&s.route&&s.route.length?{i:0,dir:1}:null;a.area=s.mode==='wander'&&s.area&&s.area.length>2?s.area:null;
   a.home=nearestPt(...slotPos(s))||[a.x,a.y];a.wait=0;a.next=0;if(walk){const p=findPath(a.x,a.y,...a.home);a.path=p||[]}}
-function mkNpc(id,s,at){const ac=ACTORS[id];if(!ac.spr&&!ac.builtin)return null;const p=nearestPt(...(at||slotPos(s)));if(!p)return null;
+function mkNpc(id,s,at){const ac=ACTORS[id];if(!ac.spr&&!ac.builtin)return null;if(ac.xspr)loadSpr(ac.xspr);const p=nearestPt(...(at||slotPos(s)));if(!p)return null;
   const a=mkActor(ac.pet?'pet':id,p[0],p[1],s.dir||'down',{id,home:p,speed:ac.speed||(ac.pet?65:70),scale:ac.scale||1,spr:sprOf(id),noTalk:ac.talk===false});
   if(ac.pet){a.pet=1;a.pname=NAME[id]||ac.name;a.shy=ac.shy?1:0}setMode(a,s,!!at);return a}
 function spawnNpc(){NPC=[];for(const id of Object.keys(ACTORS)){const s=slotOf(id);if(s&&s.room===RID){const a=mkNpc(id,s);if(a)NPC.push(a)}}}
@@ -1548,7 +1553,7 @@ addEventListener('blur',()=>{held.clear();JOY=null});
 const toWorld=e=>{const r=cv.getBoundingClientRect();return [camX+(e.clientX-r.left)/r.width*VW,camY+(e.clientY-r.top)/r.height*VH]};
 const inPoly=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 function hitTarget(x,y){
-  for(const a of [...NPC].sort((p,q)=>q.y-p.y)){const h=a.pet?75:160,w=40;if(x>a.x-w&&x<a.x+w&&y>a.y-h&&y<a.y+12){const b=actorBounds(a);if(!roomDepth(R).some(o=>MuseumDepth.occludes(o,a,b)&&inPoly(o.p,x,y)))return actorTargets().find(t=>t.a===a)}}
+  for(const a of [...NPC].sort((p,q)=>q.y-p.y)){const h=a.pet?75:160,w=40;if(x>a.x-w&&x<a.x+w&&y>a.y-h&&y<a.y+12){const b=actorBounds(a);if(!roomDepth(R).some(o=>MuseumDepth.occludes(o,a,b)&&inPoly(o.p,x,y)))return deskOf(a)||actorTargets().find(t=>t.a===a)}}
   for(const t of doorTargets()){if(Math.hypot(x-t.x,y-(t.y-20))<60||((t.door==='N'||t.door==='W')&&Math.abs(x-t.x)<70&&y<t.y&&y>t.y-230))return t}
   let best=null,bd=1e9;for(const h of R.hot){const d=Math.hypot(x-h.x,y-h.y);if(d<(h.hit||60)&&d<bd){bd=d;best=h}}if(best)return best;
   // 點到隔壁房間：走到那邊的門
