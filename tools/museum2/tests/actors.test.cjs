@@ -46,3 +46,8 @@ console.log('PASS: 八方向、防抖、預設動作、走路圖後備與輸出'
 {const fs=require('fs'),path=require('path'),crypto=require('crypto'),R=path.join(__dirname,'../../..'),d=path.join(R,'img/spr'),sha=b=>crypto.createHash('sha256').update(b);
   const v=sha(Buffer.concat(fs.readdirSync(d).filter(f=>f.endsWith('.webp')).sort().map(f=>sha(fs.readFileSync(path.join(d,f))).digest()))).digest('hex').slice(0,10);
   assert(fs.readFileSync(path.join(R,'index.html'),'utf8').includes('.webp?v='+v+'`'),'角色圖換了要重跑 build.py');console.log('PASS: 角色圖網址帶內容版本碼')}
+// 角色圖縮小：大小正確、純色不變、透明處維持透明、邊緣不長白邊
+{const w=60,h=90,s=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=10;x<50;x++)s.set([120,60,30,255],(y*w+x)*4);
+  const o=A.shrink(s,w,h,20,30),at=(x,y)=>[...o.slice((y*20+x)*4,(y*20+x)*4+4)];
+  assert.strictEqual(o.length,20*30*4);assert.deepStrictEqual(at(10,15),[120,60,30,255]);assert.strictEqual(at(0,15)[3],0);
+  for(let i=0;i<o.length;i+=4)if(o[i+3]>8)assert(Math.abs(o[i]-120)<4&&Math.abs(o[i+2]-30)<4,'邊緣顏色跑掉');console.log('PASS: 角色圖縮小後大小、顏色和透明邊緣正確')}
