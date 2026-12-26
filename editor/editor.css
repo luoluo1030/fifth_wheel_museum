@@ -88,7 +88,7 @@ body.embed .brand{display:none}
 /* 八方向與個人動作 */
 .compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.compass .spr-slot{min-width:0;justify-content:flex-start}.compass .spr-slot button.tiny{padding:2px;font-size:10.5px}
 .compass .live canvas{width:100%;max-width:84px;height:auto}.spr-slot button.active{border-color:var(--gold);color:var(--gold)}
-.act-card{cursor:default}.act-card .row{flex-wrap:wrap}.act-card input[type=text],.act-card input[type=number]{min-width:0}
+.act-card{cursor:default}.act-card .row{flex-wrap:wrap}.act-card input[type=text],.act-card input[type=number]{min-width:0}.act-card .row .tiny{width:auto;white-space:nowrap}
 .act-card button.tiny{writing-mode:horizontal-tb;white-space:nowrap;flex:none}
 
 /* 全館檢查 */

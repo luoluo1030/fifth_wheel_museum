@@ -42,6 +42,16 @@ for(const [k] of A.MOTIONS){const m=A.motion(k,2,2);assert(Math.abs(m.dx)+Math.a
 const scene=JSON.parse(fs.readFileSync(root+'/scene.json')),cur=JSON.parse(fs.readFileSync(root+'/actors.json')),exp=A.normalize(scene.actors||old);
 assert.deepStrictEqual(Object.keys(cur),Object.keys(exp));for(const id in exp)assert.deepStrictEqual(cur[id].actions.map(x=>x.name),exp[id].actions.map(x=>x.name),id+'：actors.json 要重建');
 console.log('PASS: 八方向、防抖、預設動作、走路圖後備與輸出');
+// 專屬動作：每張停留時間可調；剛開始那一格時間可能比動作早一點點，也要有圖
+{const V3=A.visual(cur.guest1),f=(ms,fms)=>A.pose(V3,{dir:'down',act:{i:0,ms,fms}}).src?.join();
+  assert.strictEqual(f(0,1000),f(900,1000));assert.notStrictEqual(f(900,1000),f(1100,1000));assert.strictEqual(f(-5,1000),f(0,1000))}
+// 定點動作：站得到、離家具要做的點沒有被推走；互動點動作：互動點存在
+{const Nav=require('../navigation.js'),M=require('../editor_model.js'),rooms=JSON.parse(fs.readFileSync(root+'/rooms.json')),hots=new Set(Object.values(rooms).flatMap(r=>r.hot.map(h=>h.id)));let n=0;
+  for(const [id,a] of Object.entries(cur))for(const x of a.actions){
+    for(const h of x.hot||[])assert(hots.has(h),id+'：找不到互動點 '+h);
+    if(!x.at)continue;n++;assert(A.DIRS.some(d=>d[0]===x.at[2]),id+' '+x.name+' 方向');
+    for(const s of a.slots){const p=new Nav.Room(M.roomFor(rooms[s.room]).mask,undefined).safePoint(x.at[0],x.at[1]);assert(p&&Math.hypot(p[0]-x.at[0],p[1]-x.at[1])<12,id+' '+x.name+' 在 '+s.room+' 站不到')}}
+  console.log('PASS: '+n+' 個定點動作都站得到')}
 // 角色圖網址要帶內容版本碼：同檔名換圖後，訪客不會看到「站立是舊圖、走路是新圖」
 {const fs=require('fs'),path=require('path'),crypto=require('crypto'),R=path.join(__dirname,'../../..'),d=path.join(R,'img/spr'),sha=b=>crypto.createHash('sha256').update(b);
   const v=sha(Buffer.concat(fs.readdirSync(d).filter(f=>f.endsWith('.webp')).sort().map(f=>sha(fs.readFileSync(path.join(d,f))).digest()))).digest('hex').slice(0,10);

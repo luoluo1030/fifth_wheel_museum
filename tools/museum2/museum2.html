@@ -1129,7 +1129,10 @@ const near=t=>Math.hypot(P.x-(t.ax??t.x),P.y-(t.ay??t.y))<(t.r||70);
 const deskOf=a=>a.id==='staff'?R.hot.find(h=>h.id==='desk'):null;
 function actorTargets(){return NPC.filter(a=>!a.noTalk&&!a.leaving&&!deskOf(a)).map(a=>({x:a.x,y:a.y-45,fy:a.y,ax:a.x+(P.x<a.x?-50:50),ay:a.y+6,r:90,a,lab:a.pet?`摸摸${a.pname}`:`和${NAME[a.kind]}說話`}))}
 const actId=h=>RID==='lab'&&h.id==='bench'?'bench_lab':h.id;
-function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const w=BADGE.hot(RID,t.id);if(w)return BADGE.open(w);const f=ACT[actId(t)];f&&f()}
+function doTarget(t){if(t.a){return t.a.pet?petPet(t.a):talkNpc(t.a)}if(t.door)return useDoor(t.door);markHs(t.id);const k=actsOf(P).findIndex(x=>x.hot?.includes(t.id));const run=()=>{const w=BADGE.hot(RID,t.id);if(w)return BADGE.open(w);const f=ACT[actId(t)];f&&f()};
+  // hold：先把動作做給人看，再開對話框（對話框會蓋住畫面下方）；中途走開就不開
+  if(k>=0&&playAct(P,k)&&actsOf(P)[k].hold&&!RM){P.path=[];P.moving=false;const rid=RID;return void setTimeout(()=>{if(RID===rid&&P.act?.i===k&&!busy()&&!fading&&!TR)run()},actsOf(P)[k].hold)}
+  run()}
 /* ---------- 隨機傳送門 ---------- */
 // 記錄看過哪些展品（房間:展品），傳送時七成機率優先挑還沒看過的
 let warpFocus=null;// 剛傳送到的展品：還沒移動前，調查鍵就對準它
@@ -1258,12 +1261,16 @@ function checkDoors(){if(fading||TR||busy())return;let hit=null,hd=1e9;for(const
 const actsOf=a=>(ACTORS[a.id]&&ACTORS[a.id].actions)||[];
 const actSec=x=>Math.max(.5,Math.min(20,+x.sec||2.4));
 function playAct(a,i,t=performance.now()){const x=actsOf(a)[i];if(!x)return false;a.act={i,t0:t,end:t+actSec(x)*1000};a.lastAct=i;return true}
-function randomAct(a,when,t){const L=actsOf(a).map((x,i)=>i).filter(i=>actsOf(a)[i][when]!==false),M=L.length>1?L.filter(i=>i!==a.lastAct):L;return M.length?playAct(a,M[Math.floor(Math.random()*M.length)],t):false}
+function randomAct(a,when,t){const X=actsOf(a),L=X.map((x,i)=>i).filter(i=>X[i][when]!==false&&!(X[i].at&&(when!=='idle'||a.fixed||a.route))),M=L.length>1?L.filter(i=>i!==a.lastAct):L;if(!M.length)return false;const i=M[Math.floor(Math.random()*M.length)];return X[i].at?goAct(a,i,t):playAct(a,i,t)}
+// 要在定點做的動作（貼著展示櫃看、坐在街機前…）：先走過去，到了轉向再做
+function goAct(a,i,t){const [x,y]=actsOf(a)[i].at,p=findPath(a.x,a.y,x,y);if(!p)return false;a.goal=i;a.path=p;if(!p.length)arriveAct(a,t);return true}
+function arriveAct(a,t){const i=a.goal,at=actsOf(a)[i]?.at;a.goal=null;if(!at||Math.hypot(a.x-at[0],a.y-at[1])>40)return;a.moving=false;if(at[2])a.dir=at[2];playAct(a,i,t)}
 function reactAct(a){randomAct(a,'touch')}
 // 停下來一陣子就隨機做一個；走路會中斷
 function actTick(a,t){
   if(a.act&&(t>=a.act.end||a.moving))a.act=null;
   if(a===P||a.act)return;
+  if(a.goal!=null){if(a.leaving)a.goal=null;else if(!a.path.length)arriveAct(a,t);return}
   if(a.moving||a.path.length||a.leaving||busy()||!a.nextAct){if(!a.nextAct||a.moving||a.leaving)a.nextAct=t+2500+Math.random()*6000;return}
   if(t<a.nextAct)return;a.nextAct=0;randomAct(a,'idle',t)}
 function playerAct(i){if(busy()||fading||TR||!guide.hidden||!ticket.hidden)return;P.path=[];pendingAct=null;if(!playAct(P,i))return;P.moving=false;emoMenu(false)}
@@ -1278,7 +1285,8 @@ function wander(a,t){if(a.fixed||a.leaving||busy()||(a.react&&t<a.react))return;
     a.route.i=Math.max(0,Math.min(pts.length-1,i));const p=findPath(a.x,a.y,pts[a.route.i][0],pts[a.route.i][1]);a.path=p||[];return}
   if(!a.next)a.next=t+2500+Math.random()*4000;if(t<a.next)return;a.next=0;
   const A=a.area,bx=A?[Math.min(...A.map(p=>p[0])),Math.max(...A.map(p=>p[0])),Math.min(...A.map(p=>p[1])),Math.max(...A.map(p=>p[1]))]:null;
-  for(let k=0;k<12;k++){const x=A?bx[0]+Math.random()*(bx[1]-bx[0]):a.home[0]+(Math.random()-.5)*260,y=A?bx[2]+Math.random()*(bx[3]-bx[2]):a.home[1]+(Math.random()-.5)*160;if(A&&!inPoly(A,x,y))continue;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}}
+  for(let k=0;k<12;k++){const x=A?bx[0]+Math.random()*(bx[1]-bx[0]):a.home[0]+(Math.random()-.5)*260,y=A?bx[2]+Math.random()*(bx[3]-bx[2]):a.home[1]+(Math.random()-.5)*160;if(A&&!inPoly(A,x,y))continue;if(okAt(x,y)&&NAV.localNode(x,y)>=0&&los(a.x,a.y,x,y)){a.path=[[x,y]];return}}
+  if(A)a.path=findPath(a.x,a.y,...slotPos(a.slot))||[]}
 /* ---------- 鏡頭 ---------- */
 const FIT={w:1484,h:1022,y:465};// 電腦版：整間房（含屋頂尖角）剛好填滿畫面，y 是房間的上下中心
 let still=0,VW=W,VH=H,camX=0,camY=0,scale=1,dpr=1,camSnap=true,narrow=false;
@@ -1366,7 +1374,7 @@ function drawActor(a,t,g=cx){
   const AS=a.scale||1,V=visualOf(a),x=a.act&&actsOf(a)[a.act.i],ms=x?t-a.act.t0:0,K=(a.pet?PK:CK)*AS;
   const m=x?MuseumActors.motion(x.motion,ms/1000,actSec(x),{still:RM,face:/left/.test(a.dir)?-1:1}):null;
   const nap=a.pet&&!a.moving&&!x&&!(a.react&&t<a.react)&&Math.floor((t+a.home[0]*37)/6000)%3===2;
-  const p=MuseumActors.pose(V,{dir:m?.dir||a.dir,side:a.side,moving:a.moving||!!(a.pet&&m?.dir),ms:a.walkT,speed:a.speed,act:x?{i:a.act.i,ms}:null,sleep:nap||m?.sleep,still:RM});
+  const p=MuseumActors.pose(V,{dir:m?.dir||a.dir,side:a.side,moving:a.moving||!!(a.pet&&m?.dir),ms:a.walkT,speed:a.speed,act:x?{i:a.act.i,ms,fms:x.ms}:null,sleep:nap||m?.sleep,still:RM});
   const im=sprPic(a,p);if(!im)return;
   const k=K*(p.act&&x.k||1),w=im.width*k,h=im.height*k;let bob=0,rot=0,sq=1;
   if(!RM&&!m){if(a.moving){if(!p.frames){if(a.pet)bob=Math.abs(Math.sin(a.walkT/90))*4;else{const ph=a.walkT/110;bob=Math.abs(Math.sin(ph))*7;rot=Math.sin(ph)*.05}}}else if(!a.pet)sq=1+Math.sin(t/500+a.x)*.012}
