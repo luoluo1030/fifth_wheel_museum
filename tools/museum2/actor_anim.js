@@ -5,6 +5,7 @@
      sprites  {down,left,right,up} 或寵物 {idle,walk,sleep}，另加斜向 down_left/down_right/up_left/up_right（寵物八個方向都可以加）
      walk     {方向:[上傳圖 id…]}  每個方向最多 8 張走路圖
      actions  [{name,motion,icon,sec,idle,touch,k,frames:[上傳圖 id…]}]  最多 5 個個人動作
+              ms＝每張動作圖停幾毫秒（預設 160）；at＝[x,y,方向]，待機時先走到那個點再做；hot＝[互動點 id…]，玩家用那些互動點時會做；hold＝做幾毫秒後才開對話框
    沒有 actions 欄位的舊資料會補上預設動作；空陣列代表刻意不要動作。 */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MuseumActors=factory()})(typeof self!=='undefined'?self:this,function(){
   'use strict';
@@ -87,7 +88,7 @@
   const stride=speed=>Math.max(520,Math.min(1100,150000/(speed||70)));
   /* s：{dir,side,moving,ms（已走多久）,speed,act:{i,ms},sleep,still}。frames＝用了真的走路／動作圖，程式的上下晃動就不用了 */
   function pose(V,s){
-    if(s.act){const f=V.acts[s.act.i];if(f&&f.length)return {...ref(f[s.still?0:Math.floor(s.act.ms/160)%f.length]),frames:true,act:true}}
+    if(s.act){const f=V.acts[s.act.i];if(f&&f.length)return {...ref(f[s.still?0:Math.floor(Math.max(0,s.act.ms)/(s.act.fms||160))%f.length]),frames:true,act:true}}
     if(s.moving&&!s.still){
       let w=pick(V.walk,s.dir);if(!w&&!pick(V.dirs,s.dir)&&SIDE[s.dir])w=pick(V.walk,SIDE[s.dir]);
       if(w&&w[0].length){const seq=w[0].length>1?w[0]:[w[0][0],null],f=seq[Math.floor(s.ms/(stride(s.speed)/seq.length))%seq.length];
