@@ -253,6 +253,22 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 .gn-say{margin:10px 0;font-weight:800;color:#3c594e}
 @media(max-width:760px){.gn-mix{grid-template-columns:1fr;padding:10px}.gn-lab{padding:12px 10px}.gn-flask{width:88px}.gn-slot{min-height:78px}.gn-hd{gap:104px}.gn-rung{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:6px}.gn-rung .gn-nm{font-size:13px}.gn-bar i{height:18px}}
 @media(prefers-reduced-motion:reduce){.gn-res>*,.gn-flask i,.gn-flask svg{animation:none!important}}
+/* 🤖 自動化控制室（bots.js） */
+.ticket.bt{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.bt{position:absolute;z-index:20}}
+.bt .bt-sheet{width:min(860px,100%);display:flex;flex-direction:column;background:#1b2330;color:#e8f4ff;border:8px solid #4a5563;border-radius:10px;box-shadow:inset 0 0 0 4px #6b7686,6px 7px 0 #241a15;scrollbar-color:#4b5b70 #1b2330}
+.bt [hidden]{display:none!important}.bt button{font-family:"Noto Sans TC",system-ui,sans-serif}.bt button:focus-visible{outline:3px solid #7fd6ff;outline-offset:2px}
+.bt-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 4px 0;padding:10px 14px;background:#121822;border-bottom:2px solid #33404f}.bt-head small{display:block;font-size:12px;color:#9fb3c8}.bt-head h2{margin:0;font-size:18px}
+.bt-intro{margin:10px 18px 0;font-size:14px;color:#9fb3c8}
+.bt-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:12px 18px}
+.bt-m{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:86px;padding:10px 6px 8px;background:#263142;color:#e8f4ff;border:2px solid #3d4b5e;border-radius:8px;box-shadow:0 3px 0 #0d1219;cursor:pointer;font-size:13px;line-height:1.3}
+.bt-m[aria-pressed=true]{background:#2f4a5e;border-color:#7fd6ff}.bt-m .bt-e{font-size:26px;line-height:1}.bt-m b{font-weight:800;text-align:center}.bt-m .bt-lamp{position:absolute;top:7px;right:7px}
+.bt-lamp{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b7686;flex:none}.bt-lamp.ok{background:#5dff8a;box-shadow:0 0 8px #5dff8a;animation:btblink 2.4s infinite}.bt-lamp.late{background:#ffc94d;box-shadow:0 0 8px #ffc94d}
+@keyframes btblink{50%{opacity:.45}}
+.bt-card{margin:0 18px 16px;padding:12px 16px;background:#121822;border:2px solid #33404f;border-radius:8px}.bt-card h3{margin:0 0 4px;font-size:19px}
+.bt-st{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;color:#9fb3c8}.bt-x{margin:0 0 6px;font-size:15px;line-height:1.6}.bt-when{margin:0;font-size:13px;color:#9fb3c8}
+.bt-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 0;padding:0;list-style:none;counter-reset:bt}.bt-flow li{padding:6px 10px;background:#263142;border:1px solid #3d4b5e;border-radius:6px;font-size:13px}.bt-flow li+li::before{content:'→';margin:0 8px 0 -2px;color:#7fd6ff}
+.bt-load{margin:8px 0;color:#9fb3c8}.bt-re{padding:8px 14px;background:#263142;color:#e8f4ff;border:2px solid #7fd6ff;border-radius:6px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bt-lamp.ok{animation:none}}
 /* 📊 數據觀測站（board.js） */
 .ticket.bd{position:fixed;z-index:60}@media(min-width:761px) and (min-height:521px){.stage .ticket.bd{position:absolute;z-index:20}}
 .bd .bd-sheet{width:min(860px,100%);display:flex;flex-direction:column;background:#122f3d;color:#fff3dc;border:8px solid #6b3f26;border-radius:10px;box-shadow:inset 0 0 0 4px #8c5a36,6px 7px 0 #241a15;scrollbar-color:#4b7480 #122f3d}
@@ -524,8 +540,19 @@ function setGames(games,reviews){
   const put=(a,b)=>a.splice(0,a.length,...b);put(GAMES,games.filter(g=>g&&g.n));for(const k in GN)delete GN[k];GAMES.forEach(g=>GN[g.id]=g.n);
   put(RV,reviews.filter(r=>r&&GN[r.id]));put(TOP,GAMES.filter(g=>g.h).sort((a,b)=>b.h-a.h));put(UNPLAYED,GAMES.filter(g=>!g.h))}
 setGames([...(DATA.G||[]),...(DATA.G2||[])],DATA.RV||[]);
-// 遊戲收藏、時數、糞作評論讀網站的 museum-data.json（每次網站資料更新時產生）；讀不到就用上面內建的那份
-if(typeof fetch==='function')fetch('https://luoluo1030.github.io/fifth_wheel_v2/museum-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j?.games)&&j.games.length)setGames(j.games,Array.isArray(j.reviews)?j.reviews:[])}).catch(()=>{});
+/* 頻道里程碑 MS（2026-12-27）：網站 museum-data.json 的 ms，時光標本室年表裡「頻道」「聯動活動」的條目，新的在前，給遊戲館的實況成就牆。
+   動物夥伴（2026-12-27）：網站 museum-data.json 的 pets [{id,name,kd(物種)}]。今日狀態和網站 FW.petToday 同一套句子、同一個算法，所以兩邊每天顯示一樣 */
+const PETS=[],MS=[];
+const MOODS=['😴 睡到天荒地老','🍗 一直討罐罐','🧶 巡邏中，請勿打擾','😾 今天不給摸','💤 窩在暖暖的地方','🐾 精神超好，滿屋子跑','👀 盯著窗外看鳥','🛁 剛洗完澡，有點不爽','🎮 在鍵盤上打字（請小心）','🥰 撒嬌模式全開'],
+  MOODR=['🦗 一直在等蟋蟀','🌡️ 找到最舒服的溫度了','🪨 霸佔最喜歡的躲避屋','👅 舔一舔空氣，看有沒有好吃的','🗿 定格中，不是壞掉','👀 隔著玻璃盯著你看','✨ 剛脫完皮，全身亮晶晶','🚧 把家裡重新裝潢了一遍','😤 今天不上手','😌 肚子飽飽，不想動'],
+  MOODF=['🍽️ 看到人影就以為要開飯','🫧 跟著泡泡一起往上游','🌿 在水草裡玩捉迷藏','🪵 繞沉木巡邏第一百圈','👀 隔著玻璃打量你','💤 停在水裡發呆','✨ 今天鱗片特別亮','🪨 在鵝卵石縫裡找宵夜','💧 剛換完水，精神很好','😳 被自己的倒影嚇一跳'];
+const isReptile=p=>/守宮|蜥|龜|蛇|蛙/.test(p.kd||''),isFish=p=>/魚|櫻桃燈|蝦|螺/.test(p.kd||'');
+const petToday=p=>{const m=isReptile(p)?MOODR:isFish(p)?MOODF:MOODS;return m[hash(p.id+'|'+today)%m.length]};
+const petLine=p=>`${p.name}${p.kd?`（${p.kd}）`:''}今天：${petToday(p)}`;
+// 遊戲收藏、時數、糞作評論、動物夥伴讀網站的 museum-data.json（每次網站資料更新時產生）；讀不到就用上面內建的那份
+if(typeof fetch==='function')fetch('https://luoluo1030.github.io/fifth_wheel_v2/museum-data.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j?.games)&&j.games.length)setGames(j.games,Array.isArray(j.reviews)?j.reviews:[]);
+  if(Array.isArray(j?.pets))PETS.splice(0,PETS.length,...j.pets.filter(p=>p&&p.id&&p.name));
+  if(Array.isArray(j?.ms))MS.splice(0,MS.length,...j.ms.filter(m=>m&&m.t&&m.d))}).catch(()=>{});
 /* ---------- 房間與可走範圍 ---------- */
 let RID='lobby',R=ROOMS.lobby,BG=null;
 const navCache=new WeakMap(),depthCache=new WeakMap();
@@ -630,7 +657,7 @@ function nextLine(){const it=Q.shift();if(!it){dlg.hidden=true;cur=null;return}c
   cur.fin=fin}
 function advance(){if(!cur)return;if(typing){clearInterval(typing);typing=null;$('dtx').textContent=full;cur.fin();return}if(cur.choices)return;nextLine()}
 dlg.addEventListener('click',advance);
-const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||BADGE.isOpen()||AG.isOpen();
+const busy=()=>!dlg.hidden||!guide.hidden||!ticket.hidden||DD.isOpen()||GENE.isOpen()||BOARD.isOpen()||BOTS.isOpen()||BADGE.isOpen()||AG.isOpen();
 const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=null};
 /* ---------- 提示、印章、成就 ---------- */
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -873,6 +900,7 @@ $('ticket-download').onclick=downloadTicket;
 %%DOODLE%%
 %%GENE%%
 %%BOARD%%
+%%BOTS%%
 %%BADGECARD%%
 %%BADGECORE%%
 const BADGE_CFG=PREVIEW?.badge||%%BADGECFG%%;
@@ -993,6 +1021,23 @@ async function wishCase(){const L=await loadWT();
     c.push(go('看整份清單','#want'),['離開許願櫃',null]);
     say('sys',[t+'\n'+wtLine(w)],{extra:wtPic(w),choices:c})};
   show(0,left?`許願櫃裡貼著館長想入手的清單，還有 ${left} 件沒到手。最上面這張寫著：`:'許願櫃裡的清單全都蓋上了「已入手」。最上面這張寫著：')}
+/* 失物招領（2F 實驗室公告欄）：[物品, 拾獲地點, 備註]，每次看一張，全部看過才重複 */
+const LOST=[['一支手把（電量剩一格）','1F 遊戲館 綠沙發的縫裡','失主說「我只是去倒個水」，那是三個月前。'],
+  ['豆包的毛線球','2F 藏書閣 書櫃最底層','請還給豆包。牠假裝不在意，其實找了一整個下午。'],
+  ['實況中遺失的腦袋','直播間','據說在第三小時左右掉的，有撿到的觀眾請私訊。'],
+  ['昨天打完就忘記存檔的進度','1F 遊戲館 老電視前','已無法尋回，僅供憑弔。'],
+  ['一張「下次一定玩」的保證書','2F 街機廳 兌獎櫃台','背面簽滿了名字，日期一路從 2021 寫到今年。'],
+  ['半包零食（洋芋片，海苔口味）','1F 影音館 紅絨座椅底下','已過期。拾獲者表示「我沒有吃，是它自己少的」。'],
+  ['不知道為什麼買了但還沒拆的周邊','1F 珍品館 展示櫃後面','連塑膠膜都還在，館長宣稱「這是收藏，不是忘記」。'],
+  ['一頂毛帽','1F 中庭天井 錦鯉池旁','上面沾了一片葉子，好像是中庭大樹的。'],
+  ['一支只剩一格電的麥克風','1F 音樂館 小舞台','諾琳說不是她的，但上面寫著「諾」。'],
+  ['一句沒講完的梗','直播聊天室','上半句：「各位，我跟你們說一件很重要的事——」'],
+  ['一隻襪子（另一隻下落不明）','1F 生活館 衣櫃前','穿搭大衣櫃表示這隻不在今天的搭配裡。'],
+  ['一張蟋蟀的通緝單','1F 小夥伴起居室 爬蟲層架旁','披薩已經盯著牠一個禮拜了。'],
+  ['一盒沒拆的鳳梨酥','1F 旅途館 伴手禮櫃','保存期限還有兩天，請失主盡快來領，不然館員會幫忙處理。'],
+  ['好幾枚伍輪代幣','2F 街機廳 占卜機底下','全部投下去，吐出來的籤都寫「今日宜早睡」。'],
+  ['館長的早睡決心','2F 實驗室 貓咪咖啡機旁','最後一次被看見是晚上十一點，之後就再也沒出現過。'],
+  ['一張寫著「這次一定破關」的便利貼','2F 實驗室 數據看板','數據看板上的「破關速度」那條線毫無動靜。']];
 const PL=[['（參觀者正盯著展品，看得很入迷。）'],['「聽說實驗室裡在研究糞作，有人玩到精神崩潰……」'],['「我是來看諾琳的，聽說她今天在音樂館。」'],['「館長外套上的徽章好多喔。」'],['「大廳的寶箱要蓋滿章才打得開耶。」'],['「中庭那棵樹是真的耶，還有錦鯉！」'],['「二樓最後面那三間還在施工，好想知道會放什麼。」']];
 const ACT={
   /* 大廳 */
@@ -1011,7 +1056,9 @@ const ACT={
   shelf(){const g=pickRnd(GAMES);link(['卡匣牆上塞滿了遊戲。你隨手抽出一片：',gameLine(g)],'看全部遊戲收藏','#games')},
   tv(){const g=pickDay(TOP.length?TOP:GAMES,'tv');say('sys',['老電視正在播今天的推薦：',gameLine(g)])},
   trophy(){link(['白金獎盃閃閃發亮。','底座刻著：「獻給每一款真的破關的遊戲」。'],'看破關紀錄','#games-done')},
-  badges(){say('sys',['成就勳章牆，掛的是參觀者解鎖的成就。',`你目前解鎖了 ${SV.ach.length} 個：`+(SV.ach.length?'\n'+SV.ach.join('、'):'\n（還沒有，多逛逛吧）')])},
+  badges(){const M=MS.slice(0,6),W={l:'珞珞',n:'諾琳',b:'伍輪'};
+    const ms=M.length?'牆上最新掛上的頻道勳章：\n'+M.map(m=>`${m.e||'🏅'} ${m.d}　${m.t}${W[m.who]&&!m.t.includes(W[m.who])?`（${W[m.who]}）`:''}`).join('\n'):'頻道勳章還在打磨中，過幾天再來看看。';
+    say('sys',['實況成就牆上掛滿了伍輪頻道的勳章。',ms,`角落有一塊小板子，記著你自己解鎖的參觀成就：${SV.ach.length} 個`+(SV.ach.length?'\n'+SV.ach.join('、'):'（還沒有，多逛逛吧）')],{choices:[go('看完整的時光標本室','#timeline'),['先不用',null]]})},
   vhs(){link(['一整排手寫標籤的錄影帶：「爆笑」「翻車」「名場面」。'],'看精華片段','#clips')},
   bean(){say('sys',['綠沙發軟到一坐下就陷進去了。','旁邊有一支手把，電量還剩一格。'])},
   /* 音樂館 */
@@ -1028,9 +1075,9 @@ const ACT={
   wish:wishCase,
   /* 小夥伴起居室 */
   cattree(){link(['貓窩裡睡著一隻貓，肚子一起一伏。','窩邊黏著一撮橘色的毛。'],'認識伍輪的小夥伴','#pets')},
-  fish(){say('sys',['大魚缸裡的小魚游來游去。','水草後面躲著一隻特別害羞的，跟豆包好像。'])},
+  fish(){const f=pickDay(PETS.filter(isFish),'fish');say('sys',['大魚缸裡的小魚游來游去。',f?'缸邊的小黑板寫著今天的觀察紀錄：\n'+petLine(f):'水草後面躲著一隻特別害羞的，跟豆包好像。'],{choices:[go('去看小夥伴起居室的魚缸','#pets'),['先不用',null]]})},
   lotus(){say('sys',['紫藤垂在蓮花池上，小瀑布嘩啦嘩啦地流。','池邊的小牌子：「請勿撈魚，館長會哭」。'])},
-  terra(){say('sys',['造景箱裡有一隻守宮，正盯著你看。','牠眨了一下眼睛。'])},
+  terra(){const r=pickDay(PETS.filter(isReptile),'terra');say('sys',[r?`造景箱裡是${r.name}，正盯著你看。`:'造景箱裡有一隻守宮，正盯著你看。',r?'箱子上的觀察卡寫著：\n'+petLine(r):'牠眨了一下眼睛。'],{choices:[go('去看小夥伴起居室的爬蟲層架','#pets'),['先不用',null]]})},
   beds(){say('sys',['柯基在地毯上睡得四腳朝天。','旁邊的寵物床上都寫著名字，豆包的那張特別扁。'])},
   bowls(){say('sys',['下午茶桌上擺著兩杯紅茶，還有一碟小餅乾。','桌腳旁的飯碗擦得很乾淨，值日表寫著：「今天是珞珞餵。」'])},
   /* 影音館 */
@@ -1068,13 +1115,14 @@ const ACT={
   mailbox(){link(['投稿寶箱，投進去的信館長都會看。'],'寫信給伍輪','#ask')},
   /* 實驗室 */
   bench_lab(){ach('精神抗性');const r=pickRnd(RV);say('sys',['研究大桌改裝成了鍊金台，燒瓶咕嚕咕嚕地冒著泡。','牌子上寫著：「🧪 興趣基因圖譜——挑兩個興趣，看看會合成什麼。」'+(r?`\n旁邊壓著一張糞作鑑定報告：《${GN[r.id]}》糞作指數 ${r.f*2}/10。`:'')],{choices:[['開始合成',()=>GENE.open()],go('去糞作研究所','#kuso'),['先不用',null]]})},
-  server(){link(['機房的燈一閃一閃。','螢幕上寫著：「網站運作正常，館長請去睡覺」。'],'看實況裝備庫','#gear')},
+  server(){say('sys',['雙螢幕電腦的燈一閃一閃，螢幕上是一整排小機器人。','標題寫著：「🤖 自動化控制室——它們每天替伍輪跑腿」。'],{choices:[['打開控制室',()=>BOTS.open()],go('看實況裝備庫','#gear'),['先不用',null]]})},
   mixer(){link(['混音台的推桿停在直播用的位置。'],'看直播頁','#live')},
   coffee(){say('sys',['貓咪咖啡機「喵～」了一聲，滴出一杯咖啡。','杯子上寫著：「熬夜研究糞作專用」。'])},
   globe2(){say('sys',['你轉了一下地球儀。','上面插著好幾面小旗子，都是觀眾留言來自的地方。'])},
-  flasks(){say('sys',['生態玻璃缸裡長著小小的苔蘚森林。','標籤寫著「精神抗性實驗（第 87 號）」。'])},
+  flasks(){link(['生態玻璃缸裡長著小小的苔蘚森林。','標籤寫著「精神抗性實驗（第 87 號）」。\n下面還有一行小字：「真正的動物住在 1F 小夥伴起居室」。'],'去看小夥伴起居室','#pets')},
   chalk(){BOARD.open()},
-  lost(){say('sys',['公告欄上釘著失物招領：一支手把、一頂毛帽、半包零食。','還有一張紙條：「豆包的玩具，請還給豆包」。'])},
+  lost(){const L=LOST.filter((_,i)=>!(SV.lost||[]).includes(i)),pool=L.length?L:LOST,it=pickRnd(pool),i=LOST.indexOf(it);SV.lost=[...new Set([...(SV.lost||[]).slice(L.length?0:LOST.length),i])];save();
+    say('sys',['公告欄上釘著一張失物招領單：',`📌 ${it[0]}\n拾獲地點：${it[1]}\n${it[2]}`],{choices:[['再看一張',ACT.lost],['離開公告欄',null]]})},
   /* 藏書閣 */
   books:bookWall,
   secret,
@@ -1497,7 +1545,7 @@ if(!COARSE)stage.addEventListener('pointerenter',()=>{if(document.hasFocus?.()!=
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
-addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(BADGE.isOpen()){BADGE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(BOTS.isOpen()){BOTS.key(e);return}if(BADGE.isOpen()){BADGE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){if(FULL&&!busy()&&$('emo-list').hidden)setFull(false);emoMenu(false);closeDlg()}
@@ -1564,7 +1612,7 @@ window.__fw={
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
-  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,BADGE,AG
+  okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,BOTS,BADGE,AG
 };
 if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
