@@ -1649,6 +1649,9 @@ function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.pus
   if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
   renderQuick()}
 function openSite(r){if(goSite(r))return;const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+/* 番外篇「閉館之後」在 fifth_wheel_v2 的 after-hours/，只有晚上時段（19–隔天 3 點）大門才有。
+   嵌在主網站時整頁換過去（那一頁有回博物館的連結），編輯器預覽和單獨打開時開新分頁，進度才不會中斷 */
+function openAfter(){save();const a=document.createElement('a');a.href=SITE+'after-hours/';a.target=EMB&&!PREVIEW?'_top':'_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 const go=(lab,r)=>[lab+(EMB?'':'（新分頁）'),()=>openSite(r)];
 const link=(lines,lab,r,who='sys')=>say(who,lines,{choices:[go(lab,r),['先不用',null]]});
 /* ---------- 特效 ---------- */
@@ -2505,7 +2508,7 @@ const PL=[['（參觀者正盯著展品，看得很入迷。）'],['「聽說實
 const ACT={
   /* 大廳 */
   elev:elevator,elev2:elevator,
-  exit(){say('sys',['大門外是回網站的石階。'],{choices:[go('回到網站首頁',''),['再逛逛',null]]})},
+  exit(){const night=PERIOD===2;say('sys',night?['大門外是回網站的石階。','夜深了，玻璃門上映著一盞還沒熄的燈，像是有人在等晚到的客人。']:['大門外是回網站的石階。'],{choices:[...(night?[['走進「閉館之後」（番外篇）',openAfter]]:[]),go('回到網站首頁',''),['再逛逛',null]]})},
   desk(){const s=NPC.find(a=>a.id==='staff'&&!a.leaving);if(s){s.react=performance.now()+5000;reactAct(s)}say('staff',['歡迎光臨伍輪奇物博物館！請選擇要使用的服務。'],{choices:[['製作數位門票',openTicket],['查看參觀護照',showPassport],['繼續參觀',null]]})},
   chest,
   redeem(){const n=SV.st.length;say('staff',['歡迎來到印章兌換台！\n'+`你有 ${n} 個章、${SV.ach.length} 個成就。`+(SV.chest?'\n寶箱的鑰匙已經換給你了。':n>=NEED?'\n章夠了，可以去打開右邊牆旁的寶箱！':`\n再蓋 ${NEED-n} 個章，就能打開右邊牆旁的寶箱。`)],{extra:passport()})},
