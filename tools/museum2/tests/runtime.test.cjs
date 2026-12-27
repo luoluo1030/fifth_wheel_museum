@@ -8,6 +8,7 @@ const edited=process.env.TEST_EDITOR_POINTS==='1';
 if(edited){
   const data=JSON.parse(JSON.stringify(require('../scene_overrides.json')));
   const d=rooms.lobby.doors.N,h=rooms.lobby.hot.find(x=>x.id==='desk');
+  data.lobby=data.lobby||{};
   data.lobby.points={doors:{N:{x:d.x+4,y:d.y}},hot:{desk:{ax:h.ax+4,ay:h.ay}}};
   script=script.replace(/^const SCENE_OVERRIDES=.*;$/m,'const SCENE_OVERRIDES='+JSON.stringify(data)+';');
 }

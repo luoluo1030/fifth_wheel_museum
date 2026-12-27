@@ -482,8 +482,10 @@ const stat=(()=>{const on=location.hostname==='luoluo1030.github.io'&&!PREVIEW&&
   const add=e=>{if(!done.has(e)){done.add(e);q.push(e)}};
   const flush=()=>{if(at){ms+=Date.now()-at;at=0}const m=Math.floor(ms/60000);if(!q.length&&!m)return;
     try{if(navigator.sendBeacon('https://fw-live.cheryl-hsieh-1030.workers.dev/api/mu',JSON.stringify({e:q,m}))){q.length=0;ms-=m*60000}}catch(e){}};
-  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else if(rooms>1)at=Date.now()});addEventListener('pagehide',flush);
-  return (e,room)=>{if(room){rooms++;if(rooms===1){add('open');return}if(rooms===2){add('play');if(matchMedia('(pointer:coarse)').matches)add('mob');at=Date.now()}add('room:'+room);return}add(e)}})();
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();else if(rooms>1&&!AWAY)at=Date.now()});addEventListener('pagehide',flush);
+  // 嵌在主網站時切到別頁＝離開館內，那段時間不算遊玩
+  const away=a=>{if(a){if(at){ms+=Date.now()-at;at=0}}else if(rooms>1&&!at&&document.visibilityState!=='hidden')at=Date.now()};
+  return Object.assign((e,room)=>{if(room){rooms++;if(rooms===1){add('open');return}if(rooms===2){add('play');if(matchMedia('(pointer:coarse)').matches)add('mob');at=Date.now()}add('room:'+room);return}add(e)},{away})})();
 window.__dbg=window.__dbg||new URLSearchParams(location.search).has('debug');
 if(window.__dbg){const a=document.createElement('a');a.href='editor/';a.textContent='場景編輯器';a.style.marginLeft='12px';document.querySelector?.('.note')?.appendChild(a)}
 const COARSE=matchMedia('(pointer:coarse)').matches;
@@ -494,7 +496,7 @@ if(FRAME){
   let mw=0,mh=0;const fit=()=>{const w=parent.innerWidth,h=parent.innerHeight;if(w===mw&&Math.abs(h-mh)<120)return;// 手機網址列伸縮不算
     mw=w;mh=h;const nav=parent.document.querySelector('.nav');stage.style.setProperty('--mh',Math.max(300,h-(nav?nav.offsetHeight:66)-24)+'px')};
   fit();parent.addEventListener('resize',fit);
-  setInterval(()=>{const a=!FRAME.getClientRects().length;if(a===AWAY)return;AWAY=a;if(a)setFull(false);MuseumAudio.away(a)},400);
+  setInterval(()=>{const a=!FRAME.getClientRects().length;if(a===AWAY)return;AWAY=a;if(a)setFull(false);MuseumAudio.away(a);stat.away?.(a)},400);
 }
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());
 const HOUR=+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeric',hourCycle:'h23'}).format(new Date());
@@ -534,7 +536,7 @@ const NEED=10;
 const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[],ag:{}});// ag：街機廳六款小遊戲的本機最高分
 let SV=fresh();
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.v===2)SV={...SV,...o}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));return true}catch(e){return false}};
 /* ---------- 資料 ---------- */
 const GAMES=[],GN={},RV=[],TOP=[],UNPLAYED=[];
 const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
@@ -944,7 +946,7 @@ const AG=(()=>{let G=null,loading=null;const scores=()=>SV.ag&&typeof SV.ag==='o
 /* 生活館衣櫃＝網站「👗 穿搭大衣櫃」的每日穿搭（ChatGPT 每天搭一套）。
    資料由 fifth_wheel_data 匯出到網站的 outfits/of.json：[{id,d,no,img,t,sub,occ,note,colors:[{n,h,x}],items:[{c,cl,b,n,v,u}],...}]，新的在前 */
 let OFL=null;
-async function loadOF(){if(OFL)return OFL;try{const r=await fetch(SITE+'outfits/of.json',{cache:'no-cache'});const j=r.ok?await r.json():[];OFL=Array.isArray(j)?j.filter(o=>o&&/^\d{4}-\d{2}-\d{2}$/.test(o.d)):[]}catch(e){OFL=[]}return OFL}
+async function loadOF(){if(OFL)return OFL;try{const r=await fetch(SITE+'outfits/of.json',{cache:'no-cache'});const j=r.ok?await r.json():null;if(Array.isArray(j))OFL=j.filter(o=>o&&/^\d{4}-\d{2}-\d{2}$/.test(o.d))}catch(e){}return OFL||[]}
 const OFI={top:'👚',outer:'🧥',bottom:'👖',dress:'👗',shoes:'👟',bag:'👜',acc:'💍',other:'✨'};
 function ofPic(o){if(!o.img)return null;const im=new Image();im.className='ofp';im.alt=(o.t||o.d)+' 的穿搭';im.decoding='async';
   const u=SITE+o.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
@@ -957,7 +959,7 @@ async function closetDaily(){const L=await loadOF();
 /* 藏書閣的書牆和閱讀椅＝網站「📚 萬象藏書閣」。
    資料由 fifth_wheel_data 匯出到網站的 books/bk.json：[{id,n,au,st(reading/done/want),who,sd,ed,rate,one,quote,tags,img},...]，讀完的依日期新的在前 */
 let BKL=null;
-async function loadBK(){if(BKL)return BKL;try{const r=await fetch(SITE+'books/bk.json',{cache:'no-cache'});const j=r.ok?await r.json():[];BKL=Array.isArray(j)?j.filter(b=>b&&b.n):[]}catch(e){BKL=[]}return BKL}
+async function loadBK(){if(BKL)return BKL;try{const r=await fetch(SITE+'books/bk.json',{cache:'no-cache'});const j=r.ok?await r.json():null;if(Array.isArray(j))BKL=j.filter(b=>b&&b.n)}catch(e){}return BKL||[]}
 const BKW={l:'珞珞',n:'諾琳',b:'珞珞和諾琳'};
 function bkPic(b){if(!b.img)return null;const im=new Image();im.className='ofp bkp';im.alt=b.n+' 封面';im.decoding='async';
   const u=SITE+b.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
@@ -977,7 +979,7 @@ async function readingChair(){const L=await loadBK(),now=L.filter(b=>b.st==='rea
 /* 影音館老電視＝網站「🎬 光影放映室」最近看完的片（2026-12-19）。
    資料由 fifth_wheel_data 匯出到網站的 films/fm.json：[{id,n,on,k,yr,sea,st,ed,who,rate,plat,one,tags,img,...}]（note 心得太長，電視不播） */
 let FML=null;
-async function loadFM(){if(FML)return FML;try{const r=await fetch(SITE+'films/fm.json',{cache:'no-cache'});const j=r.ok?await r.json():[];FML=Array.isArray(j)?j.filter(f=>f&&f.n&&f.id):[]}catch(e){FML=[]}return FML}
+async function loadFM(){if(FML)return FML;try{const r=await fetch(SITE+'films/fm.json',{cache:'no-cache'});const j=r.ok?await r.json():null;if(Array.isArray(j))FML=j.filter(f=>f&&f.n&&f.id)}catch(e){}return FML||[]}
 const FMK={anime:'🌸 動畫',movie:'🎬 電影',drama:'📺 影集',variety:'🎤 綜藝'},FMW={l:'珞珞',n:'諾琳',b:'珞珞和諾琳一起'};
 function fmPic(f){if(!f.img)return null;const im=new Image();im.className='ofp fmp';im.alt=f.n+' 海報';im.decoding='async';
   const u=SITE+f.img,w=u.replace(/\.(jpe?g|png)$/i,'_thumb_400w.webp');im.onerror=()=>{if(im.src!==u)im.src=u};im.src=w;return im}
@@ -1037,7 +1039,7 @@ function openCard(id){const a=document.createElement('a');a.href=SITE+'?card='+e
 async function cardCase(){const L=await loadCD();
   if(!L.length){link(['卡牌展示櫃的燈正在換，暫時看不清楚裡面的卡。'],'看卡牌收藏櫃','#cards');return}
   const show=(c,t)=>say('sys',[t,cdLine(c)],{extra:cdPic(c),choices:[['看這張卡（新分頁）',()=>openCard(c.id)],['再看一張',()=>show(pickRnd(L),'你把視線移到旁邊的另一張卡：')],['離開展示櫃',null]]});
-  show(pickDay(L,'card'),`展示櫃裡收著 ${L.length} 種卡牌，正中間是今天的館長精選：`)}
+  show(pickDay(L,'card'),`展示櫃裡收著 ${L.length} 件卡牌收藏，正中間是今天的館長精選：`)}
 /* 珍品館許願櫃＝網站「🛒 館長想入手」（2026-12-23）。
    清單在伍輪後台「🛒 館長想入手」編輯，由 fifth_wheel_data 匯出到網站的 want/wt.json：[{id,n,k,st(want/save/got),lv(1～3),why,link,img}]，已入手的排在最後。 */
 let WTL=null;
@@ -1553,8 +1555,8 @@ function drawNeighbors(){const fl=R.floor,list=Object.values(ROOMS).filter(r=>r.
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
-  // 被藏起來，或街機、塗鴉板蓋住畫面時不重畫（先畫兩格讓底圖是最新的）
-  if(!(AG.isOpen()||DD.isOpen()))still=0;else if(still<2)still++;if(AWAY||still===2){requestAnimationFrame(frame);return}
+  // 被藏起來（畫布大小是 0，照畫會出錯、之後整個停住），或街機、塗鴉板蓋住畫面時不重畫（先畫兩格讓底圖是最新的）
+  if(!(AG.isOpen()||DD.isOpen()))still=0;else if(still<2)still++;if(AWAY||still===2||!cv.width||!cv.height){requestAnimationFrame(frame);return}
   if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
   if(TR)stepTR(dt);else stepActor(P,dt);
   if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t);actTick(a,t)}actTick(P,t);checkDoors();
@@ -1615,7 +1617,9 @@ if(!COARSE)stage.addEventListener('pointerenter',()=>{if(document.hasFocus?.()!=
 /* ---------- 輸入（鍵盤八方向、搖桿 360 度） ---------- */
 const held=new Set();const KM={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
 let JOY=null,DRAG=null;
+let TABBED=false;addEventListener('keydown',e=>{if(e.code==='Tab')TABBED=true},true);addEventListener('pointerdown',()=>{TABBED=false},true);// 用 Tab 選到按鈕或音量時，空白鍵、Enter、方向鍵先給它用
 addEventListener('keydown',e=>{if(AG.isOpen()){AG.key(e);return}if(DD.isOpen()){DD.key(e);return}if(GENE.isOpen()){GENE.key(e);return}if(BOARD.isOpen()){BOARD.key(e);return}if(BOTS.isOpen()){BOTS.key(e);return}if(BADGE.isOpen()){BADGE.key(e);return}if(!ticket.hidden){ticketKey(e);return}if(!guide.hidden){guideKey(e);return}if(e.target.closest&&e.target.closest('.quick,.note,.guide-route'))return;
+  if(TABBED&&e.target.closest&&(e.target.closest('input')?KM[e.code]:(e.code==='Space'||e.code==='Enter')&&e.target.closest('button,a')))return;
   if(KM[e.code]&&!busy()&&!fading&&!TR){held.add(KM[e.code]);e.preventDefault();return}
   if(e.code==='Space'||e.code==='Enter'||e.code==='KeyZ'){if(e.target.tagName==='BUTTON'&&busy())return;e.preventDefault();interact()}
   if(e.code==='Escape'){if(FULL&&!busy()&&$('emo-list').hidden)setFull(false);emoMenu(false);closeDlg()}
@@ -1663,10 +1667,12 @@ $('mapbtn').addEventListener('click',()=>{if(!busy())openGuide()});
 $('passbtn').addEventListener('click',e=>{e.currentTarget.blur();quickPassport()});
 $('fullbtn').hidden=!!PREVIEW;$('fullbtn').addEventListener('click',e=>{e.currentTarget.blur();setFull(!FULL)});
 $('dice').addEventListener('click',e=>{e.currentTarget.blur();warp()});
-$('reset').addEventListener('click',()=>{closeTicket();closeGuide();cancelGuideRoute();SV=fresh();save();renderQuick();toast('參觀進度已重置');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
+let RST=0;$('reset').addEventListener('click',()=>{const b=$('reset');
+  if(!RST){b.textContent=`再按一次就清掉：${SV.st.length} 枚章、${SV.ach.length} 個成就和街機高分`;RST=setTimeout(()=>{RST=0;b.textContent='重置參觀進度'},5000);return}
+  clearTimeout(RST);RST=0;b.textContent='重置參觀進度';closeTicket();closeGuide();cancelGuideRoute();SV=fresh();const kept=save();renderQuick();toast(kept?'參觀進度已重置':'這台裝置沒辦法存檔，下次打開可能還是舊的進度');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
-  $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/10`;drawMini()}
+  $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/${Object.keys(ACH).length}`;drawMini()}
 $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
 const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
 await enter(START,ROOMS[START].center[0],ROOMS[START].center[1]+(START==='lobby'?140:0),'up');renderQuick();
