@@ -66442,6 +66442,451 @@
    "collision": {},
    "add": [],
    "lights": []
+  },
+  "office": {
+   "layers": [
+    {
+     "id": "eea57f95-3d95-44f9-a10e-87991af97335",
+     "asset": "upload-8cca04f4-d747-4e65-830c-81148e26aa18",
+     "name": "rug",
+     "x": 720,
+     "y": 630,
+     "w": 540,
+     "h": 306.4,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "f97c82df-b4db-4be3-9841-e407c36219fa",
+     "asset": "upload-4ea90a98-005b-49cc-b999-540cf0364dba",
+     "name": "chalk",
+     "x": 275,
+     "y": 372,
+     "w": 225,
+     "h": 247.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "f9df1b48-1841-40d6-b1fd-1a030291f522",
+     "asset": "upload-5abe64ce-c24f-4346-92c8-3ddf2f023234",
+     "name": "monitors",
+     "x": 480,
+     "y": 325,
+     "w": 290,
+     "h": 342.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "a7b259b8-d935-4b04-a631-2b4b178948fe",
+     "asset": "upload-887c4eb0-cf5f-40d8-a067-0f8f0305045c",
+     "name": "cork",
+     "x": 668,
+     "y": 222,
+     "w": 150,
+     "h": 169.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "38efeedb-2c47-4d75-9302-0893d4a889ed",
+     "asset": "upload-aeebb869-c5ea-4656-b705-aa3d0e033810",
+     "name": "door",
+     "x": 905,
+     "y": 300,
+     "w": 170,
+     "h": 276.2,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "auto"
+    },
+    {
+     "id": "ad54edf8-5987-40ec-9056-6496871fbc83",
+     "asset": "upload-7946ee1f-f3b6-40c0-8461-0e5d1828ef5c",
+     "name": "lamp",
+     "x": 1000,
+     "y": 250,
+     "w": 45,
+     "h": 50.5,
+     "rotation": 0,
+     "flipX": true,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "7ca2b4e5-f3a0-45d1-8c23-be9b25d39bde",
+     "asset": "upload-aae06a18-53e1-48d8-82d8-82aa178b252e",
+     "name": "paint1",
+     "x": 1100,
+     "y": 300,
+     "w": 170,
+     "h": 213.8,
+     "rotation": 0,
+     "flipX": true,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "8f31775a-cebf-444e-a07a-3555f5c59829",
+     "asset": "upload-f0e1d96c-b944-4cec-a096-cb102d1d0ca8",
+     "name": "clock",
+     "x": 1232,
+     "y": 385,
+     "w": 95,
+     "h": 294.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "e44aa656-05a4-4828-82cb-385bd53650aa",
+     "asset": "upload-a2ef9dbb-5c33-4258-b9c3-58ee5ad1621a",
+     "name": "paint2",
+     "x": 1340,
+     "y": 425,
+     "w": 140,
+     "h": 170.5,
+     "rotation": 0,
+     "flipX": true,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "none",
+     "occ": "none"
+    },
+    {
+     "id": "ce4a2e47-07be-4c1b-bab3-1136e0254bdf",
+     "asset": "upload-57d1e11f-05c7-434e-a38d-2cd81aa03af2",
+     "name": "plant",
+     "x": 135,
+     "y": 530,
+     "w": 130,
+     "h": 130.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "e9e1f7c4-0d3b-4a73-a2f4-41a7c5ffcaab",
+     "asset": "upload-37af12c8-7857-49fd-947f-6d461c5365ed",
+     "name": "safe",
+     "x": 1300,
+     "y": 560,
+     "w": 125,
+     "h": 171.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "a69ac85b-0c9c-4545-8230-52e25fd6ab95",
+     "asset": "upload-d9fcab3d-e454-43ff-bbc2-a4eacc637fba",
+     "name": "guestbook",
+     "x": 1050,
+     "y": 505,
+     "w": 115,
+     "h": 135.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "3c3c142e-206c-42e4-9994-277f64d9da55",
+     "asset": "upload-30657095-ff42-4988-97e1-6833d36d32cc",
+     "name": "chair",
+     "x": 640,
+     "y": 545,
+     "w": 115,
+     "h": 182.5,
+     "rotation": 0,
+     "flipX": true,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "642634cb-c908-447b-acec-b62a1c464e47",
+     "asset": "upload-132fae4d-4d14-4479-a6d6-c9c3a65f1bcb",
+     "name": "desk",
+     "x": 725,
+     "y": 625,
+     "w": 270,
+     "h": 260.5,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "f44b82a8-2893-4b3a-a641-68fdb64aa92a",
+     "asset": "upload-0db15a4f-8fb9-4f80-a1ab-c5446bbc9bc1",
+     "name": "sofa",
+     "x": 300,
+     "y": 640,
+     "w": 230,
+     "h": 201.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "3bb46b8d-dc23-46f2-a006-b9b3ddfb0789",
+     "asset": "upload-4b4a1953-e977-4271-87b2-4bca3461a37c",
+     "name": "teatable",
+     "x": 480,
+     "y": 725,
+     "w": 160,
+     "h": 140.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "2ff63c35-c592-47dc-ab78-853910318ed2",
+     "asset": "upload-028e23ec-fae6-4138-b76b-d226f526db85",
+     "name": "crate",
+     "x": 1060,
+     "y": 680,
+     "w": 200,
+     "h": 190.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "69b43889-cbc4-40e2-b932-e99c517cd900",
+     "asset": "upload-2bcf623d-df84-404d-8b04-335f1d4798dc",
+     "name": "box2",
+     "x": 930,
+     "y": 760,
+     "w": 80,
+     "h": 54.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    },
+    {
+     "id": "cf1e5cf4-d729-4612-a07e-ebdf91326b46",
+     "asset": "upload-fca1802d-96e1-437c-b8fd-ad51f932cf6d",
+     "name": "box1",
+     "x": 1180,
+     "y": 640,
+     "w": 80,
+     "h": 54.0,
+     "rotation": 0,
+     "flipX": false,
+     "flipY": false,
+     "opacity": 1,
+     "crop": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "locked": false,
+     "hidden": false,
+     "col": "auto",
+     "occ": "auto"
+    }
+   ],
+   "binds": {},
+   "collision": {},
+   "add": [],
+   "lights": []
   }
  },
  "uploads": {
@@ -68508,6 +68953,120 @@
    "w": 296,
    "h": 431,
    "src": "editor/assets/uploads/upload-8c43cab5-671e-5843-822a-60d9e721c997.webp"
+  },
+  "upload-8cca04f4-d747-4e65-830c-81148e26aa18": {
+   "name": "館長辦公室_rug",
+   "w": 726,
+   "h": 412,
+   "src": "editor/assets/uploads/upload-8cca04f4-d747-4e65-830c-81148e26aa18.webp"
+  },
+  "upload-4ea90a98-005b-49cc-b999-540cf0364dba": {
+   "name": "館長辦公室_chalk",
+   "w": 450,
+   "h": 495,
+   "src": "editor/assets/uploads/upload-4ea90a98-005b-49cc-b999-540cf0364dba.webp"
+  },
+  "upload-5abe64ce-c24f-4346-92c8-3ddf2f023234": {
+   "name": "館長辦公室_monitors",
+   "w": 580,
+   "h": 684,
+   "src": "editor/assets/uploads/upload-5abe64ce-c24f-4346-92c8-3ddf2f023234.webp"
+  },
+  "upload-887c4eb0-cf5f-40d8-a067-0f8f0305045c": {
+   "name": "館長辦公室_cork",
+   "w": 300,
+   "h": 339,
+   "src": "editor/assets/uploads/upload-887c4eb0-cf5f-40d8-a067-0f8f0305045c.webp"
+  },
+  "upload-aeebb869-c5ea-4656-b705-aa3d0e033810": {
+   "name": "館長辦公室_door",
+   "w": 256,
+   "h": 416,
+   "src": "editor/assets/uploads/upload-aeebb869-c5ea-4656-b705-aa3d0e033810.webp"
+  },
+  "upload-7946ee1f-f3b6-40c0-8461-0e5d1828ef5c": {
+   "name": "館長辦公室_lamp",
+   "w": 90,
+   "h": 101,
+   "src": "editor/assets/uploads/upload-7946ee1f-f3b6-40c0-8461-0e5d1828ef5c.webp"
+  },
+  "upload-aae06a18-53e1-48d8-82d8-82aa178b252e": {
+   "name": "館長辦公室_paint1",
+   "w": 334,
+   "h": 420,
+   "src": "editor/assets/uploads/upload-aae06a18-53e1-48d8-82d8-82aa178b252e.webp"
+  },
+  "upload-f0e1d96c-b944-4cec-a096-cb102d1d0ca8": {
+   "name": "館長辦公室_clock",
+   "w": 190,
+   "h": 589,
+   "src": "editor/assets/uploads/upload-f0e1d96c-b944-4cec-a096-cb102d1d0ca8.webp"
+  },
+  "upload-a2ef9dbb-5c33-4258-b9c3-58ee5ad1621a": {
+   "name": "館長辦公室_paint2",
+   "w": 280,
+   "h": 341,
+   "src": "editor/assets/uploads/upload-a2ef9dbb-5c33-4258-b9c3-58ee5ad1621a.webp"
+  },
+  "upload-57d1e11f-05c7-434e-a38d-2cd81aa03af2": {
+   "name": "館長辦公室_plant",
+   "w": 260,
+   "h": 261,
+   "src": "editor/assets/uploads/upload-57d1e11f-05c7-434e-a38d-2cd81aa03af2.webp"
+  },
+  "upload-37af12c8-7857-49fd-947f-6d461c5365ed": {
+   "name": "館長辦公室_safe",
+   "w": 250,
+   "h": 342,
+   "src": "editor/assets/uploads/upload-37af12c8-7857-49fd-947f-6d461c5365ed.webp"
+  },
+  "upload-d9fcab3d-e454-43ff-bbc2-a4eacc637fba": {
+   "name": "館長辦公室_guestbook",
+   "w": 230,
+   "h": 271,
+   "src": "editor/assets/uploads/upload-d9fcab3d-e454-43ff-bbc2-a4eacc637fba.webp"
+  },
+  "upload-30657095-ff42-4988-97e1-6833d36d32cc": {
+   "name": "館長辦公室_chair",
+   "w": 230,
+   "h": 365,
+   "src": "editor/assets/uploads/upload-30657095-ff42-4988-97e1-6833d36d32cc.webp"
+  },
+  "upload-132fae4d-4d14-4479-a6d6-c9c3a65f1bcb": {
+   "name": "館長辦公室_desk",
+   "w": 540,
+   "h": 521,
+   "src": "editor/assets/uploads/upload-132fae4d-4d14-4479-a6d6-c9c3a65f1bcb.webp"
+  },
+  "upload-0db15a4f-8fb9-4f80-a1ab-c5446bbc9bc1": {
+   "name": "館長辦公室_sofa",
+   "w": 460,
+   "h": 402,
+   "src": "editor/assets/uploads/upload-0db15a4f-8fb9-4f80-a1ab-c5446bbc9bc1.webp"
+  },
+  "upload-4b4a1953-e977-4271-87b2-4bca3461a37c": {
+   "name": "館長辦公室_teatable",
+   "w": 320,
+   "h": 280,
+   "src": "editor/assets/uploads/upload-4b4a1953-e977-4271-87b2-4bca3461a37c.webp"
+  },
+  "upload-028e23ec-fae6-4138-b76b-d226f526db85": {
+   "name": "館長辦公室_crate",
+   "w": 400,
+   "h": 380,
+   "src": "editor/assets/uploads/upload-028e23ec-fae6-4138-b76b-d226f526db85.webp"
+  },
+  "upload-2bcf623d-df84-404d-8b04-335f1d4798dc": {
+   "name": "館長辦公室_box2",
+   "w": 160,
+   "h": 108,
+   "src": "editor/assets/uploads/upload-2bcf623d-df84-404d-8b04-335f1d4798dc.webp"
+  },
+  "upload-fca1802d-96e1-437c-b8fd-ad51f932cf6d": {
+   "name": "館長辦公室_box1",
+   "w": 160,
+   "h": 108,
+   "src": "editor/assets/uploads/upload-fca1802d-96e1-437c-b8fd-ad51f932cf6d.webp"
   }
  },
  "texts": {},

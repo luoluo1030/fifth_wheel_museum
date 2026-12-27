@@ -531,7 +531,7 @@ const KEY=PREVIEW?'fw-museum-preview':'fw-museum-v2';
 const ST_ROOMS=Object.keys(ROOMS).filter(k=>!ROOMS[k].reserved);// 14 間可以蓋章
 const NEED=10;
 // 頁尾的房間數照房間設定算（可蓋章的間數、預留空房、開寶箱要幾章）
-{const by=f=>ST_ROOMS.filter(k=>ROOMS[k].floor===f).length,rs=Object.keys(ROOMS).filter(k=>ROOMS[k].reserved).length,el=document.getElementById('roomcount');
+{const by=f=>ST_ROOMS.filter(k=>ROOMS[k].floor===f).length,rs=Object.keys(ROOMS).filter(k=>ROOMS[k].reserved&&!ROOMS[k].secret).length,el=document.getElementById('roomcount');
   if(el)el.textContent=`1F ${by(1)} 間、2F ${by(2)} 間可以蓋章${rs?`，另有 ${rs} 間預留空房`:''}。蓋滿 ${NEED} 章開大廳寶箱，${ST_ROOMS.length} 章全收集。`}
 const fresh=()=>({v:2,st:[],seen:[],talks:0,ach:[],pets:0,chest:0,secret:0,hs:[],ag:{}});// ag：街機廳六款小遊戲的本機最高分
 let SV=fresh();
@@ -721,7 +721,7 @@ function updateGuideRoute(){
     if(guideTour&&guideTour.i<guideTour.stops.length-1){guideTour.i++;guideDestination=guideTour.stops[guideTour.i];toast(`已抵達 ${guideName(RID)}，下一站「${guideName(guideDestination)}」`)}
     else{if(guideTour){toast(`${guideTour.t.n} 走完了！`);ach('路線達人');guideTour=null}else toast('已抵達 '+(GUIDE_CFG.rooms[RID]?.name||ROOMS[RID].name));guideDestination=null}}
   const step=guideStep();
-  if(!step)guideDestination=null;
+  if(!step&&!R.secret)guideDestination=null;// 在密室裡暫停導覽，回到藏書閣再繼續
   $('guide-route').hidden=!step;
   if(!step)return;
   $('guide-route-title').textContent=(guideTour?`${guideTour.t.n}（${guideTour.i+1}／${guideTour.stops.length}）`:'')+'目的地：'+guideName(guideDestination);
@@ -772,6 +772,7 @@ function switchGuideFloor(floor){
 }
 function openGuide(){
   if(fading||TR||!guide.hidden)return;
+  if(R.secret){toast('密室不在地圖上。從書櫃門回藏書閣，就能看地圖了');return}
   closeDlg();held.clear();JOY=null;DRAG=null;P.path=[];pendingAct=null;idle(P);
   guideFloor=guideDestination?ROOMS[guideDestination].floor:R.floor;
   guideSelected=guideDestination||RID;
@@ -1010,9 +1011,23 @@ function chest(){
 function secret(){
   if(!SV.chest)return say('sys',['這個書櫃開了一條縫，可是怎麼推都推不動。','縫裡有一個鑰匙孔。大廳的寶箱裡，說不定有鑰匙？']);
   const first=!SV.secret;SV.secret=1;save();ach('彩蛋獵人');
-  const top=TOP.slice(0,3).map((g,i)=>`${i+1}. 《${g.n}》 ${hrs(g)} 小時`).join('\n');const u=pickRnd(UNPLAYED);
-  say('sys',[first?'鑰匙一轉，書櫃慢慢往後滑開……是伍輪的秘密收藏室！':'你又溜進了秘密收藏室。','牆上掛著「館長玩最久」排行榜：\n'+(top||'（還沒有紀錄）'),u?`角落有一大箱「買了還沒玩」，最上面那片是《${u.n}》。\n箱子上貼著：「總有一天會玩」。`:'角落的箱子空了，真難得。'],
-    {choices:[go('看完整遊戲收藏','#games'),['悄悄離開',null]]})}
+  say('sys',[first?'鑰匙一轉，書櫃慢慢往後滑開……後面有一條暗暗的走道。':'書櫃一推就開了，暗道裡的壁燈還亮著。',first?'走道盡頭透出暖黃色的燈光。地圖上，從來沒有畫過這個地方。':'館長辦公室就在前面。'],
+    {choices:[['走進去',()=>ride('office','o_door')],['先不要',null]]})}
+/* 館長辦公室＝藏書閣書櫃後面的密室（2026-12-27）。rooms_base 的 secret:1：不在地圖、不算章、沒有門，只能從藏書閣書櫃（secret）進出 */
+const OFFICE_NOTES=['寶箱鑰匙不要再放在大廳了，太好找。','藏書閣書櫃的鑰匙孔要上油，轉起來會叫。','街機廳的夾娃娃機爪子有點鬆……先不要修，比較有挑戰。','失物招領的東西，到現在都沒有人來領。','記得幫造景箱和大魚缸的小夥伴換水、補燈。','2F 還有三間空房，要放什麼？（想到再寫）','監視器牆有一台燈是灰的，不是壞掉，是它的紀錄放在別的地方。','下次直播前：先喝水，再開台。','有人在留言閱覽桌畫了一整頁愛心，好可愛。','買了還沒玩的箱子，又多了好幾片。'];
+const OFFICE_DIARY=['今天又有人找到寶箱了。我躲在書櫃後面，假裝沒聽到他們的歡呼。','把「買了還沒玩」的箱子搬進辦公室，這樣在展廳就看不到它有多滿。','老爺鐘慢了五分鐘。算了，博物館裡的時間本來就走得比較慢。','監視器牆上的小機器人今天都很乖，燈全是綠的……大部分。','沙發旁邊那盆龜背芋又長出一片新葉子。它大概是全館最認真的員工。','寫給找到這裡的你：歡迎，請不要告訴別人密室在哪裡（但可以偷偷帶朋友來）。','整理排行榜的時候發現，有幾款遊戲的時數多到我自己都嚇一跳。','今天在保險箱裡放了一樣東西，只有每個訪客自己打得開。'];
+const officeTop=()=>{const t=TOP.slice(0,5).map((g,i)=>`${['🥇','🥈','🥉','4.','5.'][i]} 《${g.n}》 ${hrs(g)} 小時`).join('\n');return t||'（粉筆字被擦掉了，還沒有紀錄）'};
+let officePage=-1;
+function officeDiary(){if(officePage<0){const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());officePage=[...d].reduce((a,c)=>a+c.charCodeAt(0),0)%OFFICE_DIARY.length}else officePage=(officePage+1)%OFFICE_DIARY.length;
+  say('sys',['書桌上攤著館長的日記，翻到這一頁：',`「${OFFICE_DIARY[officePage]}」`],{choices:[['翻下一頁',officeDiary],['輕輕闔上',null]]})}
+function officeBox(){const n=UNPLAYED.length;if(!n)return say('sys',['木箱裡空空的。','箱子上貼著：「全部都玩過了！」……真的假的？']);
+  const pick=[...UNPLAYED].sort(()=>Math.random()-.5).slice(0,3).map(g=>`・《${g.n}》`).join('\n');
+  say('sys',[`一大箱「買了還沒玩」，數一數有 ${n} 片。`,'隨手抽出三片：\n'+pick,'箱子側面用麥克筆寫著：「總有一天會玩」。'],{choices:[['再抽三片',officeBox],go('看完整遊戲收藏','#games'),['放回去',null]]})}
+function officeGuest(){const names=Object.values(ACTORS).filter(a=>!a.pet&&a.name).map(a=>a.name).slice(0,6);
+  const me=SV.guest?`你的名字也在上面，簽在 ${SV.guest}。`:'最後一行還空著。';
+  say('sys',['講台上放著一本皮面簽名簿，標題寫著「找到密室的人」。','第一頁簽著：'+(names.join('、')||'館長')+'。',me],{choices:SV.guest?[['闔上簽名簿',null]]:[['簽下名字',()=>{SV.guest=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'}).format(new Date());save();MuseumAudio.sfx('stamp');say('sys',['你在最後一行簽下名字。','簽名簿只記在這台裝置上，館長看不到，但它會一直在這裡。'])}],['下次再簽',null]]})}
+function officeSafe(){const seen=(SV.hs||[]).length;
+  say('sys',['保險箱的轉盤上刻著：「密碼是你走過的路」。','你轉了幾下，門喀一聲打開了。裡面是一張寫著你名字的卡片：',`🏛 看過的房間：${SV.seen.filter(k=>ROOMS[k]&&!ROOMS[k].secret).length} 間\n🔖 蓋過的章：${SV.st.length}／${ST_ROOMS.length}\n🏅 成就：${SV.ach.length} 個\n🔍 看過的展品：${seen} 件`])}
 /* 珍品館卡牌展示櫃＝網站「🃏 卡牌收藏櫃」（2026-12-22）。
    資料由 fifth_wheel_data 匯出到網站的 cards/cd.json：[{id,n,f,set,no,lang,rar,kind,gco,gr,...}]；後台新增卡牌後，這裡會自動出現。每天的「館長精選」固定一張，再抽一次就隨機。 */
 let CDL=null;
@@ -1163,6 +1178,19 @@ const ACT={
   /* 藏書閣 */
   books:bookWall,
   secret,
+  /* 館長辦公室（密室） */
+  o_door(){say('sys',['旋轉書櫃門的另一邊，是藏書閣。'],{choices:[['回藏書閣',()=>ride('library','secret')],['再待一下',null]]})},
+  o_rank(){say('sys',['黑板上用粉筆畫了三座獎盃，下面是「館長玩最久」排行榜：',officeTop()],{choices:[go('看完整遊戲收藏','#games'),['離開黑板',null]]})},
+  o_monitor(){say('sys',['一整面監視器，每格螢幕裡都有一台小機器人在跑腿。','底下的黃銅牌寫著：「伍輪自動化小幫手・總控台」。'],{choices:[['看看它們在做什麼',()=>BOTS.open()],['不打擾它們',null]]})},
+  o_cork(){const n=[...OFFICE_NOTES].sort(()=>Math.random()-.5).slice(0,3);say('sys',['軟木塞板上用紅線連著幾張照片和一把鑰匙的圖，旁邊貼滿便利貼：',n.map(x=>'📝 '+x).join('\n')],{choices:[['再看幾張',ACT.o_cork],['離開布告板',null]]})},
+  o_desk:officeDiary,
+  o_box:officeBox,
+  o_safe:officeSafe,
+  o_clock(){const t=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+    say('sys',['老爺鐘「噹——」地響了一聲。',`現在是台北時間 ${t}，${['白天，展廳外很熱鬧','傍晚，夕陽照進中庭了','晚上，博物館的燈一盞一盞暗下來','凌晨，連館長都睡著了'][PERIOD]}。`,'鐘擺旁邊刻著一行小字：「這個房間的時間，不用趕。」'])},
+  o_guest:officeGuest,
+  o_sofa(){say('sys',['你在綠絨沙發上坐了一下，好軟。','茶几上的紅茶還是溫的，盤子裡的餅乾少了一塊。'])},
+  o_paint(){say('sys',['牆上掛著兩幅畫：月光下的瀑布城堡，和一座有風車的石橋小村。','畫框背面貼著紙條：「下一次的旅行地？」'])},
   armchair:readingChair,
   tablets(){link(['閱覽桌上攤著一本粉絲留言簿，翻開的那頁畫滿了愛心。'],'看粉絲專區','#fans')},
   nook(){say('sys',['地墊閱讀角堆著大抱枕和一疊漫畫。','最上面那本的書籤，夾在最後一頁的前一頁。'])},
@@ -1310,11 +1338,11 @@ function scheduleTick(t){
     if(a&&!a.leaving&&!here){const d=nearestDoor(a.x,a.y),p=d&&findPath(a.x,a.y,d[0],d[1]);a.leaving=1;a.fixed=false;a.route=null;a.area=null;a.react=0;a.noTalk=true;a.path=p&&p.length?p:[[a.x,a.y]];if(!p)a.path=[]}
     else if(a&&here&&a.slot!==s&&!a.leaving)setMode(a,s,true);
     else if(!a&&here){const d=nearestDoor(...slotPos(s)),n=mkNpc(id,s,d?[d[2],d[3]]:null);if(n)NPC.push(n)}}}
-function visit(rid){stat('',rid);MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.floor}F ${R.name}`+(FEST?`・${FEST.name}`:'');drawMini();updateGuideRoute()}
+function visit(rid){stat('',rid);MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.secret?'密室':R.floor+'F'} ${R.name}`+(FEST?`・${FEST.name}`:'');drawMini();updateGuideRoute()}
 // 電梯（換樓層）才用淡出淡入
 async function travel(rid,place){if(fading||TR)return;fading=true;closeTicket();closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
-  $('fade').classList.remove('on');banner(R.name,`${R.floor}F`+(R.reserved?'・施工中':''));
+  $('fade').classList.remove('on');banner(R.name,R.secret?'密室・地圖上找不到這裡':`${R.floor}F`+(R.reserved?'・施工中':''));
   setTimeout(()=>{fading=false},RM?0:220)}
 function useDoor(d){
   const o=R.doors[d];if(!o||TR||fading)return;
