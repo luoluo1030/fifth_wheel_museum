@@ -1525,8 +1525,8 @@ function drawNeighbors(){const fl=R.floor,list=Object.values(ROOMS).filter(r=>r.
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
 function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
-  // 被藏起來，或街機、塗鴉板蓋住畫面時不重畫（先畫兩格讓底圖是最新的）
-  if(!(AG.isOpen()||DD.isOpen()))still=0;else if(still<2)still++;if(AWAY||still===2){requestAnimationFrame(frame);return}
+  // 被藏起來（畫布大小是 0，照畫會出錯、之後整個停住），或街機、塗鴉板蓋住畫面時不重畫（先畫兩格讓底圖是最新的）
+  if(!(AG.isOpen()||DD.isOpen()))still=0;else if(still<2)still++;if(AWAY||still===2||!cv.width||!cv.height){requestAnimationFrame(frame);return}
   if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
   if(TR)stepTR(dt);else stepActor(P,dt);
   if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t);actTick(a,t)}actTick(P,t);checkDoors();
