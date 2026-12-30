@@ -361,6 +361,12 @@ body.full .pad{margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom
 @media(max-width:760px){.ticket{padding:6px;place-items:start center}.ticket-head{padding:8px 10px}.ticket-close{width:34px;height:34px}.ticket-layout{padding:10px;gap:10px;grid-template-columns:minmax(0,1.25fr) minmax(180px,1fr)}.ticket-footer{padding:8px 10px}.ticket-form{gap:9px}.ticket-avatar{min-height:54px}.ticket-avatar img{height:29px}.ticket-colors{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.ticket-layout{grid-template-columns:1fr}.ticket-preview{position:static}.ticket-form{gap:10px}.ticket-footer{flex-wrap:wrap}.ticket-actions{margin-left:auto}.ticket-status{flex-basis:100%}.ticket-avatars{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket-colors{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+/* 畫面上的按鈕和標籤（2026-12-30）：胡桃木底、黃銅框，和館內家具同一套 */
+.floor,.hint,.tools button,.dice,.snd button,.emo>button,.emo-list{border:2px solid #d6a447;border-radius:4px;background:linear-gradient(#6b3a20,#4a2716);color:#ffe9c4}
+.tools button,.dice,.snd button,.emo>button,.emo-list{box-shadow:inset 0 0 0 2px #2f170c,0 3px 0 #2f170c}
+.tools button:hover,.dice:hover,.snd button:hover,.emo>button:hover{background:linear-gradient(#83492a,#5b311c)}
+.tools button:active,.dice:active,.snd button:active{box-shadow:inset 0 0 0 2px #2f170c,0 1px 0 #2f170c}
+.emo-list button:hover{background:#ffe9c426}.snd input{accent-color:#d6a447}
 </style>
 </head>
 <body>
@@ -1670,15 +1676,16 @@ $('mapbtn').addEventListener('click',()=>{if(!busy())openGuide()});
 $('passbtn').addEventListener('click',e=>{e.currentTarget.blur();quickPassport()});
 $('fullbtn').hidden=!!PREVIEW;$('fullbtn').addEventListener('click',e=>{e.currentTarget.blur();setFull(!FULL)});
 $('dice').addEventListener('click',e=>{e.currentTarget.blur();warp()});
+const SPAWN=[590,716,'down'];// 剛進館站的地方：集章機左邊的空地，站中間會被它擋住
 let RST=0;$('reset').addEventListener('click',()=>{const b=$('reset');
   if(!RST){b.textContent=`再按一次就清掉：${SV.st.length} 枚章、${SV.ach.length} 個成就和街機高分`;RST=setTimeout(()=>{RST=0;b.textContent='重置參觀進度'},5000);return}
-  clearTimeout(RST);RST=0;b.textContent='重置參觀進度';closeTicket();closeGuide();cancelGuideRoute();SV=fresh();const kept=save();renderQuick();toast(kept?'參觀進度已重置':'這台裝置沒辦法存檔，下次打開可能還是舊的進度');travel('lobby',()=>enter('lobby',ROOMS.lobby.center[0],ROOMS.lobby.center[1]+120,'up'))});
+  clearTimeout(RST);RST=0;b.textContent='重置參觀進度';closeTicket();closeGuide();cancelGuideRoute();SV=fresh();const kept=save();renderQuick();toast(kept?'參觀進度已重置':'這台裝置沒辦法存檔，下次打開可能還是舊的進度');travel('lobby',()=>enter('lobby',...SPAWN))});
 const QUICK=[['遊戲收藏','#games'],['糞作研究所','#kuso'],['歌單','#songs'],['黑膠','#vinyl'],['小夥伴','#pets'],['精華片段','#clips']];
 function renderQuick(){$('quick').innerHTML='';for(const [n,r] of QUICK){const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';a.textContent=n;a.dataset.r=r;$('quick').appendChild(a)}
   $('prog').textContent=`參觀護照 ${SV.st.length}/${ST_ROOMS.length}・成就 ${SV.ach.length}/${Object.keys(ACH).length}`;drawMini()}
 $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(a&&goSite(a.dataset.r))e.preventDefault()});
 const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
-await enter(START,ROOMS[START].center[0],ROOMS[START].center[1]+(START==='lobby'?140:0),'up');renderQuick();
+await enter(START,...(START==='lobby'?SPAWN:[...ROOMS[START].center,'up']));renderQuick();
 banner(ROOMS[START].name,ROOMS[START].floor+'F');
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
