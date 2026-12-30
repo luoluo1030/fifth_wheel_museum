@@ -3164,10 +3164,11 @@ window.__fw={
   }return out},
   get ticketOpen(){return !ticket.hidden},get ticketDraft(){return ticketDraft?{...ticketDraft}:null},
   get guideOpen(){return !guide.hidden},get guideDestination(){return guideDestination},guidePath,
+  tour(i){const t=TOURS[i];if(!t)return;closeTicket();if(!guide.hidden)closeGuide();closeDlg();startTour(t)},   // 主網站博物館頁的「第一次來，跟我逛 5 站」按鈕會叫這個；開著的對話先收起來，才看得到路線
   get TR(){return TR},setJoy:v=>{JOY=v},get NPC(){return NPC},get P(){return P},get R(){return R},get RID(){return RID},
   okAt,canStand,findPath,walkTo,interact,useDoor,ride,enter,get nav(){return NAV},get cam(){return [camX,camY,VW,VH]},get SV(){return SV},get ACT(){return ACT},get fading(){return fading},DD,GENE,BOARD,BOTS,BADGE,AG
 };
-if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>talkLuoluo(),900)},600);
+if(!SV.ach.includes('初來乍到'))setTimeout(()=>{ach('初來乍到');setTimeout(()=>{if(!guideTour)talkLuoluo()},900)},600);
 if(HOUR>=0&&HOUR<4)setTimeout(()=>ach('博物館驚魂夜'),4000);
 requestAnimationFrame(frame);
 })();
