@@ -34,7 +34,16 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .floor{position:absolute;left:10px;top:10px;background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:2px 10px;font-weight:900;font-size:13px;pointer-events:none}
 .hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px;pointer-events:none;white-space:nowrap}
 @media (max-width:760px){.hint{top:44px;left:10px;transform:none;max-width:calc(100% - 135px);overflow:hidden;text-overflow:ellipsis}}
-.load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900}
+.load{position:absolute;inset:0;z-index:20;overflow:hidden;color:#ffe9c4;font-weight:900}
+/* 載入時是關著的兩扇大門，圖載好就往兩邊打開 */
+.load .dr{position:absolute;inset:0 50% 0 0;box-sizing:border-box;border:10px solid #3b2112;border-right:3px solid #d6a447;background:linear-gradient(#0000 47%,#3b2112 47% 53%,#0000 53%),repeating-linear-gradient(90deg,#6b3a20 0 34px,#5d331d 34px 37px);box-shadow:inset 0 0 0 3px #d6a447,inset 0 0 40px #1b1410b0;transition:translate .55s ease-in}
+.load .dr::after{content:"";position:absolute;right:12px;top:50%;width:16px;height:16px;translate:0 -50%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#d6a447 45%,#8f6420)}
+.load .dr.r{inset:0 0 0 50%;border:10px solid #3b2112;border-left:3px solid #d6a447}.load .dr.r::after{right:auto;left:12px}
+.load div{position:absolute;left:50%;top:50%;translate:-50% -50%;min-width:200px;padding:14px 22px;text-align:center;background:#2c1713;border:3px solid #d6a447;box-shadow:0 6px 14px #1b141099}
+.load b{display:block;height:10px;margin-top:10px;border:2px solid #8f6420;background:#1b1410}#loadbar{display:block;height:100%;width:100%;transform-origin:0 50%;scale:0 1;background:#f8dc93;transition:scale .2s}
+.load.open{pointer-events:none}.load.open div{display:none}.load.open .dr{translate:-101%}.load.open .dr.r{translate:101%}
+@media(prefers-reduced-motion:reduce){.load .dr,#loadbar{transition:none}}
+.k-ph{display:none}@media(pointer:coarse){.k-pc{display:none}.k-ph{display:inline}}
 .fade{position:absolute;inset:0;background:#1b1410;opacity:0;pointer-events:none;transition:opacity .22s}
 .fade.on{opacity:1}
 /* 隨機傳送門：骰子按鈕＋漩渦轉場 */
@@ -386,7 +395,7 @@ body:not(.emb,.full) .pg-h{order:-1}
 body:not(.emb,.full) .wrap{width:100%;max-width:1140px;padding:14px 20px 0;display:grid;grid-template-columns:minmax(0,1fr);isolation:isolate}
 body:not(.emb,.full) .wrap>h1{font:900 clamp(32px,5vw,48px)/1.25 "Noto Serif TC","PMingLiU",serif;color:var(--wi)}
 body:not(.emb,.full) .sub{margin:6px 0 16px;max-width:44em;color:var(--wi);font-size:17px;line-height:1.7}
-body:not(.emb,.full) .quick{gap:10px;margin-bottom:18px}
+body:not(.emb,.full) .quick{gap:10px;margin-bottom:18px;min-height:44px}   /* 先留好位置，按鈕出現時不會把遊戲往下推 */
 body:not(.emb,.full) .quick a,body:not(.emb,.full) .note .btn{min-height:44px;padding:6px 18px;border:3px solid;border-color:#f8dc93 #8f6420 #8f6420 #f8dc93;border-radius:0;background:#e9c274;color:#2c1713;font:800 16px/1.4 "Noto Sans TC",system-ui,sans-serif;box-shadow:0 4px 5px #2b141066}
 body:not(.emb,.full) :is(.quick a,.note .btn):hover{background:#ffe3a0}body:not(.emb,.full) :is(.quick a,.note :is(a,.btn)):focus-visible{outline:3px solid #30120a;outline-offset:2px}
 body:not(.emb,.full) .stage{grid-area:4/1;width:calc(100% - 2*var(--n));margin:var(--n);border:0;border-radius:0;box-shadow:none;align-self:start}
@@ -403,6 +412,8 @@ body:not(.emb,.full) .pg-f::before{content:"";position:absolute;inset:-155px 0 a
 body:not(.emb,.full) .pg-f::after{content:"";position:absolute;left:50%;top:-190px;width:min(1100px,100% - 40px);height:165px;translate:-50%;pointer-events:none;background:url(img/page/palm.webp) 0 100%/auto 100% no-repeat,url(img/page/rope.webp) 100% 100%/auto 88% no-repeat;filter:drop-shadow(0 8px 5px #2b141080)}
 @media(prefers-color-scheme:dark){body:not(.emb,.full){--mul:#465dcb;--wi:#fff3dc}body:not(.emb,.full)::before,body:not(.emb,.full) .pg-f::after{filter:brightness(.62) saturate(.8)}body:not(.emb,.full) .quick a:focus-visible{outline-color:#ffd23f}}
 @media(pointer:coarse),(max-width:760px){body:not(.emb,.full) .pad+.meta{margin-top:16px}}
+/* 手機先看到遊戲：介紹只留一句，快速入口移到操作說明下面 */
+@media(max-width:760px){body:not(.emb,.full) .sub{margin:2px 0 8px}body:not(.emb,.full) .sub .lg{display:none}body:not(.emb,.full) .quick{grid-area:7/1;margin:18px 0 0}body:not(.emb,.full) .note{grid-area:8/1}}
 @media(max-width:760px){body:not(.emb,.full){--n:12px;background-size:auto,400px}body:not(.emb,.full)::before{height:78px;background-size:207px 78px}body:not(.emb,.full) .wrap{padding:8px 12px 0}body:not(.emb,.full) .quick{gap:8px}body:not(.emb,.full) .quick a{padding:6px 13px}body:not(.emb,.full) .note{padding:16px 18px}body:not(.emb,.full) .pg-f{margin-top:190px}body:not(.emb,.full) .pg-f::before{inset:-115px 0 auto;height:110px}body:not(.emb,.full) .pg-f::after{top:-140px;height:118px}}
 </style>
 </head>
@@ -411,11 +422,11 @@ body:not(.emb,.full) .pg-f::after{content:"";position:absolute;left:50%;top:-190
 <header class="pg-h"><div><a href="https://luoluo1030.github.io/fifth_wheel_v2/">← 回伍輪首頁</a><a href="https://luoluo1030.github.io/fifth_wheel_v2/#museum">看各展間</a></div></header>
 <div class="wrap" role="main">
   <h1>伍輪奇物博物館</h1>
-  <p class="sub">兩層樓、十四個展間。走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳服務台可製作數位紀念門票，復古電梯通往 2F。</p>
+  <p class="sub">兩層樓、十四個展間。<span class="lg">走過門口就到隔壁展間，每間第一次進去都能蓋章；大廳服務台可製作數位紀念門票，復古電梯通往 2F。</span></p>
   <nav class="quick" aria-label="快速入口（不用走路）" id="quick"></nav>
   <div class="stage" id="stage">
     <canvas id="cv" tabindex="0" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
-    <div class="load" id="load">博物館開門中…</div>
+    <div class="load" id="load"><i class="dr"></i><i class="dr r"></i><div role="status">博物館開門中…<b><i id="loadbar"></i></b></div></div>
     <div class="floor" id="floor">1F 博物館大廳</div>
     <div class="mini" aria-hidden="true"><canvas id="mm2" width="132" height="148"></canvas><canvas id="mm1" width="132" height="148"></canvas></div>
     <div class="hint" id="hint" hidden></div>
@@ -468,7 +479,7 @@ body:not(.emb,.full) .pg-f::after{content:"";position:absolute;left:50%;top:-190
     <div class="joy" id="joy" role="application" aria-label="搖桿：按住往任何方向拖"><i></i></div>
     <button type="button" class="ab" id="abtn" aria-label="調查"><canvas id="abc" width="24" height="24"></canvas></button>
   </div>
-  <div class="meta"><span>電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>1</kbd>～<kbd>5</kbd> 或左下角 😊 做動作，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>G</kbd> 地圖、<kbd>P</kbd> 護照、<kbd>F</kbd> 全螢幕。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。手機：用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。</span><span id="prog"></span></div>
+  <div class="meta"><span class="k-pc">電腦：<kbd>方向鍵</kbd>／<kbd>WASD</kbd> 移動（可斜走），滑鼠在畫面上按住拖曳也能當搖桿，<kbd>空白鍵</kbd>／<kbd>Enter</kbd> 調查、對話，<kbd>Esc</kbd> 關閉，<kbd>1</kbd>～<kbd>5</kbd> 或左下角 😊 做動作，<kbd>R</kbd> 或右上角 🎲 隨機傳送。<kbd>G</kbd> 地圖、<kbd>P</kbd> 護照、<kbd>F</kbd> 全螢幕。<kbd>M</kbd> 或右上角 🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放）。</span><span class="k-ph">用下方搖桿往任何方向走，或在畫面上按住拖曳；點地板、展品、人物或發光的門口會自動走過去。紫色放大鏡是調查和對話，😊 做動作，🎲 隨機傳送，🔊 開關音樂（每間房都有自己的配樂，點一下畫面才會開始播放），下排按鈕是地圖、護照和全螢幕。</span><span id="prog"></span></div>
   <div class="note"><b>試玩版</b><span id="roomcount">1F 9 間、2F 5 間可以蓋章，另有 3 間預留空房。</span>展品內容是網站上的真實資料，進度只存在這個瀏覽器裡。想玩最早的俯視角版本：<a href="classic/">舊版博物館</a>。<br><button class="btn" type="button" id="reset" style="margin-top:8px">重置參觀進度</button></div>
 </div>
 <footer class="pg-f"><p>© 珞珞・伍輪 Fifth Wheel</p><p><a href="https://luoluo1030.github.io/fifth_wheel_v2/">回首頁</a><a href="https://luoluo1030.github.io/fifth_wheel_v2/privacy/">隱私說明與素材聲明</a></p></footer>
@@ -1530,9 +1541,10 @@ async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await 
 // 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
 let ROOF=null;const roofLoad=loadImg('img/rooms/roof.webp').then(i=>ROOF=i);
 const drawRoof=(r,x,y,g=cx)=>{if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
-await Promise.all([roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})]);
+{const L=[roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})];let n=0;const bar=$('loadbar');
+  await Promise.all(L.map(p=>p.then(()=>{n++;if(bar)bar.style.scale=n/L.length+' 1'})))}
 [...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,id==='visitor'&&a.xspr].filter(Boolean))])].forEach(loadSpr);
-$('load').remove();
+
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
 function sprFoot(g,name,f,x,y,k=1){const a=IMG[name];if(!a)return;const c=f%a.cols,r=Math.floor(f/a.cols),w=a.fw*k,h=a.fh*k;g.drawImage(a.img,c*a.fw,r*a.fh,a.fw,a.fh,x-w/2,y-h,w,h)}
 function spr(g,name,f,x,y){const a=IMG[name];if(!a)return;const fw=a.fw,fh=a.fh,k=a.s||1,c=f%a.cols,r=Math.floor(f/a.cols);g.drawImage(a.img,c*fw,r*fh,fw,fh,x,y,fw/k,fh/k)}
@@ -3054,7 +3066,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
   cx.restore();
   // 拖曳搖桿
   if(DRAG&&DRAG.on){cx.setTransform(dpr,0,0,dpr,0,0);cx.globalAlpha=.35;cx.fillStyle='#fff';cx.beginPath();cx.arc(DRAG.sx,DRAG.sy,46,0,Math.PI*2);cx.fill();cx.globalAlpha=.75;cx.beginPath();cx.arc(DRAG.sx+(JOY?JOY[0]:0)*46,DRAG.sy+(JOY?JOY[1]:0)*46,20,0,Math.PI*2);cx.fill();cx.globalAlpha=1}
-  const hint=$('hint');const lab=tg?tg.lab:'';hint.hidden=!lab||busy();hint.textContent=lab?(lab+(COARSE?'（點 A）':'（空白鍵／點一下）')):'';
+  const hint=$('hint');const lab=tg?tg.lab:'';hint.hidden=!lab||busy();hint.textContent=lab?(lab+(COARSE?'（點放大鏡）':'（空白鍵／點一下）')):'';
   tapHint();requestAnimationFrame(frame)}
 /* ---------- 小地圖 ---------- */
 function drawMini(){for(const fl of [1,2]){const c=$('mm'+fl),g=c.getContext('2d');g.clearRect(0,0,132,148);
@@ -3141,6 +3153,7 @@ $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(
 const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
 await enter(START,...(START==='lobby'?SPAWN:[...ROOMS[START].center,'up']));renderQuick();
 banner(ROOMS[START].name,ROOMS[START].floor+'F');
+{const l=$('load');l.classList.add('open');setTimeout(()=>l.remove(),600)}   // 第一間房畫好了才開門
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
     const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
