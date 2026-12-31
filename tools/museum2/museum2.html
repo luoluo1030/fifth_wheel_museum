@@ -35,14 +35,20 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px;pointer-events:none;white-space:nowrap}
 @media (max-width:760px){.hint{top:44px;left:10px;transform:none;max-width:calc(100% - 135px);overflow:hidden;text-overflow:ellipsis}}
 .load{position:absolute;inset:0;z-index:20;overflow:hidden;color:#ffe9c4;font-weight:900}
-/* 載入時是關著的兩扇大門，圖載好就往兩邊打開 */
-.load .dr{position:absolute;inset:0 50% 0 0;box-sizing:border-box;border:10px solid #3b2112;border-right:3px solid #d6a447;background:linear-gradient(#0000 47%,#3b2112 47% 53%,#0000 53%),repeating-linear-gradient(90deg,#6b3a20 0 34px,#5d331d 34px 37px);box-shadow:inset 0 0 0 3px #d6a447,inset 0 0 40px #1b1410b0;transition:translate .55s ease-in}
-.load .dr::after{content:"";position:absolute;right:12px;top:50%;width:16px;height:16px;translate:0 -50%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#d6a447 45%,#8f6420)}
-.load .dr.r{inset:0 0 0 50%;border:10px solid #3b2112;border-left:3px solid #d6a447}.load .dr.r::after{right:auto;left:12px}
-.load div{position:absolute;left:50%;top:50%;translate:-50% -50%;min-width:200px;padding:14px 22px;text-align:center;background:#2c1713;border:3px solid #d6a447;box-shadow:0 6px 14px #1b141099}
-.load b{display:block;height:10px;margin-top:10px;border:2px solid #8f6420;background:#1b1410}#loadbar{display:block;height:100%;width:100%;transform-origin:0 50%;scale:0 1;background:#f8dc93;transition:scale .2s}
-.load.open{pointer-events:none}.load.open div{display:none}.load.open .dr{translate:-101%}.load.open .dr.r{translate:101%}
-@media(prefers-reduced-motion:reduce){.load .dr,#loadbar{transition:none}}
+/* 載入時是關著的胡桃木大門：黃銅輪子跟著進度（--p，0～1）轉，載完從中間往兩邊打開。
+   圖在 img/page/door*.webp，--u 是原圖 1px 在畫面上的大小；方形畫面（手機）用少一排鑲板的 door_sq */
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+.load{container-type:size;perspective:1100px;--p:0;transition:--p .35s}
+.load .dr{--u:max(100cqw/1536,100cqh/1024);position:absolute;inset:0 50% 0 0;overflow:hidden;transform-origin:0 50%;background:#4a2714 url(img/page/door.webp) 0 50%/calc(var(--u)*1536) auto no-repeat;background-position:left calc(100cqw/2 - var(--u)*768) top 50%;transition:transform .9s cubic-bezier(.5,0,.75,.6) .35s,filter .9s .35s}
+.load .dr.r{inset:0 0 0 50%;transform-origin:100% 50%;background-position:left calc(var(--u)*-768) top 50%}
+.load .dr::before,.load .dr::after{content:"";position:absolute;left:100%;top:calc(50% - var(--u)*23);aspect-ratio:1;translate:-50% -50%;border-radius:50%}.load .dr.r::before,.load .dr.r::after{left:0}
+.load .dr::before{width:calc(var(--u)*574);background:conic-gradient(#7a5230 calc(var(--p)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%);mix-blend-mode:color-dodge;transition:opacity .35s .15s}
+.load .dr::after{width:calc(var(--u)*494);background:url(img/page/door_wheel.webp) 50%/100% no-repeat;rotate:calc(var(--p)*432deg)}
+@container (max-aspect-ratio:5/4){.load .dr{--u:max(100cqw/1024,100cqh/1024);background-image:url(img/page/door_sq.webp);background-size:calc(var(--u)*1024) auto;background-position-x:left calc(100cqw/2 - var(--u)*512)}.load .dr.r{background-position-x:left calc(var(--u)*-512)}}
+.load div{position:absolute;left:50%;bottom:3.5%;translate:-50%;min-width:190px;padding:8px 18px 10px;text-align:center;background:#2c1713;border:3px solid #d6a447;box-shadow:0 6px 14px #1b141099;transition:opacity .3s}
+.load b{display:block;height:10px;margin-top:6px;border:2px solid #8f6420;background:#1b1410}#loadbar{display:block;height:100%;width:100%;transform-origin:0 50%;scale:var(--p) 1;background:#f8dc93}
+.load.open{pointer-events:none}.load.open div,.load.open .dr::before{opacity:0}.load.open .dr{transform:rotateY(-95deg);filter:brightness(.55)}.load.open .dr.r{transform:rotateY(95deg)}
+@media(prefers-reduced-motion:reduce){.load,.load .dr,.load div{transition:none}.load .dr::after{rotate:none}.load.open .dr{visibility:hidden}}
 .k-ph{display:none}@media(pointer:coarse){.k-pc{display:none}.k-ph{display:inline}}
 .fade{position:absolute;inset:0;background:#1b1410;opacity:0;pointer-events:none;transition:opacity .22s}
 .fade.on{opacity:1}
@@ -575,8 +581,8 @@ async function loadSpr(n){if(SP[n])return SP[n];const fr=SPR[n]||[];SP[n]=await 
 // 屋頂尖角：橫梁的尖頂在房間圖上緣以上，另外一張小圖，每個時段一列（200×44），貼在 x=650
 let ROOF=null;const roofLoad=loadImg('img/rooms/roof.webp').then(i=>ROOF=i);
 const drawRoof=(r,x,y,g=cx)=>{if(ROOF&&r.roof?.[PERIOD])g.drawImage(ROOF,0,PERIOD*44,200,44,x+650,y-44,200,44)};
-{const L=[roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})];let n=0;const bar=$('loadbar');
-  await Promise.all(L.map(p=>p.then(()=>{n++;if(bar)bar.style.scale=n/L.length+' 1'})))}
+{const L=[roofLoad,pic(ROOMS.lobby.img),loadSpr(ACTORS.visitor?.spr||'c_visitor'),...Object.entries(ASSETS).map(async([k,v])=>{const i=await loadImg(v.src);if(i)IMG[k]={img:i,...v}})];let n=0;const door=$('load');
+  await Promise.all(L.map(p=>p.then(()=>{n++;door?.style.setProperty('--p',n/L.length)})))}
 [...new Set(['c_luoluo','c_noreen','c_cc','c_plum','c_guest1','c_guest2','c_guest3','p_beast','p_orange','p_tofu','i_items',...Object.entries(ACTORS).flatMap(([id,a])=>[a.spr||'c_'+id,id==='visitor'&&a.xspr].filter(Boolean))])].forEach(loadSpr);
 
 for(const [k,v] of [['--dlg','ui_dialog_9s'],['--np','ui_nameplate_9s'],['--nx','ui_next_arrow']])if(ASSETS[v])document.documentElement.style.setProperty(k,`url(${ASSETS[v].src})`);
@@ -1739,7 +1745,7 @@ $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(
 const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
 await enter(START,...(START==='lobby'?SPAWN:[...ROOMS[START].center,'up']));renderQuick();
 banner(ROOMS[START].name,ROOMS[START].floor+'F');
-{const l=$('load');l.classList.add('open');setTimeout(()=>l.remove(),600)}   // 第一間房畫好了才開門
+{const l=$('load');l.classList.add('open');setTimeout(()=>l.remove(),1300)}   // 第一間房畫好了才開門
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
     const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
