@@ -35,20 +35,38 @@ h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900}
 .hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--card);border:2px solid var(--ink);border-radius:99px;padding:2px 12px;font-weight:700;font-size:13px;pointer-events:none;white-space:nowrap}
 @media (max-width:760px){.hint{top:44px;left:10px;transform:none;max-width:calc(100% - 135px);overflow:hidden;text-overflow:ellipsis}}
 .load{position:absolute;inset:0;z-index:20;overflow:hidden;color:#ffe9c4;font-weight:900}
-/* 載入時是關著的胡桃木大門：黃銅輪子跟著進度（--p，0～1）轉，載完從中間往兩邊打開。
+/* 載入時是關著的胡桃木大門：黃銅輪子跟著進度（--p，0～1）轉，載完從中間往外打開。
+   每扇門是立體的：正面 .fc、背面 .bk、門邊 .ed（厚度 --t），輪子是六層疊起來的 <s>，凸在門前面。
    圖在 img/page/door*.webp，--u 是原圖 1px 在畫面上的大小；方形畫面（手機）用少一排鑲板的 door_sq */
 @property --p{syntax:"<number>";inherits:true;initial-value:0}
-.load{container-type:size;perspective:1100px;--p:0;transition:--p .35s}
-.load .dr{--u:max(100cqw/1536,100cqh/1024);position:absolute;inset:0 50% 0 0;overflow:hidden;transform-origin:0 50%;background:#4a2714 url(img/page/door.webp) 0 50%/calc(var(--u)*1536) auto no-repeat;background-position:left calc(100cqw/2 - var(--u)*768) top 50%;transition:transform .9s cubic-bezier(.5,0,.75,.6) .35s,filter .9s .35s}
-.load .dr.r{inset:0 0 0 50%;transform-origin:100% 50%;background-position:left calc(var(--u)*-768) top 50%}
-.load .dr::before,.load .dr::after{content:"";position:absolute;left:100%;top:calc(50% - var(--u)*23);aspect-ratio:1;translate:-50% -50%;border-radius:50%}.load .dr.r::before,.load .dr.r::after{left:0}
-.load .dr::before{width:calc(var(--u)*574);background:conic-gradient(#7a5230 calc(var(--p)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%);mix-blend-mode:color-dodge;transition:opacity .35s .15s}
-.load .dr::after{width:calc(var(--u)*494);background:url(img/page/door_wheel.webp) 50%/100% no-repeat;rotate:calc(var(--p)*432deg)}
-@container (max-aspect-ratio:5/4){.load .dr{--u:max(100cqw/1024,100cqh/1024);background-image:url(img/page/door_sq.webp);background-size:calc(var(--u)*1024) auto;background-position-x:left calc(100cqw/2 - var(--u)*512)}.load .dr.r{background-position-x:left calc(var(--u)*-512)}}
+.load{container-type:size;perspective:900px;--p:0;transition:--p .35s}@media(max-width:760px){.load{perspective:420px}}
+.load .dr{--u:max(100cqw/1536,100cqh/1024);--w:768;--img:url(img/page/door.webp);--t:calc(var(--u)*64);--z:-1;position:absolute;inset:0 50% 0 0;transform-style:preserve-3d;transform-origin:0 50%}
+.load .dr.r{--z:1;inset:0 0 0 50%;transform-origin:100% 50%}
+@container (max-aspect-ratio:5/4){.load .dr{--u:max(100cqw/1024,100cqh/1024);--w:512;--img:url(img/page/door_sq.webp)}}
+.load u,.load s{position:absolute;inset:0;overflow:hidden;text-decoration:none;backface-visibility:hidden}
+.load .fc,.load .bk{background:#4a2714 var(--img) left calc(50cqw - var(--u)*var(--w)) top 50%/calc(var(--u)*var(--w)*2) auto no-repeat}
+.load .r .fc,.load .dr:not(.r) .bk{background-position:left calc(var(--u)*var(--w)*-1) top 50%}.load .r .bk{background-position:left calc(50cqw - var(--u)*var(--w)) top 50%}
+.load .bk{transform:translateZ(calc(var(--t)*-1)) rotateY(180deg)}
+.load .ed{inset:0 auto 0 100%;width:var(--t);transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#d6a447 0 7%,#5a3a12 7% 10%,#0000 10% 90%,#5a3a12 90% 93%,#d6a447 93%),linear-gradient(#0000 41%,#5a3a12 41% 41.6%,#d6a447 41.6% 54%,#5a3a12 54% 54.6%,#0000 54.6%) 50%/34% 100% no-repeat,linear-gradient(90deg,#5a2f1a,#8a5129 50%,#5a2f1a)}
+.load .r .ed{inset:0 100% 0 auto;transform-origin:100% 50%;transform:rotateY(-90deg)}
+.load .fc::before,.load s::after{content:"";position:absolute;left:100%;top:calc(50% - var(--u)*23);aspect-ratio:1;translate:-50% -50%;border-radius:50%}.load .r .fc::before,.load .r s::after{left:0}
+.load .fc::before{width:calc(var(--u)*574);background:conic-gradient(#7a5230 calc(var(--p)*360deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 90%,#000 91%);mask:radial-gradient(closest-side,#0000 90%,#000 91%);mix-blend-mode:color-dodge;transition:opacity .35s .15s}
+.load .fc::after,.load .bk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1b1410 0,#1b141066 100%);opacity:0}.load .r .fc::after{background:linear-gradient(-90deg,#1b1410 0,#1b141066 100%)}
+.load .bk::after{opacity:.55;background:linear-gradient(90deg,#1b141000,#1b1410)}.load .r .bk::after{background:linear-gradient(-90deg,#1b141000,#1b1410)}
+/* 輪子每一層只露出自己這扇門的那一半；下面幾層壓暗，看起來就是輪子的厚度 */
+.load s{backface-visibility:visible;transform:translateZ(calc(var(--u)*var(--h)))}.load s::after{width:calc(var(--u)*494);background:url(img/page/door_wheel.webp) 50%/100% no-repeat;rotate:calc(var(--p)*432deg);filter:brightness(.45)}
+.load s:nth-of-type(1){--h:5}.load s:nth-of-type(2){--h:10}.load s:nth-of-type(3){--h:15}.load s:nth-of-type(4){--h:20}.load s:nth-of-type(5){--h:25}.load s:nth-of-type(6){--h:30}.load s:nth-of-type(6)::after{filter:none}
+.load::before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 45% 75% at 50% 48%,#ffe2a0,#ffc86a66 45%,#0000 75%),linear-gradient(90deg,#1b1410,#1b141000 45% 55%,#1b1410)}
 .load div{position:absolute;left:50%;bottom:3.5%;translate:-50%;min-width:190px;padding:8px 18px 10px;text-align:center;background:#2c1713;border:3px solid #d6a447;box-shadow:0 6px 14px #1b141099;transition:opacity .3s}
 .load b{display:block;height:10px;margin-top:6px;border:2px solid #8f6420;background:#1b1410}#loadbar{display:block;height:100%;width:100%;transform-origin:0 50%;scale:var(--p) 1;background:#f8dc93}
-.load.open{pointer-events:none}.load.open div,.load.open .dr::before{opacity:0}.load.open .dr{transform:rotateY(-95deg);filter:brightness(.55)}.load.open .dr.r{transform:rotateY(95deg)}
-@media(prefers-reduced-motion:reduce){.load,.load .dr,.load div{transition:none}.load .dr::after{rotate:none}.load.open .dr{visibility:hidden}}
+.load.open{pointer-events:none}.load.open div,.load.open .fc::before{opacity:0}
+.load.open .dr{animation:dr-open 1.7s .35s both}.load.open .fc::after{animation:dr-shade 1.7s .35s both}.load.open::before{animation:dr-glow 1.7s .35s both}
+@keyframes dr-open{0%{transform:none;animation-timing-function:ease-out}14%{transform:rotateY(calc(var(--z)*7deg));animation-timing-function:ease-in-out}22%{transform:rotateY(calc(var(--z)*6deg));animation-timing-function:cubic-bezier(.4,0,.75,.7)}
+  78%{transform:rotateY(calc(var(--z)*64deg));animation-timing-function:cubic-bezier(.3,.4,.6,1)}
+  100%{transform:translateX(calc(var(--z)*var(--t)*1.4)) rotateY(calc(var(--z)*100deg))}}
+@keyframes dr-shade{24%{opacity:.1}70%,100%{opacity:.75}}
+@keyframes dr-glow{0%{opacity:1}35%{opacity:.85}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.load,.load div,.load .fc::before{transition:none}.load s::after{rotate:none}.load.open .dr{animation:none;visibility:hidden}.load.open::before{animation:none}}
 .k-ph{display:none}@media(pointer:coarse){.k-pc{display:none}.k-ph{display:inline}}
 .fade{position:absolute;inset:0;background:#1b1410;opacity:0;pointer-events:none;transition:opacity .22s}
 .fade.on{opacity:1}
@@ -432,7 +450,7 @@ body:not(.emb,.full) .pg-f::after{content:"";position:absolute;left:50%;top:-190
   <nav class="quick" aria-label="快速入口（不用走路）" id="quick"></nav>
   <div class="stage" id="stage">
     <canvas id="cv" tabindex="0" role="img" aria-label="伍輪奇物博物館。可用方向鍵移動、空白鍵調查，或點地板走過去。"></canvas>
-    <div class="load" id="load"><i class="dr"></i><i class="dr r"></i><div role="status">博物館開門中…<b><i id="loadbar"></i></b></div></div>
+    <div class="load" id="load"><i class="dr"><u class="bk"></u><u class="ed"></u><u class="fc"></u><s></s><s></s><s></s><s></s><s></s><s></s></i><i class="dr r"><u class="bk"></u><u class="ed"></u><u class="fc"></u><s></s><s></s><s></s><s></s><s></s><s></s></i><div role="status">博物館開門中…<b><i id="loadbar"></i></b></div></div>
     <div class="floor" id="floor">1F 博物館大廳</div>
     <div class="mini" aria-hidden="true"><canvas id="mm2" width="132" height="148"></canvas><canvas id="mm1" width="132" height="148"></canvas></div>
     <div class="hint" id="hint" hidden></div>
@@ -1745,7 +1763,7 @@ $('quick').addEventListener('click',e=>{const a=e.target.closest('[data-r]');if(
 const START=PREVIEW&&ROOMS[PREVIEW.room]?PREVIEW.room:'lobby';
 await enter(START,...(START==='lobby'?SPAWN:[...ROOMS[START].center,'up']));renderQuick();
 banner(ROOMS[START].name,ROOMS[START].floor+'F');
-{const l=$('load');l.classList.add('open');setTimeout(()=>l.remove(),1300)}   // 第一間房畫好了才開門
+{const l=$('load');l.classList.add('open');setTimeout(()=>l.remove(),2100)}   // 第一間房畫好了才開門
 window.__fw={
   doorCheck(){const out=[];for(const [id,r] of Object.entries(ROOMS)){const n=roomNav(r);
     const starts=[['center',...r.center],...Object.entries(r.doors).map(([d,o])=>[d,o.sx,o.sy])];
