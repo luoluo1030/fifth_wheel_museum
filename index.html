@@ -1520,7 +1520,7 @@ if(EMB){document.body.classList.add('emb');postH=()=>{if(!FULL)parent.postMessag
 const FRAME=(()=>{try{return EMB&&window.frameElement||null}catch(e){return null}})();
 // 主網站切到別頁時框架會被藏起來：音樂和畫面都先停，回來再繼續
 let AWAY=false;
-const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r},'*');return true}return false};
+const goSite=r=>{if(EMB){parent.postMessage({fw:'museum-go',hash:r||'#home'},'*');return true}return false};
 const SITE='https://luoluo1030.github.io/fifth_wheel_v2/';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* 匿名使用統計（2026-12-22）：只在正式網站，離開或切到背景時送一次「發生過哪些事、玩了幾分鐘」。沒有代號，不存在玩家的裝置；
@@ -1555,11 +1555,12 @@ const IMG={},PIC={};
 const loadImg=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src.startsWith('img/rooms/')?src+'?v=e6bc5274f4':src});// 房間圖內容變了，版本碼就變，存檔後重新整理不會看到舊圖
 // 房間圖：白天 scene-<房>.webp，傍晚／晚上／凌晨 scene-<房>_1／_2／_3.webp，只下載現在這個時段。
 // 時段圖抓不到（剛換版、舊檔）就先用白天那張，不讓房間變成全黑。
+// 抓失敗的不記住，下次要用時會再抓一次
 const pic=src=>PIC[src]||(PIC[src]=(async()=>{
   const own=PREVIEW?.img[src.replace(/\?v=.*$/,'')];if(own)return loadImg(own);
   const im=await loadImg(src),m=im?null:src.match(/^(img\/rooms\/scene-[a-z0-9-]+)_[123]\.webp$/);
   return m?pic(m[1]+'.webp'):im;
-})());
+})().then(im=>{if(!im)delete PIC[src];return im}));
 // 角色圖同檔名換圖時，版本碼會跟著變，才不會站立是舊圖、走路是新圖
 const sprSrc=(n,i)=>`img/spr/${n}_${i}.webp?v=cebc5a2b98`,plainSrc=s=>s.replace(/\?v=.*$/,'');
 const SP={};// SP[name]=[img,...]
@@ -1722,15 +1723,17 @@ const closeDlg=()=>{Q=[];clearInterval(typing);typing=null;dlg.hidden=true;cur=n
 let tT;function toast(m,icon){const t=$('toast');t.innerHTML='';if(icon&&IMG[icon]){const c=document.createElement('canvas');c.width=16;c.height=16;paintTo(c,icon,1);t.appendChild(c)}else if(icon&&icon.src){const i=new Image();i.src=icon.src;if(icon.cls)i.className=icon.cls;t.appendChild(i)}t.append(m);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 let bT;function banner(a,b){const e=$('banner');e.innerHTML='';const s=document.createElement('small');s.textContent=b;e.append(a,s);e.classList.add('on');clearTimeout(bT);bT=setTimeout(()=>e.classList.remove('on'),1500)}
 const ACH={'初來乍到':'ui_achv_first_visit','全館制霸':'ui_achv_all_rooms','精神抗性':'ui_achv_mental_resistance','月下知音':'ui_achv_moon_listener','專業鏟屎官':'ui_achv_pet_keeper','館長的朋友':'ui_achv_curator_friend','博物館驚魂夜':'ui_achv_night_museum','彩蛋獵人':'ui_achv_easter_egg','伍輪榮譽館員':'ui_achv_honorary_member','豆包捕手':'ui_achv_pet_keeper','街機廳霸主':'ui_achv_all_rooms','路線達人':'ui_achv_first_visit'};
+// 延後才做的成就：途中按了「重置參觀進度」就作廢，不會寫進剛清空的進度
+const later=(f,ms)=>{const sv=SV;setTimeout(()=>{if(SV===sv)f()},ms)};
 function ach(n,msg){if(SV.ach.includes(n))return;SV.ach.push(n);save();setTimeout(()=>MuseumAudio.sfx('ach'),300);setTimeout(()=>toast('成就解鎖：'+n,ACH[n]),300);if(msg)setTimeout(()=>say('sys',[msg]),900);
-  if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))setTimeout(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
+  if(SV.ach.length>=8&&!SV.ach.includes('伍輪榮譽館員'))later(()=>ach('伍輪榮譽館員'),3000);renderQuick()}
 const stampSrc=rid=>'img/stamps/'+rid+'.webp';// 每間展間一枚圓章，檔名就是房間代號
 function stamp(rid){if(ROOMS[rid].reserved||SV.st.includes(rid))return;SV.st.push(rid);save();setTimeout(()=>MuseumAudio.sfx('stamp'),650);
   // 章的圖先下載好再跳通知，不然圓圈裡會先空一下；網路太慢最多等 2 秒
   const pic=new Image();pic.src=stampSrc(rid);const got=pic.decode?pic.decode().catch(()=>{}):Promise.resolve(),msg=`蓋到「${ROOMS[rid].name}」的章！（${SV.st.length}/${ST_ROOMS.length}）`;
   setTimeout(()=>Promise.race([got,new Promise(r=>setTimeout(r,2000))]).then(()=>toast(msg,{src:stampSrc(rid),cls:'st'})),700);
   if(SV.st.length===NEED)setTimeout(()=>say('sys',[`護照上已經蓋了 ${NEED} 個章。`,'大廳寶箱的鎖好像鬆開了……回大廳看看吧。']),1800);
-  if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});setTimeout(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
+  if(SV.st.length===ST_ROOMS.length){if(!RM)for(let i=0;i<18;i++)fx.push({n:'fx_confetti',sx:Math.random(),sy:-.05-Math.random()*.1,vy:.5+Math.random()*.6,t0:performance.now()+i*60,len:6,dur:120,life:3200,screen:1});later(()=>ach('全館制霸','十四個展間全部蓋到章了！你已經是伍輪博物館的老朋友了。'),1500)}
   renderQuick()}
 function openSite(r){if(goSite(r))return;const a=document.createElement('a');a.href=SITE+r;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 /* 番外篇「閉館之後」在 fifth_wheel_v2 的 after-hours/，只有晚上時段（19–隔天 3 點）大門才有。
@@ -1862,7 +1865,7 @@ function drawGuideMarker(){
 
 /* ---------- 大廳紀念入場券 ---------- */
 const ticket=$('ticket'),ticketCanvas=$('ticket-canvas'),ticketName=$('ticket-name');
-const TICKET_KEY='fw-museum-ticket-v1';
+const TICKET_KEY=PREVIEW?'fw-museum-ticket-preview':'fw-museum-ticket-v1';// 編輯器試玩不動到正式的票
 const TICKET_AVATARS=Object.fromEntries(TICKET_DOC.avatars.filter(a=>!a.hide).map(a=>[a.id,a])),TICKET_COLORS=Object.fromEntries(TICKET_DOC.colors.map(c=>[c.id,c]));
 // 頭像來源：上傳的圖、人物名冊裡的角色，或內建角色圖
 const ticketFace=id=>{const a=TICKET_AVATARS[id];return a.src||sprSrc(a.actor?ACTORS[a.actor]?.spr||a.actor:id,0)};
@@ -2739,7 +2742,7 @@ async function checkLive(){if(AWAY||document.hidden)return;for(const n of Object
 checkLive();setInterval(checkLive,120000);
 setInterval(()=>{const p=periodNow();if(p===PERIOD)return;PERIOD=p;MuseumAudio.room(RID,PERIOD);
   for(const r of Object.values(ROOMS))r.img=p?r.img0.replace('.webp',`_${p}.webp`):r.img0;
-  for(const k in IM)delete IM[k];const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur)BG=i;preload(RID)})},60000);
+  for(const k in IM)delete IM[k];const cur=R;pic(cur.img).then(i=>{IM[cur.img]=i;if(R===cur&&i)BG=i;preload(RID)})},60000);
 const PETLINE=['牠瞇起眼睛，發出呼嚕聲。','牠把頭往你手上蹭了蹭。','牠翻了個身，露出肚子……但你知道那是陷阱。','牠看了你一眼，又繼續睡。'];
 function petPet(a){SV.pets=(SV.pets||0)+1;save();if(SV.pets>=5)ach('專業鏟屎官');burst('fx_heart',a.x,a.y-50,3);a.react=performance.now()+1800;a.path=[];reactAct(a);
   if(a.shy){a.react=performance.now()+2500;say('sys',['豆包整隻僵住了。','你輕輕摸了一下……牠沒有逃！','（豆包用一種「好吧就這一次」的眼神看著你）']);ach('豆包捕手');return}
@@ -2812,7 +2815,7 @@ async function preload(rid){
 async function enter(rid,x,y,dir){
   const im=await pic(ROOMS[rid].img);RID=rid;R=ROOMS[rid];buildGrid();BG=im;IM[R.img]=im;
   const p=nearestPt(x,y)||R.center;P.x=p[0];P.y=p[1];P.path=[];P.retry=0;P.dir=dir||'up';pendingAct=null;TR=null;entryDoor=null;
-  spawnNpc();visit(rid);camSnap=true;
+  spawnNpc();arrive(rid);camSnap=true;
   preload(rid)}
 /* ---------- 人物：名冊與時間表 ---------- */
 for(const [id,a] of Object.entries(ACTORS)){if(a.name&&!a.builtin)NAME[id]=a.name;if(a.twitch)LOGIN[id]=a.twitch}
@@ -2840,6 +2843,12 @@ function scheduleTick(t){
     else if(a&&here&&a.slot!==s&&!a.leaving)setMode(a,s,true);
     else if(!a&&here){const d=nearestDoor(...slotPos(s)),n=mkNpc(id,s,d?[d[2],d[3]]:null);if(n)NPC.push(n)}}}
 function visit(rid){stat('',rid);MuseumAudio.room(rid,PERIOD);if(!SV.seen.includes(rid)){SV.seen.push(rid);save()}stamp(rid);$('floor').textContent=`${R.secret?'密室':R.floor+'F'} ${R.name}`+(FEST?`・${FEST.name}`:'');drawMini();updateGuideRoute()}
+// 房間的圖還沒到時先不算進門（不蓋章、不換音樂），畫得出來才算
+let LATE='';function arrive(rid){LATE='';if(BG)visit(rid);else LATE=rid}
+let bgAsk=0,bgFrom=0;
+function waitBG(t,ms){if(!bgFrom){bgFrom=t;bgAsk=0}
+  if(TR)TR.t0+=ms;// 走進門的動畫等圖到了再開始
+  if(t>=bgAsk){if(bgAsk)toast('這間的圖還在下載，請等一下');bgAsk=t+3000;const r=R;pic(r.img).then(i=>{if(i)IM[r.img]=i})}}
 // 電梯（換樓層）才用淡出淡入
 async function travel(rid,place){if(fading||TR)return;fading=true;closeTicket();closeGuide();closeDlg();held.clear();JOY=null;$('fade').classList.add('on');
   await new Promise(r=>setTimeout(r,RM?0:260));await place();
@@ -2857,13 +2866,13 @@ function useDoor(d){
   const finish=route.length?route[route.length-1]:start;
   if(Math.hypot(finish[0]-end[0],finish[1]-end[1])>1){toast('門口目前無法通行');return}
   closeDlg();held.clear();JOY=null;pendingAct=null;
-  RID=o.to;R=B;buildGrid();BG=IM[B.img]||null;pic(B.img).then(i=>{IM[B.img]=i;if(R===B)BG=i});preload(o.to);
+  RID=o.to;R=B;buildGrid();BG=IM[B.img]||null;preload(o.to);
   P.path=[];P.retry=0;[P.x,P.y]=start;
   const first=route[0]||end;P.dir=dirOf(first[0]-start[0],first[1]-start[1]);
   // The old/new room crossfade is visual only. Movement in the destination
   // follows a verified route inside the destination's collision mask.
   const length=MuseumNav.routeLength(start,route),duration=RM?1:Math.max(620,length/230*1000);
-  TR={A,t0:performance.now(),dur:duration,start,route,length};spawnNpc();entryDoor=OPP[d];visit(RID);
+  TR={A,t0:performance.now(),dur:duration,start,route,length};spawnNpc();entryDoor=OPP[d];arrive(RID);
   banner(R.name,`${R.floor}F`);
 }
 function ride(rid,hid){MuseumAudio.sfx('ding');travel(rid,()=>{const h=ROOMS[rid].hot.find(x=>x.id===hid);return enter(rid,h?h.ax:ROOMS[rid].center[0],(h?h.ay:ROOMS[rid].center[1])+30,'down')})}
@@ -3055,12 +3064,14 @@ function drawNeighbors(){const fl=R.floor,list=Object.values(ROOMS).filter(r=>r.
   const n=neighborLayer(list);cx.globalAlpha=.5;cx.drawImage(n.c,n.x,n.y,n.w,n.h);cx.globalAlpha=1}
 let tapMark=null,last=performance.now();
 let stepK=-1;// 腳步聲：每走 290ms 一步
-function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+function frame(t){const ms=t-last,dt=Math.min(.05,ms/1000);last=t;
   // 被藏起來（畫布大小是 0，照畫會出錯、之後整個停住），或街機、塗鴉板蓋住畫面時不重畫（先畫兩格讓底圖是最新的）
   if(!(AG.isOpen()||DD.isOpen()))still=0;else if(still<2)still++;if(AWAY||still===2||!cv.width||!cv.height){requestAnimationFrame(frame);return}
-  if(!BG){BG=IM[R.img]||null;if(!BG){requestAnimationFrame(frame);return}}
+  if(!BG){BG=IM[R.img]||null;if(!BG){waitBG(t,ms);requestAnimationFrame(frame);return}}
+  bgFrom=0;if(LATE)arrive(LATE);
   if(TR)stepTR(dt);else stepActor(P,dt);
   if(P.moving){const k=Math.floor(P.walkT/290);if(k!==stepK){stepK=k;MuseumAudio.sfx('step')}}else stepK=-1;scheduleTick(t);for(const a of NPC){stepActor(a,dt);wander(a,t);actTick(a,t)}actTick(P,t);checkDoors();
+  if(!BG){requestAnimationFrame(frame);return}// 剛走進一間圖還沒下載好的房間：這一格先不畫
   updCam(dt);
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#2b2826';cx.fillRect(0,0,cv.width,cv.height);
   cx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
