@@ -14,7 +14,7 @@ if(edited){
 }
 let clock=1000,raf=null,draws=0;
 const gradient={addColorStop(){}};
-const canvas=new Proxy({drawImage(){draws++},createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
+const canvas=new Proxy({drawImage(im){assert.ok(im,'drawImage 拿到空的圖');draws++},createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{
   get:(o,k)=>k in o?o[k]:(()=>{}),set:(o,k,v)=>(o[k]=v,true)
 });
 class Element{
@@ -27,7 +27,9 @@ class Element{
   getBoundingClientRect(){return {left:0,top:0,width:1440,height:900}}
   setPointerCapture(){}
 }
-class ImageStub{constructor(){this.width=1500;this.height=1000}set src(v){this._src=v;if(v?.includes('/spr/')){this.width=144;this.height=300}queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
+// TEST_SLOW=1：中庭的底圖先不給，第一次還會抓失敗，模擬很慢的網路
+const slow=process.env.TEST_SLOW==='1',heldImg=[];let asked=0;
+class ImageStub{constructor(){this.width=1500;this.height=1000}set src(v){this._src=v;if(slow&&v?.includes('/scene-atrium')){asked++;heldImg.push(this);return}if(v?.includes('/spr/')){this.width=144;this.height=300}queueMicrotask(()=>this.onload?.())}get src(){return this._src}}
 const els=new Map(),document={body:new Element,documentElement:new Element,createElement:()=>new Element,getElementById:k=>{if(!els.has(k))els.set(k,new Element);return els.get(k)}};
 let tId=0;const events={},timers=new Map(),savedStorage=new Map();
 const reduced=process.env.REDUCED_MOTION==='1';
@@ -39,6 +41,20 @@ async function main(){
   const fw=sandbox.__fw;assert.ok(fw);if(edited){assert.equal(fw.R.doors.N.x,rooms.lobby.doors.N.x+4);assert.equal(fw.R.hot.find(h=>h.id==='desk').ax,rooms.lobby.hot.find(h=>h.id==='desk').ax+4)}
   function frame(dt=16){clock+=dt;const f=raf;assert.ok(f);f(clock);assert.ok(fw.canStand(fw.P.x,fw.P.y),'runtime actor outside collision');}
   assert.deepEqual(Array.from(fw.doorCheck()),[],'runtime doorCheck');console.log('Boot and doorCheck passed');
+  if(slow){
+    const tick=()=>new Promise(r=>setImmediate(r)),d=fw.R.doors.N;assert.equal(d.to,'atrium');
+    // 推著搖桿走進門：換房間發生在畫面更新的中途
+    fw.P.x=d.sx;fw.P.y=d.sy;
+    for(let k=0;k<400&&fw.RID==='lobby';k++){const l=Math.hypot(d.x-fw.P.x,d.y-fw.P.y)||1;fw.setJoy([(d.x-fw.P.x)/l,(d.y-fw.P.y)/l]);frame(16)}
+    assert.equal(fw.RID,'atrium','走進中庭');const had=fw.SV.st.includes('atrium');assert.equal(had,false,'圖還沒到不先蓋章');
+    const n0=asked;for(let k=0;k<30;k++)frame(16);
+    heldImg.splice(0).forEach(i=>i.onerror?.());await tick();await tick();heldImg.splice(0).forEach(i=>i.onerror?.());await tick();await tick();
+    for(let k=0;k<300&&!heldImg.length;k++)frame(16);await tick();assert.ok(asked>n0,'抓失敗會再抓一次');
+    for(let j=0;j<4;j++){heldImg.splice(0).forEach(i=>i.onload?.());await tick();await tick()}
+    for(let k=0;k<300;k++)frame(16);
+    assert.equal(fw.TR,null);assert.ok(fw.SV.st.includes('atrium'),'圖到了才蓋章');
+    const x0=fw.P.x,y0=fw.P.y;const out=Object.values(fw.R.doors).find(o=>o.to!=='lobby');assert.ok(fw.walkTo(out.sx,out.sy,()=>{}));for(let k=0;k<200;k++)frame(16);assert.ok(Math.hypot(fw.P.x-x0,fw.P.y-y0)>20,'圖到了可以繼續走');
+    console.log('Slow room image passed');return}
   let doorTransitions=0,frames=0;
   // Execute every directed doorway through actual game walkTo -> stepActor ->
   // arrived -> useDoor -> stepTR -> room state, without bypassing the controller.
