@@ -632,7 +632,7 @@ function setGames(games,reviews){
   put(RV,reviews.filter(r=>r&&GN[r.id]));put(TOP,GAMES.filter(g=>g.h).sort((a,b)=>b.h-a.h));put(UNPLAYED,GAMES.filter(g=>!g.h))}
 setGames([...(DATA.G||[]),...(DATA.G2||[])],DATA.RV||[]);
 /* 年度之最 YR（2026-12-27）：museum-data.json 的 yr，每年一筆 {y, kuso 鑑定數, worst 年度最糞, worstV 糞作指數, vn 新收黑膠, sing 歌回次數, songs 唱過幾首, art 最常唱的歌手}，新的在前，給年度獎盃架。
-   頻道里程碑 MS（2026-12-27）：網站 museum-data.json 的 ms，時光標本室年表裡「頻道」「聯動活動」的條目，新的在前，給遊戲館的實況成就牆。
+   頻道里程碑 MS（2026-12-27）：網站 museum-data.json 的 ms，伍輪編年表年表裡「頻道」「聯動活動」的條目，新的在前，給遊戲館的實況成就牆。
    動物夥伴（2026-12-27）：網站 museum-data.json 的 pets [{id,name,kd(物種)}]。今日狀態和網站 FW.petToday 同一套句子、同一個算法，所以兩邊每天顯示一樣 */
 const PETS=[],MS=[],YR=[];
 const MOODS=['😴 睡到天荒地老','🍗 一直討罐罐','🧶 巡邏中，請勿打擾','😾 今天不給摸','💤 窩在暖暖的地方','🐾 精神超好，滿屋子跑','👀 盯著窗外看鳥','🛁 剛洗完澡，有點不爽','🎮 在鍵盤上打字（請小心）','🥰 撒嬌模式全開'],
@@ -780,10 +780,10 @@ function burst(n,x,y,k=3){if(RM||!IMG[n])return;for(let i=0;i<k;i++)fx.push({n,x
 const guide=$('guide');
 let guideFloor=2,guideSelected='hall2',guideDestination=null,guideTour=null;
 /* 主題路線（2026-12-27）：照順序一站一站帶路，到一站就自動換下一站。stops 是房間代號，要改路線改這裡 */
-const TOURS=[{n:'🌱 第一次來',d:'中庭、遊戲館、音樂館、小夥伴起居室，再上 2F 街機廳。',stops:['atrium','game','music','pets','arcade']},
+const TOURS=[{n:'🌱 第一次來',d:'中庭、遊戲館、音樂館、小夥伴之家，再上 2F 街機廳。',stops:['atrium','game','music','pets','arcade']},
   {n:'🎮 糞作巡禮',d:'遊戲館看收藏，街機廳玩機台，實驗室鑑定糞作。',stops:['game','arcade','lab']},
   {n:'🎵 唱歌與聽歌',d:'音樂館、影音館，再到藏書閣安靜一下。',stops:['music','cinema','library']},
-  {n:'🐾 毛孩與收藏',d:'小夥伴起居室、珍品館、生活館。',stops:['pets','curio','life']},
+  {n:'🐾 毛孩與收藏',d:'小夥伴之家、珍品館、生活館。',stops:['pets','curio','life']},
   {n:'🎨 創作者路線',d:'創作工坊塗鴉，實驗室看數據，藏書閣翻年鑑。',stops:['studio','lab','library']},
   {n:'🧳 出門走走',d:'旅途館、中庭天井、珍品館。',stops:['travel','atrium','curio']}];
 function startTour(t){const stops=t.stops.filter(id=>ROOMS[id]&&!ROOMS[id].reserved&&id!==RID);if(!stops.length)return;guideTour={t,stops,i:0};guideDestination=stops[0];toast(`${t.n}：第 1 站「${guideName(stops[0])}」`);updateGuideRoute()}
@@ -1169,7 +1169,7 @@ const LOST=[['一支手把（電量剩一格）','1F 遊戲館 綠沙發的縫�
   ['一支只剩一格電的麥克風','1F 音樂館 小舞台','諾琳說不是她的，但上面寫著「諾」。'],
   ['一句沒講完的梗','直播聊天室','上半句：「各位，我跟你們說一件很重要的事——」'],
   ['一隻襪子（另一隻下落不明）','1F 生活館 衣櫃前','穿搭大衣櫃表示這隻不在今天的搭配裡。'],
-  ['一張蟋蟀的通緝單','1F 小夥伴起居室 爬蟲層架旁','披薩已經盯著牠一個禮拜了。'],
+  ['一張蟋蟀的通緝單','1F 小夥伴之家 爬蟲層架旁','披薩已經盯著牠一個禮拜了。'],
   ['一盒沒拆的鳳梨酥','1F 旅途館 伴手禮櫃','保存期限還有兩天，請失主盡快來領，不然館員會幫忙處理。'],
   ['好幾枚伍輪代幣','2F 街機廳 占卜機底下','全部投下去，吐出來的籤都寫「今日宜早睡」。'],
   ['館長的早睡決心','2F 實驗室 貓咪咖啡機旁','最後一次被看見是晚上十一點，之後就再也沒出現過。'],
@@ -1194,7 +1194,7 @@ const ACT={
   trophy(){link(['白金獎盃閃閃發亮。','底座刻著：「獻給每一款真的破關的遊戲」。'],'看破關紀錄','#games-done')},
   badges(){const M=MS.slice(0,6),W={l:'珞珞',n:'諾琳',b:'伍輪'};
     const ms=M.length?'牆上最新掛上的頻道勳章：\n'+M.map(m=>`${m.e||'🏅'} ${m.d}　${m.t}${W[m.who]&&!m.t.includes(W[m.who])?`（${W[m.who]}）`:''}`).join('\n'):'頻道勳章還在打磨中，過幾天再來看看。';
-    say('sys',['實況成就牆上掛滿了伍輪頻道的勳章。',ms,`角落有一塊小板子，記著你自己解鎖的參觀成就：${SV.ach.length} 個`+(SV.ach.length?'\n'+SV.ach.join('、'):'（還沒有，多逛逛吧）')],{choices:[go('看完整的時光標本室','#timeline'),['先不用',null]]})},
+    say('sys',['實況成就牆上掛滿了伍輪頻道的勳章。',ms,`角落有一塊小板子，記著你自己解鎖的參觀成就：${SV.ach.length} 個`+(SV.ach.length?'\n'+SV.ach.join('、'):'（還沒有，多逛逛吧）')],{choices:[go('看完整的伍輪編年表','#timeline'),['先不用',null]]})},
   vhs(){link(['一整排手寫標籤的錄影帶：「爆笑」「翻車」「名場面」。'],'看精華片段','#clips')},
   bean(){say('sys',['綠沙發軟到一坐下就陷進去了。','旁邊有一支手把，電量還剩一格。'])},
   /* 音樂館 */
@@ -1209,11 +1209,11 @@ const ACT={
   cabinet(){link(['玻璃櫃裡站著一排小公仔。','名牌上寫：「館長的收藏，請勿觸摸」。'],'看微奢收藏櫃','#toys')},
   cards:cardCase,
   wish:wishCase,
-  /* 小夥伴起居室 */
+  /* 小夥伴之家 */
   cattree(){link(['貓窩裡睡著一隻貓，肚子一起一伏。','窩邊黏著一撮橘色的毛。'],'認識伍輪的小夥伴','#pets')},
-  fish(){const f=pickDay(PETS.filter(isFish),'fish');say('sys',['大魚缸裡的小魚游來游去。',f?'缸邊的小黑板寫著今天的觀察紀錄：\n'+petLine(f):'水草後面躲著一隻特別害羞的，跟豆包好像。'],{choices:[go('去看小夥伴起居室的魚缸','#pets'),['先不用',null]]})},
+  fish(){const f=pickDay(PETS.filter(isFish),'fish');say('sys',['大魚缸裡的小魚游來游去。',f?'缸邊的小黑板寫著今天的觀察紀錄：\n'+petLine(f):'水草後面躲著一隻特別害羞的，跟豆包好像。'],{choices:[go('去看小夥伴之家的魚缸','#pets'),['先不用',null]]})},
   lotus(){say('sys',['紫藤垂在蓮花池上，小瀑布嘩啦嘩啦地流。','池邊的小牌子：「請勿撈魚，館長會哭」。'])},
-  terra(){const r=pickDay(PETS.filter(isReptile),'terra');say('sys',[r?`造景箱裡是${r.name}，正盯著你看。`:'造景箱裡有一隻守宮，正盯著你看。',r?'箱子上的觀察卡寫著：\n'+petLine(r):'牠眨了一下眼睛。'],{choices:[go('去看小夥伴起居室的爬蟲層架','#pets'),['先不用',null]]})},
+  terra(){const r=pickDay(PETS.filter(isReptile),'terra');say('sys',[r?`造景箱裡是${r.name}，正盯著你看。`:'造景箱裡有一隻守宮，正盯著你看。',r?'箱子上的觀察卡寫著：\n'+petLine(r):'牠眨了一下眼睛。'],{choices:[go('去看小夥伴之家的爬蟲層架','#pets'),['先不用',null]]})},
   beds(){say('sys',['柯基在地毯上睡得四腳朝天。','旁邊的寵物床上都寫著名字，豆包的那張特別扁。'])},
   bowls(){say('sys',['下午茶桌上擺著兩杯紅茶，還有一碟小餅乾。','桌腳旁的飯碗擦得很乾淨，值日表寫著：「今天是珞珞餵。」'])},
   /* 影音館 */
@@ -1258,7 +1258,7 @@ const ACT={
   mixer(){link(['混音台的推桿停在直播用的位置。'],'看直播頁','#live')},
   coffee(){say('sys',['貓咪咖啡機「喵～」了一聲，滴出一杯咖啡。','杯子上寫著：「熬夜研究糞作專用」。'])},
   globe2(){say('sys',['你轉了一下地球儀。','上面插著好幾面小旗子，都是觀眾留言來自的地方。'])},
-  flasks(){link(['生態玻璃缸裡長著小小的苔蘚森林。','標籤寫著「精神抗性實驗（第 87 號）」。\n下面還有一行小字：「真正的動物住在 1F 小夥伴起居室」。'],'去看小夥伴起居室','#pets')},
+  flasks(){link(['生態玻璃缸裡長著小小的苔蘚森林。','標籤寫著「精神抗性實驗（第 87 號）」。\n下面還有一行小字：「真正的動物住在 1F 小夥伴之家」。'],'去看小夥伴之家','#pets')},
   chalk(){BOARD.open()},
   lost(){const L=LOST.filter((_,i)=>!(SV.lost||[]).includes(i)),pool=L.length?L:LOST,it=pickRnd(pool),i=LOST.indexOf(it);SV.lost=[...new Set([...(SV.lost||[]).slice(L.length?0:LOST.length),i])];save();
     say('sys',['公告欄上釘著一張失物招領單：',`📌 ${it[0]}\n拾獲地點：${it[1]}\n${it[2]}`],{choices:[['再看一張',ACT.lost],['離開公告欄',null]]})},
@@ -1281,7 +1281,7 @@ const ACT={
   armchair:readingChair,
   tablets(){link(['閱覽桌上攤著一本粉絲留言簿，翻開的那頁畫滿了愛心。'],'看粉絲專區','#fans')},
   nook(){say('sys',['地墊閱讀角堆著大抱枕和一疊漫畫。','最上面那本的書籤，夾在最後一頁的前一頁。'])},
-  scrolls(){say('sys',['年鑑書架上收著每一年的紀錄。'],{choices:[go('逛時光標本室','#timeline'),['看年度獎盃架',trophyShelf],go('看年度回顧','#wrapped'),['先不用',null]]})},
+  scrolls(){say('sys',['年鑑書架上收著每一年的紀錄。'],{choices:[go('逛伍輪編年表','#timeline'),['看年度獎盃架',trophyShelf],go('看年度回顧','#wrapped'),['先不用',null]]})},
   /* 街機廳 */
   g_dust(){AG.open('dust')},
   g_rush(){AG.open('rush')},
@@ -1305,10 +1305,10 @@ function talkLuoluo(){SV.talks++;save();if(SV.talks>=10)ach('館長的朋友');i
   say('luoluo',[...pickRnd(GL.slice(1)),'我也是今天的館內導覽員，想問什麼？'],{choices:guideMenu()})}
 /* 館內導覽員（大廳的珞珞）：問題選單＋冷知識 */
 function guideMenu(){const w=BADGE.npc('luoluo');return [['館裡有什麼？',()=>say('luoluo',GUIDE_QA.what,{choices:guideMenu()})],['推薦我一條路線',()=>tourMenu('luoluo')],['說一個冷知識',()=>say('luoluo',[trivia()],{choices:guideMenu()})],['寶箱怎麼開？',()=>say('luoluo',[`每間展間第一次進去都會蓋章，你現在有 ${SV.st.length} 個。`,SV.st.length>=NEED?'已經夠了！去大廳把寶箱打開吧。':`再蓋 ${NEED-SV.st.length} 個，大廳的寶箱就打得開。`],{choices:guideMenu()})],...(w?[['看工作證',()=>BADGE.open(w)]]:[]),['下次再聊',null]]}
-const GUIDE_QA={what:['1F 有遊戲館、音樂館、珍品館、影音館、生活館、旅途館、小夥伴起居室，中間是中庭天井。','2F 有創作工坊、實驗室、藏書閣、街機廳，電梯在大廳左後方。','每個發光的東西都可以按按看，很多會連到網站上對應的收藏。']};
+const GUIDE_QA={what:['1F 有遊戲館、音樂館、珍品館、影音館、生活館、旅途館、小夥伴之家，中間是中庭天井。','2F 有創作工坊、實驗室、藏書閣、街機廳，電梯在大廳左後方。','每個發光的東西都可以按按看，很多會連到網站上對應的收藏。']};
 const TRIVIA=['大廳的寶箱鑰匙，其實是用來開 2F 藏書閣的某個書櫃。','中庭的錦鯉池可以許願，願望會飄到網站的許願表單。','街機廳的六台機台都有自己的排行榜，成績單在列印機那裡。','2F 實驗室的雙螢幕電腦後面，有一整排每天替伍輪跑腿的小機器人。','豆包很害羞，追著牠跑是摸不到的。','按 G 打開地圖、按 P 看護照、按 R 隨機傳送。'];
 function trivia(){const f=[...TRIVIA];if(GAMES.length)f.push(`伍輪的遊戲收藏目前有 ${GAMES.length} 款，大部分都還沒破關。`);const h=GAMES.filter(g=>+g.h>0).sort((a,b)=>b.h-a.h)[0];if(h)f.push(`玩最久的是《${h.n}》，大概 ${Math.round(h.h)} 小時。`);
-  if(PETS.length)f.push(`伍輪家裡一共有 ${PETS.length} 位動物夥伴，1F 小夥伴起居室看得到牠們今天的狀態。`);const m=pickRnd(MS);if(m)f.push(`${m.d}：${m.t}。這塊勳章掛在遊戲館的成就牆上。`);return pickRnd(f)}
+  if(PETS.length)f.push(`伍輪家裡一共有 ${PETS.length} 位動物夥伴，1F 小夥伴之家看得到牠們今天的狀態。`);const m=pickRnd(MS);if(m)f.push(`${m.d}：${m.t}。這塊勳章掛在遊戲館的成就牆上。`);return pickRnd(f)}
 const NL=[['……幹嘛。','我在顧音樂館，不是在發呆。'],['想聽我唱什麼，去網站點歌。','票數高的我會考慮。考慮而已。'],['珞珞又買了新遊戲。','我已經不想問了。'],['那台留聲機是我的。','不要亂摸。']];
 const GLINES={cc:[['今天也來博物館探險嗎？','我在幫工坊整理畫具……整理到一半就開始畫畫了。'],['街機廳的機台只收伍輪代幣。','我已經換了一整袋，還沒贏過一次。']],
   plum:[['藏書閣好安靜，適合躲起來。','……不要跟諾琳說我在這裡。'],['那個微開的書櫃，我推過，推不動。','聽說要鑰匙。']],

@@ -111,7 +111,7 @@ const HALLS=[
   {id:'game',x:1,name:'遊戲收藏館',en:'GAME GALLERY',col:'#b7b8ff',route:'#games',line:'那些買了還沒玩的遊戲，也在這裡沉睡著。'},
   {id:'kuso',x:6,name:'糞作研究所',en:'KUSO LAB',col:'#ffdc68',route:'#kuso',line:'館內精神污染濃度較高，請小心探索。'},
   {id:'song',x:11,name:'月光音樂廳',en:'MOONLIGHT HALL',col:'#ffb0c0',route:'#songs',line:'諾琳唱過的歌，都收在這裡。'},
-  {id:'pet',x:16,name:'小夥伴起居室',en:'ANIMAL CORNER',col:'#b9dca9',route:'#pets',line:'伍輪家真正的主子們住在這裡。'}];
+  {id:'pet',x:16,name:'小夥伴之家',en:'ANIMAL CORNER',col:'#b9dca9',route:'#pets',line:'伍輪家真正的主子們住在這裡。'}];
 const DOOR_Y=2;
 const inDoor=(h,x)=>x>=h.x&&x<=h.x+2;
 const hallAt=(x,y)=>y>=DOOR_Y&&y<DOOR_Y+3?HALLS.find(h=>inDoor(h,x)):null;
@@ -129,7 +129,7 @@ const OBJ=[
   // 月光音樂廳（x10–14）
   {id:'stand',img:'obj_music_stand',x:10,y:3,w:1,h:2},
   {id:'record',img:'obj_gramophone',x:14,y:3,w:1,h:2},
-  // 小夥伴起居室（x15–19）
+  // 小夥伴之家（x15–19）
   {id:'cattree',img:'obj_cat_tree',x:15,y:3,w:1,h:2},
   {id:'photo',img:'obj_photo_wall',x:19,y:3,w:1,h:2},
   // 圍繩
@@ -294,7 +294,7 @@ function guestAI(a,t){if(busy()||a.moving||(a.react&&t<a.react))return;if(!a.nex
   const [x0,y0,x1,y1]=a.home;const opts=Object.keys(DIRS).filter(d=>{const [dx,dy]=DIRS[d];const nx=a.tx+dx,ny=a.ty+dy;return nx>=x0&&nx<=x1&&ny>=y0&&ny<=y1&&!solidAt(nx,ny,a)});
   if(opts.length&&Math.random()<.7)tryStep(a,pickRnd(opts));else a.dir=pickRnd(['down','left','right'])}
 /* ---------- 繪製 ---------- */
-const HALLPLATE={game:'遊戲收藏館',kuso:'糞作研究所',song:'月光音樂廳',pet:'小夥伴起居室'};
+const HALLPLATE={game:'遊戲收藏館',kuso:'糞作研究所',song:'月光音樂廳',pet:'小夥伴之家'};
 function tpeNow(){const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());const g=k=>+p.find(x=>x.type===k).value;return [g('hour'),g('minute')]}
 function drawRoom(t){
   spr(cx,'bg_lobby',0,0,0);

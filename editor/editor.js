@@ -4,7 +4,7 @@
 (()=>{
 'use strict';
 const C=MuseumSceneCore,W=1500,H=1000,$=id=>document.getElementById(id);
-const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','遊戲館',1],['music','音樂館',1],['curio','珍品館',1],['pets','小夥伴起居室',1],['cinema','影音館',1],['life','生活館',1],['travel','旅途館',1],['hall2','電梯廊廳',2],['studio','創作工坊',2],['lab','實驗室',2],['library','藏書閣',2],['arcade','街機廳',2],['e1','預留空房 A',2],['e2','預留空房 B',2],['e3','預留空房 C',2]];
+const ROOMS=[['lobby','博物館大廳',1],['atrium','中庭天井',1],['game','遊戲館',1],['music','音樂館',1],['curio','珍品館',1],['pets','小夥伴之家',1],['cinema','影音館',1],['life','生活館',1],['travel','旅途館',1],['hall2','電梯廊廳',2],['studio','創作工坊',2],['lab','實驗室',2],['library','藏書閣',2],['arcade','街機廳',2],['e1','預留空房 A',2],['e2','預留空房 B',2],['e3','預留空房 C',2]];
 const roomIds=ROOMS.map(r=>r[0]),roomName=id=>ROOMS.find(r=>r[0]===id)?.[1]||id;
 const DB_NAME='fw-museum-scene-v2';
 const cv=$('cv'),g=cv.getContext('2d');
